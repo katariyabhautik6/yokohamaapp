@@ -1,0 +1,162 @@
+import { useState } from 'react'
+import { Percent, Plus } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { useApp } from '../context/AppContext'
+import type { GstRecord } from '../data/seedDemoWorkspace'
+import { readJson, writeJson } from '../lib/storage'
+import { Badge } from '../components/ui/Badge'
+import { Button } from '../components/ui/Button'
+import { Card } from '../components/ui/Card'
+import { Input } from '../components/ui/Input'
+import { Modal } from '../components/ui/Modal'
+import { Select } from '../components/ui/Select'
+import { PageShell } from '../components/layout/PageShell'
+
+const formatINR = (amount: number) =>
+  new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount)
+
+export function GSTRecordsPage() {
+  const { notify } = useApp()
+  const navigate = useNavigate()
+  const [records, setRecords] = useState<GstRecord[]>(
+    () => readJson<GstRecord[]>('accounting.gst', [], (v): v is GstRecord[] => Array.isArray(v)) || [],
+  )
+  const [open, setOpen] = useState(false)
+  const [period, setPeriod] = useState('Dec 2026')
+  const [returnType, setReturnType] = useState<'GSTR-1' | 'GSTR-3B'>('GSTR-1')
+  const [company, setCompany] = useState('Yokohama India Pvt. Ltd.')
+  const [taxableValue, setTaxableValue] = useState('')
+  const [dueDate, setDueDate] = useState('2027-01-11')
+
+  const handleAdd = () => {
+    const val = Number(taxableValue) || 0
+    if (!period.trim() || val <= 0) return
+    const next: GstRecord = {
+      id: `gst-${Date.now().toString(36)}`,
+      period: period.trim(),
+      returnType,
+      company: company.trim(),
+      taxableValue: val,
+      gstAmount: Math.round(val * 0.18),
+      dueDate,
+      status: 'draft',
+    }
+    const updated = [next, ...records]
+    setRecords(updated)
+    writeJson('accounting.gst', updated)
+    setOpen(false)
+    setTaxableValue('')
+    notify({ tone: 'success', title: 'GST record added', description: `${next.returnType} (${next.period}) saved.` })
+  }
+
+  const markFiled = (id: string) => {
+    const updated = records.map((r) => (r.id === id ? { ...r, status: 'filed' as const } : r))
+    setRecords(updated)
+    writeJson('accounting.gst', updated)
+  }
+
+  return (
+    <PageShell
+      title="GST Records"
+      description="GST filing periods, records and reconciliation notes in one place."
+      crumbs={[{ label: 'Accounting & Compliance' }, { label: 'GST Records' }]}
+      icon={<Percent className="h-6 w-6" />}
+    >
+      <div className="flex flex-wrap items-center gap-2 mb-5">
+        <Button variant="primary" onClick={() => setOpen(true)}>
+          <Plus className="h-4 w-4 mr-2" /> Add GST Record
+        </Button>
+        <Button onClick={() => navigate('/accounting')}>Back to Overview</Button>
+      </div>
+
+      <Card className="overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="table-shell">
+            <thead>
+              <tr>
+                <th>Period</th>
+                <th>Return</th>
+                <th>Company</th>
+                <th>Taxable Value</th>
+                <th>GST (18%)</th>
+                <th>Due Date</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {records.map((rec) => (
+                <tr key={rec.id}>
+                  <td className="font-semibold text-ink">{rec.period}</td>
+                  <td><Badge tone="brand">{rec.returnType}</Badge></td>
+                  <td>{rec.company}</td>
+                  <td>{formatINR(rec.taxableValue)}</td>
+                  <td className="font-semibold text-ink">{formatINR(rec.gstAmount)}</td>
+                  <td className="text-xs text-muted whitespace-nowrap">{rec.dueDate}</td>
+                  <td>
+                    <Badge tone={rec.status === 'filed' ? 'sage' : rec.status === 'draft' ? 'neutral' : 'gold'} dot>
+                      {rec.status}
+                    </Badge>
+                  </td>
+                  <td>
+                    {rec.status !== 'filed' && (
+                      <Button size="sm" variant="ghost" onClick={() => markFiled(rec.id)}>
+                        Mark Filed
+                      </Button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Add GST Return Record"
+        size="sm"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button variant="primary" onClick={handleAdd} disabled={!period.trim() || !taxableValue}>Save Record</Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs font-medium text-ink mb-1 block">Period *</label>
+              <Input value={period} onChange={(e) => setPeriod(e.target.value)} />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-ink mb-1 block">Return Type</label>
+              <Select
+                value={returnType}
+                onChange={(e) => setReturnType(e.target.value as 'GSTR-1' | 'GSTR-3B')}
+              >
+                <option value="GSTR-1">GSTR-1</option>
+                <option value="GSTR-3B">GSTR-3B</option>
+              </Select>
+            </div>
+          </div>
+          <div>
+            <label className="text-xs font-medium text-ink mb-1 block">Company</label>
+            <Input value={company} onChange={(e) => setCompany(e.target.value)} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs font-medium text-ink mb-1 block">Taxable Value (₹) *</label>
+              <Input type="number" value={taxableValue} onChange={(e) => setTaxableValue(e.target.value)} />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-ink mb-1 block">Due Date</label>
+              <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+            </div>
+          </div>
+        </div>
+      </Modal>
+    </PageShell>
+  )
+}

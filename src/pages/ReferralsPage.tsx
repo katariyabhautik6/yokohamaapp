@@ -1,0 +1,248 @@
+import {
+  Share2,
+  Search,
+  Filter,
+  Trash2,
+  Edit2,
+  Plus,
+} from 'lucide-react'
+import { useState, useMemo } from 'react'
+import { useApp } from '../context/AppContext'
+import { useNavigate } from 'react-router-dom'
+import { Button } from '../components/ui/Button'
+import { Select } from '../components/ui/Select'
+import { PageShell } from '../components/layout/PageShell'
+import { EmptyState } from '../components/ui/EmptyState'
+import { useRecruitmentStorage } from '../hooks/useRecruitmentStorage'
+import { ReferralForm } from '../components/recruitment/ReferralForm'
+import { ConfirmDialog } from '../components/recruitment/ConfirmDialog'
+import { REFERRAL_STATUS_CONFIG, StatusBadge, formatDate } from '../components/recruitment/recruitmentUtils'
+
+export function ReferralsPage() {
+  const { addQuickEntry, notify } = useApp()
+  const {
+    referrals,
+    addReferral,
+    updateReferral,
+    deleteReferral,
+    generateReferralCode,
+  } = useRecruitmentStorage()
+  const navigate = useNavigate()
+
+  const [showForm, setShowForm] = useState(false)
+  const [editMode, setEditMode] = useState(false)
+  const [editingReferral, setEditingReferral] = useState<any>(null)
+  const [showDelete, setShowDelete] = useState(false)
+  const [deleteId, setDeleteId] = useState<string | null>(null)
+  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
+
+  const filtered = useMemo(() => {
+    return referrals.filter((r) => {
+      const term = search.toLowerCase()
+      const matchesSearch =
+        !term ||
+        r.referrerName.toLowerCase().includes(term) ||
+        r.employeeCode.toLowerCase().includes(term) ||
+        r.referralCode.toLowerCase().includes(term) ||
+        (r.referredCandidateName && r.referredCandidateName.toLowerCase().includes(term))
+      const matchesStatus = !statusFilter || r.status === statusFilter
+      return matchesSearch && matchesStatus
+    })
+  }, [referrals, search, statusFilter])
+
+  const handleAdd = () => {
+    setEditMode(false)
+    setEditingReferral(null)
+    setShowForm(true)
+    addQuickEntry('Log Referral', 'Opened referral form from referrals page.', 'candidate')
+  }
+
+  const handleEdit = (id: string) => {
+    const r = referrals.find((x) => x.id === id)
+    if (r) {
+      setEditMode(true)
+      setEditingReferral(r)
+      setShowForm(true)
+    }
+  }
+
+  const handleDelete = (id: string) => {
+    setDeleteId(id)
+    setShowDelete(true)
+  }
+
+  const handleConfirmDelete = () => {
+    if (deleteId) {
+      deleteReferral(deleteId)
+      notify({ tone: 'success', title: 'Referral Deleted', description: 'Referral record removed.' })
+      setShowDelete(false)
+      setDeleteId(null)
+    }
+  }
+
+  const handleSave = (data: any) => {
+    if (editMode && editingReferral) {
+      updateReferral(editingReferral.id, data)
+      notify({ tone: 'success', title: 'Referral Updated', description: 'Referral record has been updated.' })
+    } else {
+      addReferral(data)
+      notify({ tone: 'success', title: 'Referral Created', description: 'Referral code generated and saved.' })
+    }
+    setShowForm(false)
+    setEditMode(false)
+    setEditingReferral(null)
+  }
+
+  const statusOptions = [
+    { value: 'pending', label: 'Pending' },
+    { value: 'contacted', label: 'Contacted' },
+    { value: 'interviewed', label: 'Interviewed' },
+    { value: 'hired', label: 'Hired' },
+    { value: 'rejected', label: 'Rejected' },
+  ]
+
+  return (
+    <PageShell
+      title="Referrals"
+      description="Track employee referrals, referral codes and reward status. Generate unique referral links for each referrer."
+      crumbs={[{ label: 'Recruitment' }, { label: 'Referrals' }]}
+      icon={<Share2 className="h-6 w-6" />}
+    >
+      <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+        <div className="flex items-center gap-2">
+          <Button variant="primary" onClick={handleAdd} leadingIcon={<Plus className="h-4 w-4" />}>
+            Log Referral
+          </Button>
+          <Button onClick={() => navigate('/recruitment')}>Back to Overview</Button>
+        </div>
+        <div className="relative hidden lg:block flex-1 max-w-md">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-faint" />
+          <input
+            type="search"
+            placeholder="Search by referrer, employee code or referral code…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="h-9 pl-9 pr-4 rounded-xl border border-line bg-surface text-sm text-ink placeholder-faint/60 focus:outline-none focus:border-brand/60 w-full"
+          />
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3 mt-4">
+        <label className="text-xs font-semibold text-faint">Status</label>
+        <Select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="h-9 w-36"
+        >
+          <option value="">All Status</option>
+          {statusOptions.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </Select>
+        <Button variant="secondary" size="sm" onClick={() => {
+          setSearch('')
+          setStatusFilter('')
+        }}>
+          <Filter className="h-4 w-4 mr-2" /> Clear All
+        </Button>
+      </div>
+
+      {filtered.length === 0 ? (
+        <EmptyState
+          icon={<Share2 />}
+          title="No referrals recorded"
+          description="Start logging employee referrals to track candidates coming through employee recommendations."
+          primaryAction={{
+            label: 'Log Referral',
+            onClick: handleAdd,
+            icon: <Plus className="h-4 w-4" />,
+          }}
+        />
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm border-collapse">
+            <thead>
+              <tr className="border-b border-line bg-canvas/60">
+                <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wider text-faint">Referral Code</th>
+                <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wider text-faint">Referrer Name</th>
+                <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wider text-faint">Employee Code</th>
+                <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wider text-faint">Referred Candidate</th>
+                <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wider text-faint">Status</th>
+                <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wider text-faint">Created</th>
+                <th className="text-right pr-5 text-[11px] font-semibold uppercase tracking-wider text-faint">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((r) => (
+                <tr key={r.id} className="border-b border-line/60 hover:bg-canvas/50 transition-colors">
+                  <td className="border-b border-line/70 px-5 py-4 align-middle text-ink font-mono text-xs min-w-0">{r.referralCode}</td>
+                  <td className="border-b border-line/70 px-5 py-4 align-middle text-ink min-w-0">{r.referrerName}</td>
+                  <td className="border-b border-line/70 px-5 py-4 align-middle text-muted min-w-0">{r.employeeCode}</td>
+                  <td className="border-b border-line/70 px-5 py-4 align-middle text-muted min-w-0">{r.referredCandidateName || '-'}</td>
+                  <td className="border-b border-line/70 px-5 py-4 align-middle min-w-0">
+                    <StatusBadge status={r.status} config={REFERRAL_STATUS_CONFIG} />
+                  </td>
+                  <td className="border-b border-line/70 px-5 py-4 align-middle text-muted text-xs min-w-0">{formatDate(r.createdAt)}</td>
+                  <td className="border-b border-line/70 px-5 py-4 align-middle text-right min-w-0">
+                    <div className="flex items-center justify-end gap-2">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => {
+                          navigator.clipboard.writeText(r.referralCode)
+                          notify({ tone: 'success', title: 'Copied', description: 'Referral code copied to clipboard.' })
+                        }}
+                        aria-label="Copy Code"
+                      >
+                        <LinkIcon className="h-4 w-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon-sm" onClick={() => handleEdit(r.id)} aria-label="Edit">
+                        <Edit2 className="h-4 w-4" />
+                      </Button>
+                      <Button variant="danger" size="icon-sm" onClick={() => handleDelete(r.id)} aria-label="Delete">
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {showForm && (
+        <ReferralForm
+          initialData={editingReferral}
+          onSave={handleSave}
+          onClose={() => setShowForm(false)}
+          mode={editMode ? 'edit' : 'add'}
+          generateReferralCode={generateReferralCode}
+        />
+      )}
+
+      <ConfirmDialog
+        open={showDelete}
+        onClose={() => setShowDelete(false)}
+        onConfirm={handleConfirmDelete}
+        title="Delete Referral"
+        description="Are you sure you want to delete this referral record?"
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
+        danger
+      />
+    </PageShell>
+  )
+}
+
+function LinkIcon({ className }: { className?: string }) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.72-1.71" />
+    </svg>
+  )
+}

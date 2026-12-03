@@ -1,0 +1,91 @@
+import { AppProvider } from './context/AppContext'
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { Layout } from './components/layout/Layout'
+import { ComingSoonDialog } from './components/ui/ComingSoonDialog'
+import { ToastViewport } from './components/ui/ToastViewport'
+
+// Page imports
+import { DashboardPage } from './pages/DashboardPage'
+import { RecruitmentOverviewPage } from './pages/RecruitmentOverviewPage'
+import { CandidatesPage } from './pages/CandidatesPage'
+import { CandidateProfilePage } from './pages/CandidateProfilePage'
+import { JobRequirementsPage } from './pages/JobRequirementsPage'
+import { JobRequirementDetailPage } from './pages/JobRequirementDetailPage'
+import { ReferralsPage } from './pages/ReferralsPage'
+import { FollowUpsPage } from './pages/FollowUpsPage'
+import { ShortlistedCandidatesPage } from './pages/ShortlistedCandidatesPage'
+import { PublicReferralPage } from './pages/PublicReferralPage'
+import { EmployeesPage } from './pages/EmployeesPage'
+import { AttendancePage } from './pages/AttendancePage'
+import { AttendanceImportPage } from './pages/AttendanceImportPage'
+import { PayrollPage } from './pages/PayrollPage'
+import { MonthlyPayrollsPage } from './pages/MonthlyPayrollsPage'
+import { SalaryStructuresPage } from './pages/SalaryStructuresPage'
+import { PayslipsPage } from './pages/PayslipsPage'
+import { EmployeeSalaryStatusPage } from './pages/EmployeeSalaryStatusPage'
+import { AdvanceSalaryPage } from './pages/AdvanceSalaryPage'
+import { EmployeeQueriesPage } from './pages/EmployeeQueriesPage'
+import { BankDetailsPage } from './pages/BankDetailsPage'
+import { AccountingOverviewPage } from './pages/AccountingOverviewPage'
+import { InvoicesPage } from './pages/InvoicesPage'
+import { GSTRecordsPage } from './pages/GSTRecordsPage'
+import { PFESICPage } from './pages/PFESICPage'
+import { ComplianceDocumentsPage } from './pages/ComplianceDocumentsPage'
+import { UserManagementPage } from './pages/UserManagementPage'
+import { RolesPermissionsPage } from './pages/RolesPermissionsPage'
+import { SitesCompaniesPage } from './pages/SitesCompaniesPage'
+import { SettingsPage } from './pages/SettingsPage'
+import { ReportsPage } from './pages/ReportsPage'
+
+function App() {
+  return (
+    <AppProvider>
+      <ComingSoonDialog />
+      <ToastViewport />
+      <BrowserRouter>
+        <Routes>
+          {/* Public referral page - outside main layout */}
+          <Route path="public-referral" element={<PublicReferralPage />} />
+
+          <Route path="/" element={<Layout />}>
+            <Route index element={<DashboardPage />} />
+            <Route path="dashboard" element={<DashboardPage />} />
+            <Route path="recruitment" element={<RecruitmentOverviewPage />} />
+            <Route path="recruitment/candidates" element={<CandidatesPage />} />
+            <Route path="recruitment/candidates/add" element={<CandidatesPage />} />
+            <Route path="recruitment/candidates/:id" element={<CandidateProfilePage />} />
+            <Route path="recruitment/job-requirements" element={<JobRequirementsPage />} />
+            <Route path="recruitment/job-requirements/add" element={<JobRequirementsPage />} />
+            <Route path="recruitment/job-requirements/:id" element={<JobRequirementDetailPage />} />
+            <Route path="recruitment/referrals" element={<ReferralsPage />} />
+            <Route path="recruitment/follow-ups" element={<FollowUpsPage />} />
+            <Route path="recruitment/shortlisted" element={<ShortlistedCandidatesPage />} />
+            <Route path="hr/employees" element={<EmployeesPage />} />
+            <Route path="hr/attendance" element={<AttendancePage />} />
+            <Route path="hr/attendance/import" element={<AttendanceImportPage />} />
+            <Route path="hr/payroll" element={<PayrollPage />} />
+            <Route path="hr/payroll/monthly" element={<MonthlyPayrollsPage />} />
+            <Route path="hr/payroll/structures" element={<SalaryStructuresPage />} />
+            <Route path="hr/payslips" element={<PayslipsPage />} />
+            <Route path="hr/salary-status" element={<EmployeeSalaryStatusPage />} />
+            <Route path="reports" element={<ReportsPage />} />
+            <Route path="support/advance-salary" element={<AdvanceSalaryPage />} />
+            <Route path="support/queries" element={<EmployeeQueriesPage />} />
+            <Route path="support/bank-details" element={<BankDetailsPage />} />
+            <Route path="accounting" element={<AccountingOverviewPage />} />
+            <Route path="accounting/invoices" element={<InvoicesPage />} />
+            <Route path="accounting/gst" element={<GSTRecordsPage />} />
+            <Route path="accounting/pf-esic" element={<PFESICPage />} />
+            <Route path="accounting/compliance" element={<ComplianceDocumentsPage />} />
+            <Route path="admin/users" element={<UserManagementPage />} />
+            <Route path="admin/roles" element={<RolesPermissionsPage />} />
+            <Route path="admin/sites" element={<SitesCompaniesPage />} />
+            <Route path="settings" element={<SettingsPage />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </AppProvider>
+  )
+}
+
+export default App
