@@ -406,6 +406,35 @@ export function CandidateProfilePage() {
         </div>
       </Card>
 
+      {/* Bottom Primary Decision Bar: Shortlist / Reject / Schedule Interview (Matched to Photo 1 & 3) */}
+      <Card className="p-3 mt-4 grid grid-cols-3 gap-2">
+        <Button
+          variant="primary"
+          size="sm"
+          className="bg-sage hover:bg-sage/90 border-0 text-white"
+          onClick={() => {
+            handleStatusChange('shortlisted')
+            setShowShortlist(true)
+          }}
+        >
+          Shortlist
+        </Button>
+        <Button
+          variant="danger"
+          size="sm"
+          onClick={() => handleStatusChange('rejected')}
+        >
+          Reject
+        </Button>
+        <Button
+          variant="primary"
+          size="sm"
+          onClick={() => setShowShortlist(true)}
+        >
+          Interview
+        </Button>
+      </Card>
+
       {showEdit && (
         <CandidateForm
           initialData={candidate}

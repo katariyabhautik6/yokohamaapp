@@ -7,6 +7,9 @@ import {
   Edit2,
   Eye,
   Plus,
+  Download,
+  ArrowUpDown,
+  ChevronRight,
 } from 'lucide-react'
 import { useEffect, useState, useMemo } from 'react'
 import { useApp } from '../context/AppContext'
@@ -57,9 +60,10 @@ export function CandidatesPage() {
   const [sourceFilter, setSourceFilter] = useState('')
   const [genderFilter, setGenderFilter] = useState('')
   const [qualificationFilter, setQualificationFilter] = useState('')
+  const [sortAsc, setSortAsc] = useState(false)
 
   const filtered = useMemo(() => {
-    return candidates.filter((c) => {
+    const list = candidates.filter((c) => {
       const term = search.toLowerCase()
       const matchesSearch =
         !term ||
@@ -73,7 +77,28 @@ export function CandidatesPage() {
       const matchesQual = !qualificationFilter || c.qualification?.toLowerCase().includes(qualificationFilter.toLowerCase())
       return matchesSearch && matchesStatus && matchesSource && matchesGender && matchesQual
     })
-  }, [candidates, search, statusFilter, sourceFilter, genderFilter, qualificationFilter])
+    return [...list].sort((a, b) =>
+      sortAsc
+        ? a.fullName.localeCompare(b.fullName)
+        : (b.registrationDate || '').localeCompare(a.registrationDate || ''),
+    )
+  }, [candidates, search, statusFilter, sourceFilter, genderFilter, qualificationFilter, sortAsc])
+
+  const handleExportCsv = () => {
+    const rows = [
+      ['Candidate ID', 'Name', 'Mobile', 'Email', 'Qualification', 'Status', 'Registered'],
+      ...filtered.map((c) => [c.candidateId, c.fullName, c.mobile, c.email || '', c.qualification || '', c.status, c.registrationDate]),
+    ]
+    const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'yokohama-candidates.csv'
+    a.click()
+    URL.revokeObjectURL(url)
+    notify({ tone: 'success', title: 'Candidates Exported', description: `${filtered.length} candidate records downloaded.` })
+  }
 
   const handleAdd = () => {
     setEditMode(false)
@@ -146,6 +171,31 @@ export function CandidatesPage() {
       icon={<Users className="h-6 w-6" />}
     >
       <div className="flex flex-col gap-3">
+        {/* 5-Column Pastel Pipeline Summary Strip (Matched to Photos 2 & 4) */}
+        <div className="grid grid-cols-5 gap-1.5 sm:gap-2.5">
+          {[
+            { label: 'Total', count: candidates.length, val: '', tone: 'bg-sky-soft/70 text-sky' },
+            { label: 'Shortlist', count: candidates.filter((c) => c.status === 'shortlisted').length, val: 'shortlisted', tone: 'bg-sage-soft/70 text-sage' },
+            { label: 'Interview', count: candidates.filter((c) => c.status === 'interviewed').length, val: 'interviewed', tone: 'bg-plum/10 text-plum' },
+            { label: 'Hired', count: candidates.filter((c) => c.status === 'selected').length, val: 'selected', tone: 'bg-brand-soft/80 text-brand' },
+            { label: 'Rejected', count: candidates.filter((c) => c.status === 'rejected').length, val: 'rejected', tone: 'bg-danger/10 text-danger' },
+          ].map((stat) => (
+            <button
+              key={stat.label}
+              type="button"
+              onClick={() => setStatusFilter(stat.val)}
+              className={`tap-press rounded-2xl border p-2 text-center transition-all ${
+                statusFilter === stat.val ? 'border-brand ring-1 ring-brand/40' : 'border-line'
+              } ${stat.tone}`}
+            >
+              <p className="text-[10px] font-medium text-muted truncate">{stat.label}</p>
+              <p className="mt-0.5 font-display text-sm sm:text-base font-bold text-ink tabular-nums">
+                {stat.count}
+              </p>
+            </button>
+          ))}
+        </div>
+
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="primary" size="sm" onClick={handleAdd} leadingIcon={<Plus className="h-4 w-4" />}>
@@ -155,16 +205,15 @@ export function CandidatesPage() {
               <Button size="sm" onClick={() => navigate('/recruitment')}>Back to Overview</Button>
             )}
           </div>
-          {isMobileShell && (
-            <Button
-              size="sm"
-              variant={filtersOpen ? 'soft' : 'secondary'}
-              onClick={() => setFiltersOpen((v) => !v)}
-            >
-              <Filter className="h-3.5 w-3.5 mr-1" /> Filters
-            </Button>
-          )}
+          <Button
+            size="sm"
+            variant={filtersOpen ? 'soft' : 'secondary'}
+            onClick={() => setFiltersOpen((v) => !v)}
+          >
+            <Filter className="h-3.5 w-3.5 mr-1" /> Filter
+          </Button>
         </div>
+
         <div className="relative w-full">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-faint" />
           <input
@@ -175,28 +224,32 @@ export function CandidatesPage() {
             className="h-10 pl-9 pr-4 rounded-xl border border-line bg-surface text-sm text-ink placeholder-faint/60 focus:outline-none focus:border-brand/60 w-full"
           />
         </div>
-        {/* Quick Status Filter Pills (including Selected / Rejected lists) */}
-        <div className="flex flex-wrap gap-1.5">
+
+        {/* Underlined Pipeline Filter Tabs (Matched to Photos 1, 2, 4) */}
+        <div className="flex items-center gap-4 overflow-x-auto border-b border-line px-1">
           {[
-            { value: '', label: `All (${candidates.length})` },
-            { value: 'applied', label: `Applied (${candidates.filter((c) => c.status === 'applied').length})` },
-            { value: 'shortlisted', label: `Shortlisted (${candidates.filter((c) => c.status === 'shortlisted').length})` },
-            { value: 'selected', label: `Selected (${candidates.filter((c) => c.status === 'selected').length})` },
-            { value: 'rejected', label: `Rejected (${candidates.filter((c) => c.status === 'rejected').length})` },
-          ].map((pill) => (
-            <button
-              key={pill.value || 'all'}
-              type="button"
-              onClick={() => setStatusFilter(pill.value)}
-              className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-                statusFilter === pill.value
-                  ? 'bg-brand text-white shadow-sm'
-                  : 'border border-line bg-surface text-muted hover:text-ink'
-              }`}
-            >
-              {pill.label}
-            </button>
-          ))}
+            { value: '', label: 'All' },
+            { value: 'applied', label: 'Applied' },
+            { value: 'shortlisted', label: 'Shortlisted' },
+            { value: 'interviewed', label: 'Interview' },
+            { value: 'selected', label: 'Hired' },
+            { value: 'rejected', label: 'Rejected' },
+          ].map((tab) => {
+            const active = statusFilter === tab.value
+            return (
+              <button
+                key={tab.value || 'all'}
+                type="button"
+                onClick={() => setStatusFilter(tab.value)}
+                className={`relative pb-2.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                  active ? 'text-brand' : 'text-muted hover:text-ink'
+                }`}
+              >
+                {tab.label}
+                {active && <span className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-brand" />}
+              </button>
+            )
+          })}
         </div>
       </div>
 
@@ -285,9 +338,9 @@ export function CandidatesPage() {
           }}
         />
       ) : isMobileShell ? (
-        <div className="mt-4 space-y-2.5">
+        <div className="mt-3 space-y-2.5">
           {filtered.map((c) => (
-            <Card key={c.id} className="p-3.5 space-y-2.5">
+            <Card key={c.id} className="p-3.5">
               <div className="flex items-start justify-between gap-2.5">
                 <button
                   type="button"
@@ -298,28 +351,47 @@ export function CandidatesPage() {
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-ink truncate">{c.fullName}</p>
                     <p className="text-[11px] text-muted truncate">
-                      {c.candidateId} · {c.mobile}
+                      {c.qualification || c.itiTrade || 'Candidate'} · {c.city || c.candidateId}
                     </p>
-                    <p className="text-[11px] text-faint truncate">
-                      {c.qualification || 'General'} · {formatDate(c.registrationDate)}
-                    </p>
+                    <p className="text-[11px] text-faint truncate">{c.mobile}</p>
                   </div>
                 </button>
-                <StatusBadge status={c.status} config={STATUS_CONFIG} />
+                <div className="flex flex-col items-end gap-1 shrink-0">
+                  <StatusBadge status={c.status} config={STATUS_CONFIG} />
+                  <span className="text-[10px] text-faint">{formatDate(c.registrationDate)}</span>
+                </div>
               </div>
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-line/70">
-                <Button variant="secondary" size="sm" onClick={() => navigate(`/recruitment/candidates/${c.id}`)}>
-                  <Eye className="h-3.5 w-3.5 mr-1" /> Profile
-                </Button>
-                <Button variant="ghost" size="sm" onClick={() => handleEdit(c.id)}>
-                  <Edit2 className="h-3.5 w-3.5 mr-1" /> Edit
-                </Button>
-                <Button variant="ghost" size="sm" className="text-danger hover:text-danger" onClick={() => handleDelete(c.id)}>
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
+              <div className="mt-2.5 flex items-center justify-between pt-2 border-t border-line/60">
+                <button
+                  type="button"
+                  onClick={() => navigate(`/recruitment/candidates/${c.id}`)}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-brand"
+                >
+                  <span>View Profile</span>
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+                <div className="flex items-center gap-1.5">
+                  <Button variant="ghost" size="sm" onClick={() => handleEdit(c.id)}>
+                    <Edit2 className="h-3.5 w-3.5 mr-1" /> Edit
+                  </Button>
+                  <Button variant="ghost" size="sm" className="text-danger hover:text-danger" onClick={() => handleDelete(c.id)}>
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
               </div>
             </Card>
           ))}
+
+          {/* Bottom Export / Total / Sort Strip (Matched to Photos 1 & 4) */}
+          <Card className="px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold">
+            <button type="button" onClick={handleExportCsv} className="inline-flex items-center gap-1 text-muted hover:text-brand">
+              <Download className="h-3.5 w-3.5" /> Export
+            </button>
+            <span className="text-ink">Total: {filtered.length} Candidates</span>
+            <button type="button" onClick={() => setSortAsc((s) => !s)} className="inline-flex items-center gap-1 text-muted hover:text-brand">
+              <ArrowUpDown className="h-3.5 w-3.5" /> Sort
+            </button>
+          </Card>
         </div>
       ) : (
         <div className="overflow-x-auto mt-4">

@@ -398,19 +398,59 @@ export function PayslipsPage() {
                 <span className="font-bold text-danger">{selectedEntry.absentDays}d</span>
               </div>
             </div>
-            <div className="rounded-xl border border-line divide-y divide-line/60">
-              <div className="flex justify-between px-3 py-2.5">
-                <span className="text-muted">Total Earnings</span>
-                <span className="font-semibold text-sage">₹{selectedEntry.totalEarnings.toLocaleString('en-IN')}</span>
+            {/* Itemized Earnings (Matched to Photo 3 Screen 10) */}
+            <div className="rounded-xl border border-line overflow-hidden">
+              <div className="bg-canvas/70 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-faint">
+                Earnings
               </div>
-              <div className="flex justify-between px-3 py-2.5">
-                <span className="text-muted">Total Deductions</span>
-                <span className="font-semibold text-danger">-₹{selectedEntry.totalDeductions.toLocaleString('en-IN')}</span>
+              <div className="divide-y divide-line/60">
+                <div className="flex justify-between px-3 py-2">
+                  <span className="text-muted">Basic + Attendance Wages</span>
+                  <span className="font-medium text-ink">
+                    ₹{(selectedEntry.totalEarnings - (selectedEntry.allowances?.Other || 0)).toLocaleString('en-IN')}
+                  </span>
+                </div>
+                <div className="flex justify-between px-3 py-2">
+                  <span className="text-muted">Allowances (HRA / Conveyance / Other)</span>
+                  <span className="font-medium text-ink">₹{(selectedEntry.allowances?.Other || 0).toLocaleString('en-IN')}</span>
+                </div>
+                <div className="flex justify-between px-3 py-2 bg-canvas/40 font-semibold">
+                  <span className="text-ink">Total Earnings</span>
+                  <span className="text-sage">₹{selectedEntry.totalEarnings.toLocaleString('en-IN')}</span>
+                </div>
               </div>
-              <div className="flex justify-between px-3 py-3 bg-brand-soft/40 font-bold text-sm">
-                <span className="text-ink">Net Payable</span>
-                <span className="text-brand">₹{selectedEntry.netPayable.toLocaleString('en-IN')}</span>
+            </div>
+
+            {/* Itemized Deductions */}
+            <div className="rounded-xl border border-line overflow-hidden">
+              <div className="bg-canvas/70 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-faint">
+                Deductions
               </div>
+              <div className="divide-y divide-line/60">
+                <div className="flex justify-between px-3 py-2">
+                  <span className="text-muted">PF Deduction</span>
+                  <span className="font-medium text-ink">₹{(selectedEntry.pfDeduction || 0).toLocaleString('en-IN')}</span>
+                </div>
+                <div className="flex justify-between px-3 py-2">
+                  <span className="text-muted">ESIC / Ration / Other</span>
+                  <span className="font-medium text-ink">
+                    ₹{((selectedEntry.rationDeduction || 0) + (selectedEntry.otherDeductions?.Other || 0)).toLocaleString('en-IN')}
+                  </span>
+                </div>
+                <div className="flex justify-between px-3 py-2">
+                  <span className="text-muted">Advance Recovery EMI</span>
+                  <span className="font-medium text-ink">₹{(selectedEntry.advanceDeductions || 0).toLocaleString('en-IN')}</span>
+                </div>
+                <div className="flex justify-between px-3 py-2 bg-canvas/40 font-semibold">
+                  <span className="text-ink">Total Deductions</span>
+                  <span className="text-danger">-₹{selectedEntry.totalDeductions.toLocaleString('en-IN')}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-between px-3.5 py-3 rounded-xl border border-brand/30 bg-brand-soft/40 font-bold text-sm">
+              <span className="text-ink">Net Salary Payable</span>
+              <span className="text-brand">₹{selectedEntry.netPayable.toLocaleString('en-IN')}</span>
             </div>
           </div>
         )}

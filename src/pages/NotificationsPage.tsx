@@ -20,6 +20,7 @@ import { Button } from '../components/ui/Button'
 import { Card, SectionCard } from '../components/ui/Card'
 import { Input } from '../components/ui/Input'
 import { Select } from '../components/ui/Select'
+import { Toggle } from '../components/ui/Toggle'
 import { PageShell } from '../components/layout/PageShell'
 import type { ActivityKind, NotificationKind } from '../types'
 
@@ -101,17 +102,27 @@ const CATEGORY_META: Record<TemplateCategory, { icon: typeof Wallet; kind: Activ
 }
 
 export function NotificationsPage() {
-  const { activeRole, addNotification, addQuickEntry, notify, isMobileShell } = useApp()
+  const { activeRole, notifications, unreadCount, markNotificationRead, markAllNotificationsRead, addNotification, addQuickEntry, notify, isMobileShell } = useApp()
   const [templates, setTemplates] = useState<NotificationTemplate[]>(
     () => readJson<NotificationTemplate[]>('notifications.templates', DEFAULT_TEMPLATES) || DEFAULT_TEMPLATES,
   )
   const [history, setHistory] = useState<NotificationDispatchLog[]>(
     () => readJson<NotificationDispatchLog[]>('notifications.history', []) || [],
   )
+  const [alertPrefs, setAlertPrefs] = useState(() =>
+    readJson('notifications.settings', {
+      salary: true,
+      attendance: true,
+      leave: true,
+      query: true,
+      sms: true,
+    }),
+  )
+  const [inboxFilter, setInboxFilter] = useState<'all' | 'unread'>('all')
 
   const [categoryFilter, setCategoryFilter] = useState<'all' | TemplateCategory>('all')
   const [channelFilter, setChannelFilter] = useState<'all' | ChannelType>('all')
-  const [activeTab, setActiveTab] = useState<'compose' | 'templates' | 'history'>('compose')
+  const [activeTab, setActiveTab] = useState<'inbox' | 'compose' | 'templates' | 'settings' | 'history'>('inbox')
 
   const [category, setCategory] = useState<TemplateCategory>('Salary Notification')
   const [channel, setChannel] = useState<ChannelType>('In-App + SMS')
@@ -242,9 +253,11 @@ export function NotificationsPage() {
       {/* Mode Tabs */}
       <div className="flex flex-wrap gap-2 mb-4">
         {[
-          { id: 'compose', label: 'Send Notification', icon: Send },
-          { id: 'templates', label: `SMS & Message Templates (${templates.length})`, icon: MessageSquare },
-          { id: 'history', label: `Notification History (${history.length})`, icon: History },
+          { id: 'inbox', label: `Notifications (${unreadCount} unread)`, icon: BellRing },
+          { id: 'compose', label: 'Send Alert', icon: Send },
+          { id: 'templates', label: `SMS Templates (${templates.length})`, icon: MessageSquare },
+          { id: 'settings', label: 'Alert Toggles', icon: CheckCircle2 },
+          { id: 'history', label: `History (${history.length})`, icon: History },
         ].map((tab) => {
           const Icon = tab.icon
           const active = activeTab === tab.id
@@ -263,6 +276,105 @@ export function NotificationsPage() {
           )
         })}
       </div>
+
+      {activeTab === 'inbox' && (
+        <Card className="p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-line/70">
+            <div className="flex items-center gap-3">
+              {(['all', 'unread'] as const).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => setInboxFilter(f)}
+                  className={`pb-1 text-xs font-semibold border-b-2 transition-colors ${
+                    inboxFilter === f ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-ink'
+                  }`}
+                >
+                  {f === 'all' ? `All (${notifications.length})` : `Unread (${unreadCount})`}
+                </button>
+              ))}
+            </div>
+            {unreadCount > 0 && (
+              <Button size="sm" variant="ghost" onClick={markAllNotificationsRead}>
+                Mark all as read
+              </Button>
+            )}
+          </div>
+          <div className="divide-y divide-line/60">
+            {notifications
+              .filter((n) => inboxFilter === 'all' || !n.read)
+              .map((n) => (
+                <button
+                  key={n.id}
+                  type="button"
+                  onClick={() => markNotificationRead(n.id)}
+                  className="w-full py-3 flex items-start justify-between gap-3 text-left hover:bg-canvas/40 rounded-lg px-1"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      {!n.read && <span className="h-2 w-2 rounded-full bg-brand shrink-0" />}
+                      <p className="text-sm font-semibold text-ink truncate">{n.title}</p>
+                    </div>
+                    <p className="text-xs text-muted mt-0.5">{n.body}</p>
+                  </div>
+                  <span className="text-[11px] text-faint shrink-0">{n.time}</span>
+                </button>
+              ))}
+          </div>
+        </Card>
+      )}
+
+      {activeTab === 'settings' && (
+        <SectionCard
+          title="Notification Alert Settings"
+          subtitle="Control which alerts trigger In-App notices & SMS notifications"
+          icon={<CheckCircle2 className="h-5 w-5" />}
+        >
+          <div className="space-y-3">
+            <Toggle
+              checked={alertPrefs.salary}
+              onChange={(v) => setAlertPrefs((p) => ({ ...p, salary: v }))}
+              label="Salary Notifications"
+              description="Receive salary processed and payslip updates"
+            />
+            <Toggle
+              checked={alertPrefs.attendance}
+              onChange={(v) => setAlertPrefs((p) => ({ ...p, attendance: v }))}
+              label="Attendance Alerts"
+              description="Receive daily punch-in, absent & shift notifications"
+            />
+            <Toggle
+              checked={alertPrefs.leave}
+              onChange={(v) => setAlertPrefs((p) => ({ ...p, leave: v }))}
+              label="Leave Notifications"
+              description="Receive leave request & approval updates"
+            />
+            <Toggle
+              checked={alertPrefs.query}
+              onChange={(v) => setAlertPrefs((p) => ({ ...p, query: v }))}
+              label="Query Notifications"
+              description="Receive HR helpdesk ticket & reply updates"
+            />
+            <Toggle
+              checked={alertPrefs.sms}
+              onChange={(v) => setAlertPrefs((p) => ({ ...p, sms: v }))}
+              label="SMS Notifications"
+              description="Enable standard SMS alerts for workers without WhatsApp"
+            />
+            <div className="pt-2">
+              <Button
+                variant="primary"
+                onClick={() => {
+                  writeJson('notifications.settings' as any, alertPrefs)
+                  notify({ tone: 'success', title: 'Notification Settings Saved', description: 'Alert preferences updated.' })
+                }}
+              >
+                Save Settings
+              </Button>
+            </div>
+          </div>
+        </SectionCard>
+      )}
 
       {activeTab === 'compose' && (
         <SectionCard

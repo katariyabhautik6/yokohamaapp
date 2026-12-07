@@ -57,13 +57,26 @@ export function PinLoginModal() {
             <ShieldCheck className="h-4 w-4 text-sage shrink-0" />
             <span>{isHindi ? 'बिना WhatsApp के काम करता है' : 'Works without WhatsApp · Offline Ready'}</span>
           </div>
-          <button
-            type="button"
-            onClick={() => setLanguage(isHindi ? 'en' : 'simple-hi')}
-            className="rounded-lg border border-line bg-surface px-2.5 py-1 text-[11px] font-semibold text-brand hover:bg-brand-soft"
-          >
-            {isHindi ? 'English' : 'सरल हिंदी'}
-          </button>
+          <div className="flex gap-1">
+            {([
+              { id: 'en', label: 'English' },
+              { id: 'simple-hi', label: 'हिंदी' },
+              { id: 'gu', label: 'ગુજરાતી' },
+            ] as const).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setLanguage(item.id)}
+                className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors ${
+                  language === item.id
+                    ? 'bg-brand text-white'
+                    : 'border border-line bg-surface text-muted hover:text-ink'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div>

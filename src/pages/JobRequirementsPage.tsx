@@ -6,6 +6,8 @@ import {
   Edit2,
   Eye,
   Plus,
+  Briefcase,
+  ChevronRight,
 } from 'lucide-react'
 import { useEffect, useState, useMemo } from 'react'
 import { useApp } from '../context/AppContext'
@@ -123,22 +125,58 @@ export function JobRequirementsPage() {
       crumbs={[{ label: 'Recruitment' }, { label: 'Job Requirements' }]}
       icon={<ClipboardList className="h-6 w-6" />}
     >
-      <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="primary" onClick={handleAdd} leadingIcon={<Plus className="h-4 w-4" />}>
-            Create Job Requirement
-          </Button>
-          <Button onClick={() => navigate('/recruitment')}>Back to Overview</Button>
+      <div className="flex flex-col gap-3">
+        {/* 3-Column Jobs Summary Strip (Matched to Photos 1, 3) */}
+        <div className="grid grid-cols-3 gap-2.5">
+          <button
+            type="button"
+            onClick={() => setStatusFilter('')}
+            className={`tap-press rounded-2xl border p-3 text-left transition-all ${!statusFilter ? 'border-brand ring-1 ring-brand/40' : 'border-line'} bg-sky-soft/60`}
+          >
+            <p className="text-[11px] font-medium text-muted">Total Jobs</p>
+            <p className="mt-1 font-display text-xl font-bold text-ink tabular-nums">{jobRequirements.length}</p>
+          </button>
+          <button
+            type="button"
+            onClick={() => setStatusFilter('open')}
+            className={`tap-press rounded-2xl border p-3 text-left transition-all ${statusFilter === 'open' ? 'border-brand ring-1 ring-brand/40' : 'border-line'} bg-sage-soft/60`}
+          >
+            <p className="text-[11px] font-medium text-muted">Open</p>
+            <p className="mt-1 font-display text-xl font-bold text-sage tabular-nums">
+              {jobRequirements.filter((j) => j.status === 'open').length}
+            </p>
+          </button>
+          <button
+            type="button"
+            onClick={() => setStatusFilter('closed')}
+            className={`tap-press rounded-2xl border p-3 text-left transition-all ${statusFilter === 'closed' ? 'border-brand ring-1 ring-brand/40' : 'border-line'} bg-danger/10`}
+          >
+            <p className="text-[11px] font-medium text-muted">Closed</p>
+            <p className="mt-1 font-display text-xl font-bold text-danger tabular-nums">
+              {jobRequirements.filter((j) => j.status === 'closed').length}
+            </p>
+          </button>
         </div>
-        <div className="relative w-full lg:flex-1 lg:max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-faint" />
-          <input
-            type="search"
-            placeholder="Search by job title, company or site…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="h-9 pl-9 pr-4 rounded-xl border border-line bg-surface text-sm text-ink placeholder-faint/60 focus:outline-none focus:border-brand/60 w-full"
-          />
+
+        <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="primary" size="sm" onClick={handleAdd} leadingIcon={<Plus className="h-4 w-4" />}>
+              Create Job
+            </Button>
+            {!isMobileShell && (
+              <Button size="sm" onClick={() => navigate('/recruitment')}>Back to Overview</Button>
+            )}
+          </div>
+          <div className="relative w-full lg:flex-1 lg:max-w-md">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-faint" />
+            <input
+              type="search"
+              placeholder="Search by job title, company or site…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="h-9 pl-9 pr-4 rounded-xl border border-line bg-surface text-sm text-ink placeholder-faint/60 focus:outline-none focus:border-brand/60 w-full"
+            />
+          </div>
         </div>
       </div>
 
@@ -181,33 +219,43 @@ export function JobRequirementsPage() {
         <div className="mt-4 space-y-2.5">
           {filtered.map((j) => (
             <Card key={j.id} className="p-3.5 space-y-2.5">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-ink truncate">{j.jobTitle}</p>
-                  <p className="text-xs text-muted truncate">{j.company} · {j.workSite}</p>
+              <div className="flex items-start justify-between gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => navigate(`/recruitment/job-requirements/${j.id}`)}
+                  className="flex items-start gap-3 min-w-0 text-left flex-1"
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                    <Briefcase className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-ink truncate">{j.jobTitle}</p>
+                    <p className="text-xs text-muted truncate">{j.company}</p>
+                    <p className="text-[11px] text-faint truncate">{j.workSite} · {j.vacancies} Vacancies</p>
+                  </div>
+                </button>
+                <div className="flex flex-col items-end gap-1 shrink-0">
+                  <StatusBadge status={j.status} config={JOB_STATUS_CONFIG} />
+                  <span className="text-[11px] font-semibold text-brand">{j.applicationCount} Applicants</span>
                 </div>
-                <StatusBadge status={j.status} config={JOB_STATUS_CONFIG} />
               </div>
-              <div className="grid grid-cols-2 gap-2 rounded-xl border border-line bg-canvas/50 p-2.5 text-xs">
-                <div>
-                  <span className="text-[10px] text-muted block">Vacancies</span>
-                  <span className="font-bold text-ink">{j.vacancies}</span>
+              <div className="flex items-center justify-between pt-2 border-t border-line/70">
+                <button
+                  type="button"
+                  onClick={() => navigate(`/recruitment/job-requirements/${j.id}`)}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-brand"
+                >
+                  <span>View Details</span>
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+                <div className="flex items-center gap-1.5">
+                  <Button variant="ghost" size="sm" onClick={() => handleEdit(j.id)}>
+                    <Edit2 className="h-3.5 w-3.5 mr-1" /> Edit
+                  </Button>
+                  <Button variant="ghost" size="sm" className="text-danger hover:text-danger" onClick={() => handleDelete(j.id)}>
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
                 </div>
-                <div>
-                  <span className="text-[10px] text-muted block">Applications</span>
-                  <span className="font-bold text-brand">{j.applicationCount}</span>
-                </div>
-              </div>
-              <div className="flex items-center justify-end gap-2 pt-1">
-                <Button variant="secondary" size="sm" onClick={() => navigate(`/recruitment/job-requirements/${j.id}`)}>
-                  <Eye className="h-3.5 w-3.5 mr-1" /> View
-                </Button>
-                <Button variant="ghost" size="sm" onClick={() => handleEdit(j.id)}>
-                  <Edit2 className="h-3.5 w-3.5 mr-1" /> Edit
-                </Button>
-                <Button variant="ghost" size="sm" className="text-danger hover:text-danger" onClick={() => handleDelete(j.id)}>
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
               </div>
             </Card>
           ))}

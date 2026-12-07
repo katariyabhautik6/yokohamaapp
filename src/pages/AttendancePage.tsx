@@ -523,26 +523,90 @@ export function AttendancePage() {
           )}
         </div>
 
-        {/* Monthly Summary & History Views */}
-        {attViewMode === 'monthly' && (
-          <Card className="p-4 space-y-3">
+        {/* Monthly Calendar Grid & Summary (Matched to Photos 1 Screen 5A & Photo 3 Screen 8) */}
+        {attViewMode === 'monthly' && (() => {
+          const monthDate = new Date(`${selectedDate.slice(0, 7)}-01T00:00:00`)
+          const year = Number.isNaN(monthDate.getTime()) ? 2026 : monthDate.getFullYear()
+          const monthIdx = Number.isNaN(monthDate.getTime()) ? 11 : monthDate.getMonth()
+          const daysInMonth = new Date(year, monthIdx + 1, 0).getDate()
+          const firstDayOffset = (new Date(year, monthIdx, 1).getDay() + 6) % 7 // Mon=0..Sun=6
+          const ymPrefix = `${year}-${String(monthIdx + 1).padStart(2, '0')}`
+          const monthName = new Date(year, monthIdx, 1).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
+
+          return (
+          <Card className="p-4 space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="font-display text-sm font-bold text-ink">Monthly Attendance Summary</h2>
-                <p className="text-[11px] text-muted">Present, absent, leave &amp; half-day totals across recorded logs</p>
+                <h2 className="font-display text-sm font-bold text-ink">Attendance Calendar · {monthName}</h2>
+                <p className="text-[11px] text-muted">Tap any day to inspect or update logs</p>
               </div>
               <Badge tone="brand">{employees.length} Staff</Badge>
             </div>
-            <div className="divide-y divide-line/60">
+
+            <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold text-faint">
+              {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
+                <span key={d}>{d}</span>
+              ))}
+            </div>
+            <div className="grid grid-cols-7 gap-1.5 text-center text-xs">
+              {Array.from({ length: firstDayOffset }).map((_, i) => (
+                <span key={`empty-${i}`} />
+              ))}
+              {Array.from({ length: daysInMonth }, (_, idx) => {
+                const dayNum = idx + 1
+                const iso = `${ymPrefix}-${String(dayNum).padStart(2, '0')}`
+                const dayLogs = records.filter((r) => r.date === iso)
+                const hasAbsent = dayLogs.some((r) => r.status === 'absent')
+                const hasLeave = dayLogs.some((r) => r.status === 'leave' || r.status === 'half-day')
+                const hasPresent = dayLogs.some((r) => r.status === 'present')
+                const isSel = iso === selectedDate
+                const cellClass = isSel
+                  ? 'bg-brand text-white font-bold shadow-sm'
+                  : hasAbsent
+                    ? 'bg-danger/15 text-danger font-semibold'
+                    : hasLeave
+                      ? 'bg-gold/15 text-gold font-semibold'
+                      : hasPresent
+                        ? 'bg-sage/15 text-sage font-semibold'
+                        : 'bg-canvas/60 text-muted hover:text-ink'
+                return (
+                  <button
+                    key={iso}
+                    type="button"
+                    onClick={() => setSelectedDate(iso)}
+                    className={`tap-press h-8 rounded-xl flex items-center justify-center transition-colors ${cellClass}`}
+                  >
+                    {dayNum}
+                  </button>
+                )
+              })}
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-line/70 text-center">
+              <div className="rounded-xl bg-sage-soft/60 p-2">
+                <p className="text-[10px] text-muted">Present Days</p>
+                <p className="font-display text-base font-bold text-sage">{stats.present}</p>
+              </div>
+              <div className="rounded-xl bg-danger/10 p-2">
+                <p className="text-[10px] text-muted">Absent Days</p>
+                <p className="font-display text-base font-bold text-danger">{stats.absent}</p>
+              </div>
+              <div className="rounded-xl bg-gold-soft/60 p-2">
+                <p className="text-[10px] text-muted">Half / Leave</p>
+                <p className="font-display text-base font-bold text-gold">{stats.halfLate + stats.leave}</p>
+              </div>
+            </div>
+
+            <div className="divide-y divide-line/60 pt-1">
               {employees.map((emp) => {
                 const snap = computeEmployeeMonthlySnapshot(emp, records, advances)
                 return (
-                  <div key={emp.id} className="py-2.5 flex items-center justify-between gap-2 text-xs">
+                  <div key={emp.id} className="py-2 flex items-center justify-between gap-2 text-xs">
                     <div className="min-w-0">
                       <p className="font-semibold text-ink truncate">{emp.fullName}</p>
                       <p className="text-[11px] text-muted truncate">{emp.employeeCode} · {shortSiteName(emp.workSite)}</p>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0 tabular-nums">
+                    <div className="flex items-center gap-1.5 shrink-0 tabular-nums">
                       <span className="rounded-lg bg-sage/15 text-sage px-2 py-0.5 font-semibold">{snap.presentDays}P</span>
                       <span className="rounded-lg bg-gold/15 text-gold px-2 py-0.5 font-semibold">{snap.leaveDays}L</span>
                       <span className="rounded-lg bg-danger/15 text-danger px-2 py-0.5 font-semibold">{snap.absentDays}A</span>
@@ -552,7 +616,8 @@ export function AttendancePage() {
               })}
             </div>
           </Card>
-        )}
+          )
+        })()}
 
         {attViewMode === 'history' && (
           <Card className="p-4 space-y-3">

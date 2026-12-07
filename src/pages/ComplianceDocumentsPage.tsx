@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Download, FolderCheck, Plus, ShieldCheck } from 'lucide-react'
+import { ChevronRight, Download, FolderCheck, Percent, Plus, ShieldCheck } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import type { ComplianceDocRecord } from '../data/seedDemoWorkspace'
@@ -99,6 +99,37 @@ export function ComplianceDocumentsPage() {
         </Button>
         <Button onClick={() => navigate('/accounting')}>Back to Overview</Button>
       </div>
+
+      {/* Compliance Directory List (Matched to Photo 1 & 2 Screen 11) */}
+      <Card className="divide-y divide-line/60 mb-4">
+        {[
+          { label: 'GST Records (C6)', desc: 'View and manage GSTR-1 / GSTR-3B filings', icon: Percent, tone: 'bg-sky-soft text-sky', onClick: () => navigate('/accounting/gst') },
+          { label: 'PF Records (C2)', desc: 'Provident fund challans & monthly returns', icon: ShieldCheck, tone: 'bg-sage-soft text-sage', onClick: () => navigate('/accounting/pf-esic') },
+          { label: 'ESIC Records (C3)', desc: 'Employee state insurance contributions', icon: ShieldCheck, tone: 'bg-plum/15 text-plum', onClick: () => navigate('/accounting/pf-esic') },
+          { label: 'Challans & C1–C8 Compliance', desc: 'Filter statutory records C1 to C8 below', icon: FolderCheck, tone: 'bg-brand-soft text-brand', onClick: () => setCCodeFilter('all') },
+        ].map((item) => {
+          const Icon = item.icon
+          return (
+            <button
+              key={item.label}
+              type="button"
+              onClick={item.onClick}
+              className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-canvas/50"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${item.tone}`}>
+                  <Icon className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-ink truncate">{item.label}</p>
+                  <p className="text-[11px] text-muted truncate">{item.desc}</p>
+                </div>
+              </div>
+              <ChevronRight className="h-4 w-4 text-faint shrink-0" />
+            </button>
+          )
+        })}
+      </Card>
 
       {/* C1 – C8 Statutory Compliance Category Pills */}
       <div className="flex flex-wrap items-center gap-1.5 mb-4">

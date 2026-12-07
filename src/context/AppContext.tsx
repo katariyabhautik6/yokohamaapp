@@ -11,6 +11,7 @@ import {
 import { demoDashboard, demoNotifications, demoPreferences } from '../data/demoData'
 import { DEFAULT_ROLE_ID, getRoleById, isProjectRoleId, PROJECT_ROLES, type ProjectRole, type RoleId } from '../data/roles'
 import { seedDemoWorkspace } from '../data/seedDemoWorkspace'
+import type { AppLanguage } from '../lib/i18n'
 import { isBoolean, isDashboardShape, isNotificationsShape, isPreferencesShape, isThemeMode, readJson, writeJson } from '../lib/storage'
 import { makeId } from '../lib/utils'
 import { usePersistentState } from '../hooks/usePersistentState'
@@ -51,8 +52,8 @@ interface AppContextValue {
   setLeaveModalOpen: (value: boolean) => void
   searchOpen: boolean
   setSearchOpen: (value: boolean) => void
-  language: 'en' | 'simple-hi'
-  setLanguage: (lang: 'en' | 'simple-hi') => void
+  language: AppLanguage
+  setLanguage: (lang: AppLanguage) => void
   isLoggedOut: boolean
   pinLoginOpen: boolean
   setPinLoginOpen: (open: boolean) => void
@@ -143,10 +144,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     true,
     isBoolean,
   )
-  const [language, setLanguageState] = usePersistentState<'en' | 'simple-hi'>(
+  const [language, setLanguageState] = usePersistentState<AppLanguage>(
     'app.language',
     'en',
-    (v): v is 'en' | 'simple-hi' => v === 'en' || v === 'simple-hi',
+    (v): v is AppLanguage => v === 'en' || v === 'simple-hi' || v === 'gu',
   )
   const [isLoggedOut, setIsLoggedOut] = usePersistentState<boolean>(
     'auth.loggedOut',
@@ -354,7 +355,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const activeRole = useMemo(() => getRoleById(activeRoleId), [activeRoleId])
 
   const setLanguage = useCallback(
-    (lang: 'en' | 'simple-hi') => {
+    (lang: AppLanguage) => {
       setLanguageState(lang)
     },
     [setLanguageState],

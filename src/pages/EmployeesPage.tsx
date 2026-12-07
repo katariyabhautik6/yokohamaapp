@@ -27,6 +27,7 @@ export function EmployeesPage() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const {
+    allEmployees,
     employees,
     totalEmployees,
     totalPages,
@@ -54,6 +55,7 @@ export function EmployeesPage() {
   const [formOpen, setFormOpen] = useState(false)
   const [editingEmployee, setEditingEmployee] = useState<Employee | undefined>(undefined)
   const [profileEmployee, setProfileEmployee] = useState<Employee | null>(null)
+  const [profileTab, setProfileTab] = useState<'profile' | 'documents' | 'attendance' | 'salary'>('profile')
   const [viewMode, setViewMode] = useState<'table' | 'directory'>('table')
   const [empDocs, setEmpDocs] = useState<EmployeeDocumentRecord[]>(
     () => readJson<EmployeeDocumentRecord[]>('hr.employeeDocs', []) || [],
@@ -178,6 +180,38 @@ export function EmployeesPage() {
           </Button>
           <Button onClick={() => navigate('/dashboard')}>Back to Dashboard</Button>
         </div>
+      </div>
+
+      {/* 3-Column Summary Strip (Total Employees | Active | Inactive — Matched to Photos 1, 2, 4) */}
+      <div className="grid grid-cols-3 gap-2.5 mb-4">
+        <button
+          type="button"
+          onClick={() => setStatusFilter('all')}
+          className={`tap-press rounded-2xl border p-3 text-left transition-all ${statusFilter === 'all' ? 'border-brand ring-1 ring-brand/40' : 'border-line'} bg-sky-soft/60`}
+        >
+          <p className="text-[11px] font-medium text-muted">Total Employees</p>
+          <p className="mt-1 font-display text-xl font-bold text-ink tabular-nums">{allEmployees.length}</p>
+        </button>
+        <button
+          type="button"
+          onClick={() => setStatusFilter('active')}
+          className={`tap-press rounded-2xl border p-3 text-left transition-all ${statusFilter === 'active' ? 'border-brand ring-1 ring-brand/40' : 'border-line'} bg-sage-soft/60`}
+        >
+          <p className="text-[11px] font-medium text-muted">Active</p>
+          <p className="mt-1 font-display text-xl font-bold text-sage tabular-nums">
+            {allEmployees.filter((e) => e.employmentStatus === 'active').length}
+          </p>
+        </button>
+        <button
+          type="button"
+          onClick={() => setStatusFilter('inactive')}
+          className={`tap-press rounded-2xl border p-3 text-left transition-all ${statusFilter === 'inactive' ? 'border-brand ring-1 ring-brand/40' : 'border-line'} bg-danger/10`}
+        >
+          <p className="text-[11px] font-medium text-muted">Inactive</p>
+          <p className="mt-1 font-display text-xl font-bold text-danger tabular-nums">
+            {allEmployees.filter((e) => e.employmentStatus !== 'active').length}
+          </p>
+        </button>
       </div>
 
       {/* Search & Filters */}
@@ -471,24 +505,78 @@ export function EmployeesPage() {
               {getStatusBadge(profileEmployee.employmentStatus)}
             </div>
 
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 text-xs">
-              <div className="rounded-xl border border-line p-3 space-y-1">
-                <p className="text-[10px] font-bold uppercase text-faint flex items-center gap-1">
-                  <Building2 className="h-3.5 w-3.5" /> Company &amp; Site
-                </p>
-                <p className="font-semibold text-ink">{companyName(profileEmployee.company)}</p>
-                <p className="text-muted">{siteName(profileEmployee.workSite)}</p>
-              </div>
-              <div className="rounded-xl border border-line p-3 space-y-1">
-                <p className="text-[10px] font-bold uppercase text-faint flex items-center gap-1">
-                  <Calendar className="h-3.5 w-3.5" /> Joining Details
-                </p>
-                <p className="font-semibold text-ink">Joined: {profileEmployee.joiningDate || 'Not set'}</p>
-                <p className="text-muted">Supervisor: {profileEmployee.supervisor || 'Assigned Lead'}</p>
-              </div>
+            {/* 4-Tab Header (Profile | Documents | Attendance | Salary — Matched to Photo 3) */}
+            <div className="grid grid-cols-4 gap-1 rounded-xl border border-line bg-canvas/70 p-1">
+              {(
+                [
+                  { id: 'profile', label: 'Profile' },
+                  { id: 'documents', label: 'Documents' },
+                  { id: 'attendance', label: 'Attendance' },
+                  { id: 'salary', label: 'Salary' },
+                ] as const
+              ).map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setProfileTab(t.id)}
+                  className={`rounded-lg py-1.5 text-xs font-semibold transition-colors ${
+                    profileTab === t.id ? 'bg-brand text-white shadow-sm' : 'text-muted hover:text-ink'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
             </div>
 
+            {profileTab === 'profile' && (
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 text-xs">
+                <div className="rounded-xl border border-line p-3 space-y-1">
+                  <p className="text-[10px] font-bold uppercase text-faint flex items-center gap-1">
+                    <Building2 className="h-3.5 w-3.5" /> Company &amp; Site
+                  </p>
+                  <p className="font-semibold text-ink">{companyName(profileEmployee.company)}</p>
+                  <p className="text-muted">{siteName(profileEmployee.workSite)}</p>
+                </div>
+                <div className="rounded-xl border border-line p-3 space-y-1">
+                  <p className="text-[10px] font-bold uppercase text-faint flex items-center gap-1">
+                    <Calendar className="h-3.5 w-3.5" /> Joining Details
+                  </p>
+                  <p className="font-semibold text-ink">Joined: {profileEmployee.joiningDate || 'Not set'}</p>
+                  <p className="text-muted">Supervisor: {profileEmployee.supervisor || 'Assigned Lead'}</p>
+                </div>
+              </div>
+            )}
+
+            {profileTab === 'attendance' && (
+              <div className="rounded-xl border border-line p-3.5 flex items-center justify-between text-xs">
+                <div>
+                  <p className="font-semibold text-ink">Attendance Log &amp; Shifts</p>
+                  <p className="text-muted">Open Attendance module for daily/monthly calendar logs.</p>
+                </div>
+                <Button size="sm" variant="primary" onClick={() => { setProfileEmployee(null); navigate('/hr/attendance') }}>
+                  Open Attendance
+                </Button>
+              </div>
+            )}
+
+            {profileTab === 'salary' && (
+              <div className="rounded-xl border border-line p-3.5 space-y-2 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-muted">Per-Day Wage</span>
+                  <span className="font-bold text-ink">₹{(profileEmployee.perDayWage || 750).toLocaleString('en-IN')}/day</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted">Estimated Monthly (26d)</span>
+                  <span className="font-bold text-brand">₹{((profileEmployee.perDayWage || 750) * 26).toLocaleString('en-IN')}</span>
+                </div>
+                <Button size="sm" variant="secondary" className="w-full" onClick={() => { setProfileEmployee(null); navigate('/hr/salary-status') }}>
+                  View Full Salary &amp; Slips
+                </Button>
+              </div>
+            )}
+
             {/* Employee Documents Upload & List */}
+            {(profileTab === 'documents' || profileTab === 'profile') && (
             <div className="rounded-xl border border-line p-3.5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-faint flex items-center gap-1.5">
@@ -540,6 +628,7 @@ export function EmployeesPage() {
                 </div>
               )}
             </div>
+            )}
 
             <div className="flex flex-wrap justify-end gap-2 pt-2 border-t border-line/70">
               {profileEmployee.employmentStatus !== 'active' ? (

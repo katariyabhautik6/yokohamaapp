@@ -21,7 +21,7 @@ const STATUS_TONES: Record<string, 'brand' | 'sage' | 'sky' | 'plum' | 'gold' | 
 }
 
 export function BankDetailsPage() {
-  const { notify, isMobileShell } = useApp()
+  const { notify, isMobileShell, activeRole } = useApp()
   const {
     details,
     stats,
@@ -207,6 +207,38 @@ export function BankDetailsPage() {
             Add Bank Details
           </Button>
         </div>
+
+        {/* Active Profile Bank Summary Card (Matched to Photos 1, 2, 3 Screen 9 / 15) */}
+        <Card className="p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-line/70">
+            <div>
+              <p className="text-sm font-bold text-ink">{activeRole.userName}</p>
+              <p className="text-xs text-muted">{activeRole.profile.employeeCode} · Bank Information</p>
+            </div>
+            <Badge tone={activeRole.bank.status === 'Verified' ? 'sage' : 'gold'} dot>
+              {activeRole.bank.status}
+            </Badge>
+          </div>
+          <div className="grid grid-cols-2 gap-y-2 gap-x-4 text-xs">
+            <div className="flex justify-between col-span-2 sm:col-span-1">
+              <span className="text-muted">Bank Name</span>
+              <span className="font-semibold text-ink">{activeRole.bank.bankName}</span>
+            </div>
+            <div className="flex justify-between col-span-2 sm:col-span-1">
+              <span className="text-muted">Account Number</span>
+              <span className="font-mono font-semibold text-ink">{activeRole.bank.accountNumberMasked}</span>
+            </div>
+            <div className="flex justify-between col-span-2 sm:col-span-1">
+              <span className="text-muted">IFSC Code</span>
+              <span className="font-mono font-semibold text-ink">{activeRole.bank.ifscCode}</span>
+            </div>
+            <div className="flex justify-between col-span-2 sm:col-span-1">
+              <span className="text-muted">Account Holder</span>
+              <span className="font-semibold text-ink">{activeRole.userName}</span>
+            </div>
+          </div>
+          <p className="text-[11px] text-faint">Changes will be subject to HR verification.</p>
+        </Card>
 
         {/* Stats Cards */}
         <div className={`grid gap-3 mb-2 ${isMobileShell ? 'grid-cols-2' : 'grid-cols-1 gap-4 mb-6 sm:grid-cols-2 lg:grid-cols-7'}`}>

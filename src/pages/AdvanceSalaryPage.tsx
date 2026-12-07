@@ -282,36 +282,56 @@ export function AdvanceSalaryPage() {
             Enter Advance
           </Button>
         </div>
-        {/* Stats Cards */}
-        <div className={`grid gap-3 mb-2 ${isMobileShell ? 'grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-7'}`}>
-          <Card className="p-4">
-            <p className="text-xs text-muted mb-1">Total Advances</p>
-            <p className="font-medium text-ink font-display">{formatCurrency(stats.totalAdvances)}</p>
-          </Card>
-          <Card className="p-4">
-            <p className="text-xs text-muted mb-1">Pending Verification</p>
-            <p className="font-medium text-ink">{stats.pendingVerification}</p>
-          </Card>
-          <Card className="p-4">
-            <p className="text-xs text-muted mb-1">Approved</p>
-            <p className="font-medium text-ink">{stats.approvedAdvances}</p>
-          </Card>
-          <Card className="p-4">
-            <p className="text-xs text-muted mb-1">Rejected</p>
-            <p className="font-medium text-ink">{stats.rejectedAdvances}</p>
-          </Card>
-          <Card className="p-4">
-            <p className="text-xs text-muted mb-1">This Month</p>
-            <p className="font-medium text-ink font-display">{formatCurrency(stats.currentMonthTotal)}</p>
-          </Card>
-          <Card className="p-4">
-            <p className="text-xs text-muted mb-1">Outstanding Balance</p>
-            <p className="font-medium text-ink font-display text-brand">{formatCurrency(stats.outstandingBalance)}</p>
-          </Card>
-          <Card className="p-4">
-            <p className="text-xs text-muted mb-1">Monthly Deductions</p>
-            <p className="font-medium text-ink">{formatCurrency(stats.monthlyDeductions)}</p>
-          </Card>
+        {/* Stats Cards (4-Col Strip on Mobile matched to Photo 1 Screen 7) */}
+        <div className={`grid gap-2.5 mb-2 ${isMobileShell ? 'grid-cols-4' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-7'}`}>
+          <button
+            type="button"
+            onClick={() => setStatusFilter('all')}
+            className="rounded-2xl border border-line bg-sky-soft/60 p-3 text-left"
+          >
+            <p className="text-[11px] text-muted">Total</p>
+            <p className="font-display text-lg font-bold text-ink mt-0.5">{filteredEntries.length}</p>
+          </button>
+          <button
+            type="button"
+            onClick={() => setStatusFilter('pending')}
+            className="rounded-2xl border border-line bg-gold-soft/60 p-3 text-left"
+          >
+            <p className="text-[11px] text-muted">Pending</p>
+            <p className="font-display text-lg font-bold text-gold mt-0.5">{stats.pendingVerification}</p>
+          </button>
+          <button
+            type="button"
+            onClick={() => setStatusFilter('approved')}
+            className="rounded-2xl border border-line bg-sage-soft/60 p-3 text-left"
+          >
+            <p className="text-[11px] text-muted">Approved</p>
+            <p className="font-display text-lg font-bold text-sage mt-0.5">{stats.approvedAdvances}</p>
+          </button>
+          <button
+            type="button"
+            onClick={() => setStatusFilter('rejected')}
+            className="rounded-2xl border border-line bg-danger/10 p-3 text-left"
+          >
+            <p className="text-[11px] text-muted">Rejected</p>
+            <p className="font-display text-lg font-bold text-danger mt-0.5">{stats.rejectedAdvances}</p>
+          </button>
+          {!isMobileShell && (
+            <>
+              <Card className="p-4">
+                <p className="text-xs text-muted mb-1">Total Amount</p>
+                <p className="font-medium text-ink font-display">{formatCurrency(stats.totalAdvances)}</p>
+              </Card>
+              <Card className="p-4">
+                <p className="text-xs text-muted mb-1">Outstanding Balance</p>
+                <p className="font-medium text-ink font-display text-brand">{formatCurrency(stats.outstandingBalance)}</p>
+              </Card>
+              <Card className="p-4">
+                <p className="text-xs text-muted mb-1">Monthly Deductions</p>
+                <p className="font-medium text-ink">{formatCurrency(stats.monthlyDeductions)}</p>
+              </Card>
+            </>
+          )}
         </div>
 
         {/* Filters */}

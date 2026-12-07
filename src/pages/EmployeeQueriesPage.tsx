@@ -197,12 +197,69 @@ export function EmployeeQueriesPage() {
       crumbs={[{ label: 'Employee Support' }, { label: 'Employee Queries' }]}
       icon={<MessageSquare className="h-6 w-6" />}
     >
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-end gap-2">
           <Button variant="primary" onClick={() => { resetForm(); setIsAddOpen(true); }}>
             <svg className="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
             New Query
           </Button>
+        </div>
+
+        {/* 3-Col Query Stats Strip (Total | Pending | Resolved — Matched to Photo 1 & 2 Screen 8) */}
+        <div className="grid grid-cols-3 gap-2.5">
+          <button
+            type="button"
+            onClick={() => setStatusFilter('all')}
+            className="rounded-2xl border border-line bg-sky-soft/60 p-3 text-left"
+          >
+            <p className="text-[11px] text-muted">Total</p>
+            <p className="font-display text-lg font-bold text-ink mt-0.5">{queries.length}</p>
+          </button>
+          <button
+            type="button"
+            onClick={() => setStatusFilter('open')}
+            className="rounded-2xl border border-line bg-gold-soft/60 p-3 text-left"
+          >
+            <p className="text-[11px] text-muted">Pending</p>
+            <p className="font-display text-lg font-bold text-gold mt-0.5">
+              {queries.filter((q) => q.status === 'open' || q.status === 'in-progress' || q.status === 'waiting-for-employee').length}
+            </p>
+          </button>
+          <button
+            type="button"
+            onClick={() => setStatusFilter('resolved')}
+            className="rounded-2xl border border-line bg-sage-soft/60 p-3 text-left"
+          >
+            <p className="text-[11px] text-muted">Resolved</p>
+            <p className="font-display text-lg font-bold text-sage mt-0.5">
+              {queries.filter((q) => q.status === 'resolved').length}
+            </p>
+          </button>
+        </div>
+
+        {/* Underlined Status Tabs (Matched to Photo 2 & 3 Screen 14) */}
+        <div className="flex items-center gap-4 overflow-x-auto border-b border-line px-1">
+          {[
+            { value: 'all', label: 'All' },
+            { value: 'open', label: 'Pending' },
+            { value: 'resolved', label: 'Resolved' },
+            { value: 'rejected', label: 'Closed' },
+          ].map((tab) => {
+            const active = statusFilter === tab.value
+            return (
+              <button
+                key={tab.value}
+                type="button"
+                onClick={() => setStatusFilter(tab.value)}
+                className={`relative pb-2.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                  active ? 'text-brand' : 'text-muted hover:text-ink'
+                }`}
+              >
+                {tab.label}
+                {active && <span className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-brand" />}
+              </button>
+            )
+          })}
         </div>
 
         {/* Filters */}

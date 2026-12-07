@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowRight, BookOpen, Download, FileText, FolderCheck, Percent, Plus, Receipt, ShieldCheck, Wallet } from 'lucide-react'
+import { ArrowRight, BookOpen, ChevronRight, Download, FileText, FolderCheck, Percent, Plus, Receipt, ShieldCheck, Wallet } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import type { ComplianceDocRecord, GstRecord, InvoiceRecord, PfEsicRecord } from '../data/seedDemoWorkspace'
@@ -171,6 +171,38 @@ export function AccountingOverviewPage() {
           <p className="mt-2 text-xs text-danger">{expiringOrExpired} need renewal</p>
         </Card>
       </div>
+
+      {/* Accounting Directory List (Matched to Photo 2 Screen 10 & Photo 3 Screen 16) */}
+      <Card className="divide-y divide-line/60 mb-5">
+        {[
+          { label: 'Invoices & Billing', desc: `${invoices.length} client invoices tracked`, icon: FileText, tone: 'bg-sky-soft text-sky', onClick: () => navigate('/accounting/invoices') },
+          { label: 'Payment Records', desc: `${payments.length} receipts recorded`, icon: Wallet, tone: 'bg-sage-soft text-sage', onClick: () => setPayOpen(true) },
+          { label: 'Expense Records', desc: `${expenses.length} site & welfare expenses`, icon: Receipt, tone: 'bg-danger/10 text-danger', onClick: () => setExpOpen(true) },
+          { label: 'GST, PF & ESIC Returns', desc: `${gst.length} GST · ${pfEsic.length} PF/ESIC challans`, icon: Percent, tone: 'bg-plum/15 text-plum', onClick: () => navigate('/accounting/gst') },
+          { label: 'Financial Reports CSV', desc: 'Export combined invoices, payments & expenses', icon: Download, tone: 'bg-brand-soft text-brand', onClick: handleExportFinancialReport },
+        ].map((item) => {
+          const Icon = item.icon
+          return (
+            <button
+              key={item.label}
+              type="button"
+              onClick={item.onClick}
+              className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-canvas/50"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${item.tone}`}>
+                  <Icon className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-ink truncate">{item.label}</p>
+                  <p className="text-[11px] text-muted truncate">{item.desc}</p>
+                </div>
+              </div>
+              <ChevronRight className="h-4 w-4 text-faint shrink-0" />
+            </button>
+          )
+        })}
+      </Card>
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="p-5 space-y-3">

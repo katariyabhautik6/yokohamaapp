@@ -42,6 +42,7 @@ import type { ComplianceDocRecord, GstRecord, InvoiceRecord, PfEsicRecord } from
 import { useHRDashboard } from '../hooks/useHRDashboard'
 import { evaluateAttendanceTiming, generateHrInsights, SHIFTS } from '../lib/hrEngine'
 import { getRoleVisualMeta } from '../lib/roleMeta'
+import { getLabels } from '../lib/i18n'
 import { readJson, writeJson } from '../lib/storage'
 import type {
   AdvanceSalaryEntry,
@@ -95,7 +96,8 @@ const STATUS_LABEL: Record<AttendanceStatus, string> = {
 }
 
 export function DashboardPage() {
-  const { activeRole, notify, isMobileShell, setLeaveModalOpen, addQuickEntry, dashboard } = useApp()
+  const { activeRole, notify, isMobileShell, setLeaveModalOpen, addQuickEntry, dashboard, language } = useApp()
+  const labels = getLabels(language)
   const navigate = useNavigate()
   const dashboardData = useHRDashboard()
   const { hr } = dashboardData
@@ -1594,17 +1596,17 @@ export function DashboardPage() {
 
   return (
     <div className="min-w-0">
-      {/* ==================== MOBILE REFERENCE DASHBOARD ==================== */}
+      {/* ==================== MOBILE REFERENCE DASHBOARD (Matched to Photos 1-4) ==================== */}
       {isMobileShell && (
       <div className="space-y-4">
         {/* Greeting Hero Card */}
         <Card className="p-4 overflow-hidden">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0 flex-1 space-y-1">
-              <p className="text-xs font-medium text-muted">Good Morning,</p>
+              <p className="text-xs font-medium text-muted">{labels.goodMorning}</p>
               <div className="flex flex-wrap items-center gap-1.5">
                 <h1 className="font-display text-lg font-bold tracking-tight text-ink leading-tight">
-                  {activeRole.userName}
+                  {activeRole.userName} 👋
                 </h1>
                 <span
                   className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${roleVisual.badgeBg} ${roleVisual.badgeText}`}
@@ -1613,23 +1615,29 @@ export function DashboardPage() {
                   <span>{activeRole.name}</span>
                 </span>
               </div>
-              <div className="flex items-center gap-1.5 pt-0.5">
-                <p className="text-[11px] font-medium text-muted">{formattedSelectedDate}</p>
-                {availableDates.length > 1 && (
-                  <Select
-                    value={selectedDate}
-                    onChange={(e) => setSelectedDate(e.target.value)}
-                    className="h-6 w-auto px-1.5 text-[10px] font-semibold bg-canvas rounded-md"
-                    aria-label="Select date"
-                    options={availableDates.map((d) => ({ value: d, label: d }))}
-                  />
-                )}
-              </div>
+              <p className="text-[11px] text-muted">{labels.welcomeBack}</p>
             </div>
 
-            <div className="shrink-0 w-[96px] h-[80px] -mr-1">
+            <div className="shrink-0 w-[86px] h-[72px] -mr-1">
               <HrGreetingIllustration className="w-full h-full" />
             </div>
+          </div>
+
+          {/* Full-width Clean Date Selector Bar */}
+          <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-line bg-canvas/70 px-3 py-2">
+            <div className="flex items-center gap-2 text-xs font-medium text-ink">
+              <Calendar className="h-4 w-4 text-brand shrink-0" aria-hidden />
+              <span>Today, {formattedSelectedDate}</span>
+            </div>
+            {availableDates.length > 0 && (
+              <Select
+                value={selectedDate}
+                onChange={(e) => setSelectedDate(e.target.value)}
+                className="h-7 w-auto px-2 text-[11px] font-semibold bg-surface rounded-lg border-line"
+                aria-label="Select date"
+                options={availableDates.map((d) => ({ value: d, label: d }))}
+              />
+            )}
           </div>
 
           <div className="mt-3 pt-3 border-t border-line/70 grid grid-cols-4 divide-x divide-line/70 text-center">
@@ -1640,7 +1648,7 @@ export function DashboardPage() {
                 onClick={stat.onClick}
                 className="tap-press px-1 py-0.5"
               >
-                <p className={`font-display text-lg font-bold tabular-nums leading-tight ${stat.toneClass}`}>
+                <p className={`font-display text-base font-bold tabular-nums leading-tight ${stat.toneClass}`}>
                   {stat.value}
                 </p>
                 <p className="text-[10px] font-medium text-muted mt-0.5 truncate">{stat.label}</p>
@@ -1649,47 +1657,195 @@ export function DashboardPage() {
           </div>
         </Card>
 
-        {/* Quick Overview 3x3 Grid */}
-        <section aria-label="Quick Overview">
+        {/* Quick Actions 4-Tile Strip (Matched to Photos 1-4) */}
+        <section aria-label="Quick Actions">
+          <h2 className="font-display text-sm font-bold text-ink mb-2.5 px-0.5">{labels.quickActions}</h2>
+          <div className="grid grid-cols-4 gap-2">
+            {activeRole.id === 'employee' ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setLeaveModalOpen(true)}
+                  className="tap-press flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface py-3 px-1 shadow-card hover:border-brand/40"
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-soft text-sky">
+                    <CalendarOff className="h-4 w-4" />
+                  </span>
+                  <span className="text-[10.5px] font-semibold text-ink text-center leading-tight">{labels.applyLeave}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/hr/payslips')}
+                  className="tap-press flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface py-3 px-1 shadow-card hover:border-brand/40"
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sage-soft text-sage">
+                    <FileText className="h-4 w-4" />
+                  </span>
+                  <span className="text-[10.5px] font-semibold text-ink text-center leading-tight">{labels.myPayslips}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/support/queries')}
+                  className="tap-press flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface py-3 px-1 shadow-card hover:border-brand/40"
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                    <Sparkles className="h-4 w-4" />
+                  </span>
+                  <span className="text-[10.5px] font-semibold text-ink text-center leading-tight">{labels.myQueries}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/menu')}
+                  className="tap-press flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface py-3 px-1 shadow-card hover:border-brand/40"
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gold-soft text-gold">
+                    <Briefcase className="h-4 w-4" />
+                  </span>
+                  <span className="text-[10.5px] font-semibold text-ink text-center leading-tight">{labels.viewAll}</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => navigate(safePath('/recruitment/candidates/add', '/recruitment/referrals'))}
+                  className="tap-press flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface py-3 px-1 shadow-card hover:border-brand/40"
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-soft text-sky">
+                    <UserPlus className="h-4 w-4" />
+                  </span>
+                  <span className="text-[10.5px] font-semibold text-ink text-center leading-tight">{labels.addCandidate}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate(safePath('/hr/employees?action=add', '/hr/attendance'))}
+                  className="tap-press flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface py-3 px-1 shadow-card hover:border-brand/40"
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sage-soft text-sage">
+                    <Users className="h-4 w-4" />
+                  </span>
+                  <span className="text-[10.5px] font-semibold text-ink text-center leading-tight">{labels.addEmployee}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate(safePath('/recruitment/job-requirements/add', '/recruitment/job-requirements'))}
+                  className="tap-press flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface py-3 px-1 shadow-card hover:border-brand/40"
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                    <Briefcase className="h-4 w-4" />
+                  </span>
+                  <span className="text-[10.5px] font-semibold text-ink text-center leading-tight">{labels.createJob}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/menu')}
+                  className="tap-press flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface py-3 px-1 shadow-card hover:border-brand/40"
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gold-soft text-gold">
+                    <FolderCheck className="h-4 w-4" />
+                  </span>
+                  <span className="text-[10.5px] font-semibold text-ink text-center leading-tight">{labels.viewAll}</span>
+                </button>
+              </>
+            )}
+          </div>
+        </section>
+
+        {/* Overview 2-Column Metric Grid (Matched to Photos 1-4: Title + Bold Number + Tinted Icon + View Details) */}
+        <section aria-label="Overview">
           <div className="flex items-center justify-between mb-2.5 px-0.5">
-            <h2 className="font-display text-sm font-bold text-ink">Quick Overview</h2>
+            <h2 className="font-display text-sm font-bold text-ink">{labels.overview}</h2>
             <button
               type="button"
               onClick={() => navigate(safePath('/reports', '/hr/attendance'))}
               className="inline-flex items-center gap-0.5 text-xs font-semibold text-brand hover:underline"
             >
-              <span>View All</span>
+              <span>{labels.viewAll}</span>
               <ChevronRight className="h-3.5 w-3.5" />
             </button>
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5">
-            {mobileOverviewCards.map((item) => {
+          <div className="grid grid-cols-2 gap-2.5">
+            {(activeRole.id === 'employee'
+              ? mobileOverviewCards.slice(0, 6)
+              : activeRole.id === 'back-office'
+                ? [
+                    {
+                      id: 'ov-cand',
+                      title: 'Total Candidates',
+                      value: `${recruitmentStats.totalCandidates}`,
+                      iconBg: 'bg-sky-soft text-sky',
+                      icon: UserPlus,
+                      onClick: () => navigate('/recruitment/candidates'),
+                    },
+                    {
+                      id: 'ov-emp',
+                      title: 'Total Employees',
+                      value: `${attendanceStats.total}`,
+                      iconBg: 'bg-sage-soft text-sage',
+                      icon: Users,
+                      onClick: () => navigate('/hr/employees'),
+                    },
+                    {
+                      id: 'ov-jobs',
+                      title: 'Open Jobs',
+                      value: `${recruitmentStats.openJobs}`,
+                      iconBg: 'bg-gold-soft text-gold',
+                      icon: Briefcase,
+                      onClick: () => navigate('/recruitment/job-requirements'),
+                    },
+                    {
+                      id: 'ov-att',
+                      title: "Today's Attendance",
+                      value: `${attendanceStats.presentCount}/${attendanceStats.total}`,
+                      iconBg: 'bg-brand-soft text-brand',
+                      icon: CalendarCheck2,
+                      onClick: () => navigate('/hr/attendance'),
+                    },
+                    {
+                      id: 'ov-adv',
+                      title: 'Pending Advances',
+                      value: `${pendingAdvancesCount}`,
+                      iconBg: 'bg-danger/10 text-danger',
+                      icon: IndianRupee,
+                      onClick: () => navigate('/support/advance-salary'),
+                    },
+                    {
+                      id: 'ov-qry',
+                      title: 'Open Queries',
+                      value: `${openQueriesCount}`,
+                      iconBg: 'bg-plum/15 text-plum',
+                      icon: Sparkles,
+                      onClick: () => navigate('/support/queries'),
+                    },
+                  ]
+                : mobileOverviewCards.slice(0, 6).map((c) => ({
+                    ...c,
+                    iconBg: `${c.iconBg} text-white`,
+                  }))
+            ).map((item) => {
               const Icon = item.icon
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={item.onClick}
-                  className="tap-press flex flex-col justify-between rounded-2xl border border-line bg-surface p-2.5 text-left shadow-card transition-colors hover:border-brand/40"
+                  className="tap-press flex flex-col justify-between rounded-2xl border border-line bg-surface p-3.5 text-left shadow-card transition-colors hover:border-brand/40"
                 >
-                  <div className="flex items-start gap-1.5">
-                    <span
-                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white ${item.iconBg}`}
-                    >
-                      <Icon className="h-3.5 w-3.5" aria-hidden />
-                    </span>
-                    <span className="text-[10.5px] font-medium leading-[1.2] text-muted line-clamp-2">
-                      {item.title}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="text-[11px] font-medium text-muted block truncate">
+                        {item.title}
+                      </span>
+                      <p className="mt-1 font-display text-xl font-bold tracking-tight text-ink tabular-nums leading-none">
+                        {item.value}
+                      </p>
+                    </div>
+                    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${item.iconBg}`}>
+                      <Icon className="h-4 w-4" aria-hidden />
                     </span>
                   </div>
-                  <p className="mt-2 font-display text-[17px] font-bold tracking-tight text-ink tabular-nums leading-none">
-                    {item.value}
-                  </p>
-                  <div className={`mt-1.5 flex items-center gap-1 text-[10px] font-semibold truncate ${item.subTone}`}>
-                    {item.dotColor && <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${item.dotColor}`} />}
-                    <span className="truncate">{item.sub}</span>
-                  </div>
+                  <p className="mt-2.5 text-[11px] font-semibold text-brand">{labels.viewDetails} →</p>
                 </button>
               )
             })}
@@ -2027,28 +2183,36 @@ export function DashboardPage() {
           </div>
         )}
 
-        {/* Recent HR Activities */}
+        {/* Recent Activities (Matched to Photos 1-4: Initials Avatar + Title + Subtitle + Time) */}
         <Card className="p-4">
           <div className="flex items-center justify-between gap-2 mb-2.5">
-            <h2 className="font-display text-sm font-bold text-ink">Recent HR Activity</h2>
+            <h2 className="font-display text-sm font-bold text-ink">{labels.recentActivities}</h2>
             <button
               type="button"
-              onClick={() => navigate('/menu')}
+              onClick={() => navigate(safePath('/notifications', '/menu'))}
               className="text-[11px] font-semibold text-brand hover:underline"
             >
-              All Modules
+              {labels.viewAll}
             </button>
           </div>
           <div className="divide-y divide-line/60">
-            {dashboard.activity.slice(0, 4).map((act) => (
-              <div key={act.id} className="py-2 flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-ink truncate">{act.title}</p>
-                  <p className="text-[11px] text-muted truncate">{act.detail}</p>
+            {dashboard.activity.slice(0, 4).map((act, idx) => {
+              const badgeTones = ['bg-sage-soft text-sage', 'bg-brand-soft text-brand', 'bg-sky-soft text-sky', 'bg-gold-soft text-gold']
+              const words = act.title.split(' ').filter(Boolean)
+              const initials = words.slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || 'HR'
+              return (
+                <div key={act.id} className="py-2.5 flex items-center gap-3">
+                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${badgeTones[idx % badgeTones.length]}`}>
+                    {initials}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold text-ink truncate">{act.title}</p>
+                    <p className="text-[11px] text-muted truncate">{act.detail}</p>
+                  </div>
+                  <span className="text-[10px] text-faint shrink-0">{act.time}</span>
                 </div>
-                <span className="text-[10px] text-faint shrink-0">{act.time}</span>
-              </div>
-            ))}
+              )
+            })}
           </div>
         </Card>
 

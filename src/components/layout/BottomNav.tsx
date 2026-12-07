@@ -3,13 +3,15 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { CalendarDays, Home, LayoutGrid, Plus, Users } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import { canAccessPath } from '../../data/roles'
+import { getLabels } from '../../lib/i18n'
 import { cn } from '../../lib/utils'
 import { QuickActionSheet } from './QuickActionSheet'
 
 export function BottomNav() {
   const location = useLocation()
   const navigate = useNavigate()
-  const { activeRole } = useApp()
+  const { activeRole, language } = useApp()
+  const labels = getLabels(language)
 
   const [quickOpen, setQuickOpen] = useState(false)
 
@@ -48,7 +50,7 @@ export function BottomNav() {
               fill={isDashboard ? 'currentColor' : 'none'}
               aria-hidden
             />
-            <span>Dashboard</span>
+            <span>{labels.dashboard}</span>
           </button>
 
           <button
@@ -62,7 +64,7 @@ export function BottomNav() {
               strokeWidth={isAttendance ? 2.2 : 1.75}
               aria-hidden
             />
-            <span>Attendance</span>
+            <span>{labels.attendance}</span>
           </button>
 
           {/* Elevated Center Floating Action Button (+) */}
@@ -88,7 +90,7 @@ export function BottomNav() {
               strokeWidth={isEmployees ? 2.2 : 1.75}
               aria-hidden
             />
-            <span>{canAccessPath(activeRole.id, '/hr/employees') ? 'Employees' : 'My Salary'}</span>
+            <span>{canAccessPath(activeRole.id, '/hr/employees') ? labels.employees : labels.mySalary}</span>
           </button>
 
           <button
@@ -102,7 +104,7 @@ export function BottomNav() {
               strokeWidth={isMenu ? 2.2 : 1.75}
               aria-hidden
             />
-            <span>Menu</span>
+            <span>{labels.more}</span>
           </button>
         </div>
       </nav>

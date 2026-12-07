@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Settings, Moon, Sun, RefreshCw, AlertTriangle, CheckCircle2, Building2, MapPin, UserCheck, Lock, LogOut, Languages, KeyRound } from 'lucide-react'
+import { Settings, Moon, Sun, RefreshCw, AlertTriangle, CheckCircle2, Building2, MapPin, UserCheck, Lock, LogOut, Languages, KeyRound, ChevronRight, Shield, UserCog, BellRing } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { canAccessPath } from '../data/roles'
+import { Avatar } from '../components/ui/Avatar'
 import { Button } from '../components/ui/Button'
 import { Card, SectionCard } from '../components/ui/Card'
 import { Input } from '../components/ui/Input'
@@ -60,6 +61,51 @@ export function SettingsPage() {
         icon={<Settings className="h-6 w-6" />}
        
       >
+        {/* Quick Account & Admin Directory (Matched to Photos 1, 2, 3 Admin & Settings) */}
+        <Card className="p-4 space-y-3">
+          <div className="flex items-center justify-between gap-3 pb-3 border-b border-line/70">
+            <div className="flex items-center gap-3 min-w-0">
+              <Avatar name={activeRole.userName} label={activeRole.avatarCode} size="md" />
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-ink truncate">{activeRole.userName}</p>
+                <p className="text-xs text-muted truncate">{activeRole.profile.employeeCode} · {activeRole.name}</p>
+              </div>
+            </div>
+            <Badge tone={activeRole.tone}>{activeRole.name}</Badge>
+          </div>
+          <div className="divide-y divide-line/60">
+            {[
+              { label: 'User Management', desc: 'Manage system users & invitations', icon: UserCog, path: '/admin/users', show: canAccessPath(activeRole.id, '/admin/users') },
+              { label: 'Roles & Permissions', desc: 'Admin, HR, Recruitment & Department access', icon: Shield, path: '/admin/roles', show: canAccessPath(activeRole.id, '/admin/roles') },
+              { label: 'Notifications Center', desc: 'Alert toggles, SMS templates & inbox', icon: BellRing, path: '/notifications', show: canAccessPath(activeRole.id, '/notifications') },
+              { label: 'Sites & Companies', desc: 'Manage factories, offices & clients', icon: Building2, path: '/admin/sites', show: canAccessPath(activeRole.id, '/admin/sites') },
+            ]
+              .filter((r) => r.show)
+              .map((row) => {
+                const Icon = row.icon
+                return (
+                  <button
+                    key={row.label}
+                    type="button"
+                    onClick={() => navigate(row.path)}
+                    className="w-full py-2.5 flex items-center justify-between gap-3 text-left hover:bg-canvas/50 rounded-lg px-1"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-ink truncate">{row.label}</p>
+                        <p className="text-[11px] text-muted truncate">{row.desc}</p>
+                      </div>
+                    </div>
+                    <ChevronRight className="h-4 w-4 text-faint shrink-0" />
+                  </button>
+                )
+              })}
+          </div>
+        </Card>
+
         {/* Appearance */}
         <SectionCard
           title="Appearance"
@@ -152,27 +198,24 @@ export function SettingsPage() {
                   <p className="text-xs text-muted">Simple English or Easy Hindi + English labels for field workers</p>
                 </div>
               </div>
-              <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  variant={language === 'en' ? 'primary' : 'secondary'}
-                  onClick={() => {
-                    setLanguage('en')
-                    notify({ tone: 'info', title: 'Language set to English' })
-                  }}
-                >
-                  English
-                </Button>
-                <Button
-                  size="sm"
-                  variant={language === 'simple-hi' ? 'primary' : 'secondary'}
-                  onClick={() => {
-                    setLanguage('simple-hi')
-                    notify({ tone: 'info', title: 'सरल हिंदी (Easy Mode) सक्रिय' })
-                  }}
-                >
-                  सरल हिंदी
-                </Button>
+              <div className="flex flex-wrap gap-2">
+                {([
+                  { id: 'en', label: 'English', toast: 'Language set to English' },
+                  { id: 'simple-hi', label: 'हिंदी (Hindi)', toast: 'सरल हिंदी सक्रिय' },
+                  { id: 'gu', label: 'ગુજરાતી (Gujarati)', toast: 'ગુજરાતી ભાષા પસંદ કરી' },
+                ] as const).map((lang) => (
+                  <Button
+                    key={lang.id}
+                    size="sm"
+                    variant={language === lang.id ? 'primary' : 'secondary'}
+                    onClick={() => {
+                      setLanguage(lang.id)
+                      notify({ tone: 'info', title: lang.toast })
+                    }}
+                  >
+                    {lang.label}
+                  </Button>
+                ))}
               </div>
             </div>
 

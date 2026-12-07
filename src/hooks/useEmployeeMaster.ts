@@ -139,6 +139,7 @@ export function useEmployeeMaster() {
   }, [employees])
 
   return {
+    allEmployees: employees,
     employees: paginatedEmployees,
     totalEmployees: filteredEmployees.length,
     totalPages: Math.ceil(sortedEmployees.length / pageSize),
