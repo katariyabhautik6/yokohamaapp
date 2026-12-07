@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus, ShieldCheck } from 'lucide-react'
+import { Plus, Share2, ShieldCheck } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import type { PfEsicRecord } from '../data/seedDemoWorkspace'
@@ -56,6 +56,16 @@ export function PFESICPage() {
     writeJson('accounting.pfEsic', updated)
   }
 
+  const handleShareChallan = (rec: PfEsicRecord) => {
+    const summary = `Yokohama Challan (${rec.month}) · ${rec.company} · TRRN/Challan: ${rec.challanNo} · Employees: ${rec.employeesCovered} · PF: ${formatINR(rec.pfAmount)} · ESIC: ${formatINR(rec.esicAmount)} · Status: ${rec.status.toUpperCase()}`
+    navigator.clipboard?.writeText(summary)
+    notify({
+      tone: 'success',
+      title: 'Challan Summary Copied for Sharing',
+      description: summary,
+    })
+  }
+
   return (
     <PageShell
       title="PF & ESIC"
@@ -91,13 +101,16 @@ export function PFESICPage() {
                   <span className="font-semibold text-brand">{formatINR(rec.esicAmount)}</span>
                 </div>
               </div>
-              {rec.status !== 'filed' && (
-                <div className="flex justify-end pt-1">
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <Button size="sm" variant="secondary" onClick={() => handleShareChallan(rec)}>
+                  <Share2 className="h-3.5 w-3.5 mr-1" /> Share Challan
+                </Button>
+                {rec.status !== 'filed' && (
                   <Button size="sm" variant="primary" onClick={() => { markFiled(rec.id); notify({ tone: 'success', title: 'Challan marked filed' }) }}>
                     Mark Filed
                   </Button>
-                </div>
-              )}
+                )}
+              </div>
             </Card>
           ))}
         </div>
@@ -131,7 +144,10 @@ export function PFESICPage() {
                       {rec.status}
                     </Badge>
                   </td>
-                  <td>
+                  <td className="flex items-center gap-1.5">
+                    <Button size="sm" variant="secondary" onClick={() => handleShareChallan(rec)}>
+                      <Share2 className="h-3.5 w-3.5 mr-1" /> Share
+                    </Button>
                     {rec.status !== 'filed' && (
                       <Button size="sm" variant="ghost" onClick={() => markFiled(rec.id)}>
                         Mark Filed

@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { ChevronRight, Download, FolderCheck, Percent, Plus, ShieldCheck } from 'lucide-react'
+import { ChevronRight, Download, FolderCheck, Percent, Plus, Share2, ShieldCheck } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
+import { canAccessPath } from '../data/roles'
 import type { ComplianceDocRecord } from '../data/seedDemoWorkspace'
 import { readJson, writeJson } from '../lib/storage'
 import { Badge } from '../components/ui/Badge'
@@ -13,7 +14,7 @@ import { Select } from '../components/ui/Select'
 import { PageShell } from '../components/layout/PageShell'
 
 export function ComplianceDocumentsPage() {
-  const { notify, isMobileShell } = useApp()
+  const { activeRole, notify, isMobileShell } = useApp()
   const navigate = useNavigate()
   const [docs, setDocs] = useState<ComplianceDocRecord[]>(
     () => readJson<ComplianceDocRecord[]>('accounting.compliance', [], (v): v is ComplianceDocRecord[] => Array.isArray(v)) || [],
@@ -80,6 +81,12 @@ export function ComplianceDocumentsPage() {
     writeJson('accounting.compliance', updated)
   }
 
+  const handleShareDoc = (doc: ComplianceDocRecord, code: string) => {
+    const text = `[${code}] ${doc.title} (${doc.category}) · ${doc.company} · ${doc.workSite} · Exp: ${doc.expiryDate} · Status: ${doc.status.toUpperCase()}`
+    navigator.clipboard?.writeText(text)
+    notify({ tone: 'success', title: 'Document Details Copied', description: text })
+  }
+
   return (
     <PageShell
       title="Compliance Documents"
@@ -97,7 +104,9 @@ export function ComplianceDocumentsPage() {
         <Button variant="secondary" onClick={handleExportComplianceCsv}>
           <Download className="h-4 w-4 mr-1.5" /> Compliance Report CSV
         </Button>
-        <Button onClick={() => navigate('/accounting')}>Back to Overview</Button>
+        {canAccessPath(activeRole.id, '/accounting') && (
+          <Button onClick={() => navigate('/accounting')}>Back to Overview</Button>
+        )}
       </div>
 
       {/* Compliance Directory List (Matched to Photo 1 & 2 Screen 11) */}
@@ -170,13 +179,16 @@ export function ComplianceDocumentsPage() {
                 <Badge tone="neutral">{doc.category}</Badge>
                 <span className="text-muted">Exp: {doc.expiryDate}</span>
               </div>
-              {doc.status !== 'valid' && (
-                <div className="pt-1.5 border-t border-line/70 flex justify-end">
+              <div className="pt-1.5 border-t border-line/70 flex items-center justify-end gap-2">
+                <Button size="sm" variant="secondary" onClick={() => handleShareDoc(doc, getCCode(doc.category, idx))}>
+                  <Share2 className="h-3.5 w-3.5 mr-1" /> Share
+                </Button>
+                {doc.status !== 'valid' && (
                   <Button size="sm" variant="primary" onClick={() => { markRenewed(doc.id); notify({ tone: 'success', title: 'Document marked renewed' }) }}>
                     Mark Renewed
                   </Button>
-                </div>
-              )}
+                )}
+              </div>
             </Card>
           ))}
         </div>
@@ -212,7 +224,10 @@ export function ComplianceDocumentsPage() {
                       {doc.status}
                     </Badge>
                   </td>
-                  <td>
+                  <td className="flex items-center gap-1.5">
+                    <Button size="sm" variant="secondary" onClick={() => handleShareDoc(doc, getCCode(doc.category, idx))}>
+                      <Share2 className="h-3.5 w-3.5 mr-1" /> Share
+                    </Button>
                     {doc.status !== 'valid' && (
                       <Button size="sm" variant="ghost" onClick={() => markRenewed(doc.id)}>
                         Mark Renewed

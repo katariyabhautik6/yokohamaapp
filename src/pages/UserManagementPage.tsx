@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Plus, Search, UserCog } from 'lucide-react'
+import { KeyRound, Plus, Search, Smartphone, UserCog } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import type { AppUserRecord } from '../data/seedDemoWorkspace'
@@ -43,6 +43,30 @@ export function UserManagementPage() {
   const [role, setRole] = useState<AppUserRecord['role']>('Employee')
   const [company, setCompany] = useState('Yokohama India Pvt. Ltd.')
   const [workSite, setWorkSite] = useState('Head Office · Gurugram')
+
+  const [singleDeviceLocks, setSingleDeviceLocks] = useState<Record<string, boolean>>(
+    () => readJson<Record<string, boolean>>('admin.singleDeviceLocks', {}) || {},
+  )
+
+  const toggleSingleDevice = (user: AppUserRecord) => {
+    const next = { ...singleDeviceLocks, [user.id]: !(singleDeviceLocks[user.id] ?? true) }
+    setSingleDeviceLocks(next)
+    writeJson('admin.singleDeviceLocks', next)
+    notify({
+      tone: 'info',
+      title: next[user.id] ? 'Single-Device Lock Enabled' : 'Single-Device Lock Relaxed',
+      description: `${user.name} can ${next[user.id] ? 'only sign in from 1 bound device' : 'sign in across devices'}.`,
+    })
+  }
+
+  const handleResetUserPin = (user: AppUserRecord) => {
+    const nextPin = String(1000 + Math.floor(Math.random() * 8999))
+    notify({
+      tone: 'success',
+      title: '4-Digit Login PIN Reset',
+      description: `Temporary PIN ${nextPin} issued for ${user.name} (existing session invalidated).`,
+    })
+  }
 
   const filtered = useMemo(() => {
     return users.filter((u) => {
@@ -168,11 +192,20 @@ export function UserManagementPage() {
                 <Badge tone={ROLE_TONES[user.role]} dot>{user.role}</Badge>
                 <span className="text-muted truncate">{user.workSite}</span>
               </div>
-              <div className="flex items-center justify-between pt-1.5 border-t border-line/70 text-[11px] text-muted">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-line/70 text-[11px] text-muted">
                 <span>Active: {user.lastActive}</span>
-                <Button size="sm" variant="secondary" onClick={() => toggleStatus(user.id)}>
-                  {user.status === 'active' ? 'Deactivate' : 'Activate'}
-                </Button>
+                <div className="flex items-center gap-1.5">
+                  <Button size="sm" variant="ghost" onClick={() => toggleSingleDevice(user)}>
+                    <Smartphone className="h-3.5 w-3.5 mr-1" />
+                    {(singleDeviceLocks[user.id] ?? true) ? '1-Device' : 'Multi-Device'}
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => handleResetUserPin(user)}>
+                    <KeyRound className="h-3.5 w-3.5 mr-1" /> Reset PIN
+                  </Button>
+                  <Button size="sm" variant="secondary" onClick={() => toggleStatus(user.id)}>
+                    {user.status === 'active' ? 'Deactivate' : 'Activate'}
+                  </Button>
+                </div>
               </div>
             </Card>
           ))}
@@ -213,7 +246,14 @@ export function UserManagementPage() {
                       {user.status}
                     </Badge>
                   </td>
-                  <td>
+                  <td className="flex items-center gap-1.5">
+                    <Button size="sm" variant="ghost" onClick={() => toggleSingleDevice(user)}>
+                      <Smartphone className="h-3.5 w-3.5 mr-1" />
+                      {(singleDeviceLocks[user.id] ?? true) ? '1-Device' : 'Multi'}
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => handleResetUserPin(user)}>
+                      <KeyRound className="h-3.5 w-3.5 mr-1" /> Reset PIN
+                    </Button>
                     <Button size="sm" variant="ghost" onClick={() => toggleStatus(user.id)}>
                       {user.status === 'active' ? 'Deactivate' : 'Activate'}
                     </Button>

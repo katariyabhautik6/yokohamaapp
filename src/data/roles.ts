@@ -4,6 +4,7 @@ export type RoleId =
   | 'recruitment-staff'
   | 'back-office'
   | 'management-accounts'
+  | 'admin'
 
 export interface RoleModuleAccess {
   name: string
@@ -513,12 +514,95 @@ export const PROJECT_ROLES: ProjectRole[] = [
       lastSubject: 'PF UAN seeding verification',
     },
   },
+  {
+    id: 'admin',
+    name: 'Admin',
+    avatarCode: 'AD',
+    userName: 'Sandeep Nair',
+    userEmail: 'admin@yokohama-hr.demo',
+    department: 'System Administration',
+    tone: 'brand',
+    approvalLimit: 'Full Access (All Modules, Security, Roles & Sites)',
+    modules: [
+      { name: 'User & Role Control', access: 'Full' },
+      { name: 'HR, Payroll & Attendance', access: 'Full' },
+      { name: 'Recruitment & Referrals', access: 'Full' },
+      { name: 'Accounting & Compliance', access: 'Full' },
+    ],
+    responsibilities: [
+      'Full access to all 15 HR, recruitment, payroll, accounting & compliance modules.',
+      'Manage users, single-device sessions, PIN resets, role permissions & sites.',
+      'Configure SMS notifications, working-hours access rules & audit exports.',
+    ],
+    profile: {
+      employeeCode: 'YOK-ADM-001',
+      mobile: '+91 98100 11001',
+      alternateMobile: '+91 98100 11002',
+      gender: 'Male',
+      dateOfBirth: '18 Aug 1988',
+      qualification: 'MBA (Operations & HR)',
+      company: 'Yokohama India Pvt. Ltd.',
+      workSite: 'Head Office · Gurugram',
+      designation: 'System & HR Administrator',
+      joiningDate: '01 Jan 2022',
+      supervisor: 'Board of Directors',
+      city: 'Gurugram',
+      state: 'Haryana',
+      address: 'DLF Phase III, Gurugram',
+      employmentStatus: 'active',
+    },
+    attendance: {
+      month: 'Nov 2026',
+      workingDays: 26,
+      presentDays: 26,
+      absentDays: 0,
+      halfDays: 0,
+      leaveDays: 0,
+      recordedPercent: 100,
+    },
+    salary: {
+      structureName: 'Executive · Admin',
+      monthlyGross: 110000,
+      basicSalary: 66000,
+      hra: 26400,
+      conveyance: 6000,
+      specialAllowance: 11600,
+      pfDeduction: 3600,
+      rationDeduction: 0,
+      advanceDeduction: 0,
+      totalDeductions: 3600,
+      netPayable: 106400,
+      perDayWage: 4230,
+      payCycle: 'Nov 2026',
+      paymentStatus: 'Processed',
+    },
+    bank: {
+      bankName: 'HDFC Bank',
+      branchName: 'Cyber Hub, Gurugram',
+      accountNumberMasked: '•••• •••• 1001',
+      ifscCode: 'HDFC0001248',
+      accountType: 'Savings',
+      status: 'Verified',
+    },
+    advance: {
+      totalTaken: 0,
+      totalRecovered: 0,
+      remainingBalance: 0,
+      monthlyRecovery: 0,
+      status: 'Clear',
+    },
+    queries: {
+      openCount: 0,
+      resolvedCount: 5,
+      lastSubject: 'Multi-site access audit',
+    },
+  },
 ]
 
-export const DEFAULT_ROLE_ID: RoleId = 'back-office'
+export const DEFAULT_ROLE_ID: RoleId = 'admin'
 
 export function getRoleById(id: string): ProjectRole {
-  return PROJECT_ROLES.find((role) => role.id === id) ?? PROJECT_ROLES[3]
+  return PROJECT_ROLES.find((role) => role.id === id) ?? PROJECT_ROLES[5]
 }
 
 export function isProjectRoleId(value: unknown): value is RoleId {
@@ -533,43 +617,47 @@ interface RouteRule {
 
 const ROUTE_RULES: RouteRule[] = [
   // Shared dashboard & settings
-  { pattern: '/', exact: true, allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts'] },
-  { pattern: '/dashboard', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts'] },
-  { pattern: '/menu', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts'] },
-  { pattern: '/settings', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts'] },
+  { pattern: '/', exact: true, allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
+  { pattern: '/dashboard', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
+  { pattern: '/menu', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
+  { pattern: '/settings', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
 
   // Employee self-service & shared support modules
-  { pattern: '/hr/attendance/import', allowedRoles: ['supervisor', 'back-office', 'management-accounts'] },
-  { pattern: '/hr/attendance', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts'] },
-  { pattern: '/hr/payslips', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts'] },
-  { pattern: '/hr/salary-status', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts'] },
-  { pattern: '/support/advance-salary', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts'] },
-  { pattern: '/support/queries', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts'] },
-  { pattern: '/support/bank-details', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts'] },
+  { pattern: '/hr/attendance/import', allowedRoles: ['supervisor', 'back-office', 'management-accounts', 'admin'] },
+  { pattern: '/hr/attendance', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
+  { pattern: '/hr/payslips', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
+  { pattern: '/hr/salary-status', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
+  { pattern: '/support/advance-salary', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
+  { pattern: '/support/queries', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
+  { pattern: '/support/bank-details', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
 
   // Referrals (available to all roles)
-  { pattern: '/recruitment/referrals', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts'] },
+  { pattern: '/recruitment/referrals', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
 
   // Supervisor + higher roles
-  { pattern: '/hr/employees', allowedRoles: ['supervisor', 'recruitment-staff', 'back-office', 'management-accounts'] },
-  { pattern: '/recruitment/job-requirements', allowedRoles: ['supervisor', 'recruitment-staff', 'back-office', 'management-accounts'] },
+  { pattern: '/hr/employees', allowedRoles: ['supervisor', 'recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
+  { pattern: '/recruitment/job-requirements', allowedRoles: ['supervisor', 'recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
 
-  // Recruitment Staff + Back Office + Management/Accounts
-  { pattern: '/recruitment', exact: true, allowedRoles: ['recruitment-staff', 'back-office', 'management-accounts'] },
-  { pattern: '/recruitment/candidates', allowedRoles: ['recruitment-staff', 'back-office', 'management-accounts'] },
-  { pattern: '/recruitment/follow-ups', allowedRoles: ['recruitment-staff', 'back-office', 'management-accounts'] },
-  { pattern: '/recruitment/shortlisted', allowedRoles: ['recruitment-staff', 'back-office', 'management-accounts'] },
+  // Recruitment Staff + Back Office + Management/Accounts + Admin
+  { pattern: '/recruitment', exact: true, allowedRoles: ['recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
+  { pattern: '/recruitment/candidates', allowedRoles: ['recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
+  { pattern: '/recruitment/follow-ups', allowedRoles: ['recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
+  { pattern: '/recruitment/shortlisted', allowedRoles: ['recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
 
-  // Back Office + Management/Accounts
-  { pattern: '/hr/payroll', allowedRoles: ['back-office', 'management-accounts'] },
-  { pattern: '/notifications', allowedRoles: ['supervisor', 'recruitment-staff', 'back-office', 'management-accounts'] },
-  { pattern: '/reports', allowedRoles: ['supervisor', 'recruitment-staff', 'back-office', 'management-accounts'] },
-  { pattern: '/admin/users', allowedRoles: ['back-office', 'management-accounts'] },
-  { pattern: '/admin/roles', allowedRoles: ['back-office', 'management-accounts'] },
-  { pattern: '/admin/sites', allowedRoles: ['back-office', 'management-accounts'] },
+  // Back Office + Management/Accounts + Admin
+  { pattern: '/hr/payroll', allowedRoles: ['back-office', 'management-accounts', 'admin'] },
+  { pattern: '/notifications', allowedRoles: ['supervisor', 'recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
+  { pattern: '/reports', allowedRoles: ['supervisor', 'recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
+  { pattern: '/admin/users', allowedRoles: ['back-office', 'management-accounts', 'admin'] },
+  { pattern: '/admin/roles', allowedRoles: ['back-office', 'management-accounts', 'admin'] },
+  { pattern: '/admin/sites', allowedRoles: ['back-office', 'management-accounts', 'admin'] },
 
-  // Management/Accounts only
-  { pattern: '/accounting', allowedRoles: ['management-accounts'] },
+  // Challans & Compliance Docs (Supervisors can view & share Challans/C1-C8 per client requirement)
+  { pattern: '/accounting/pf-esic', allowedRoles: ['supervisor', 'management-accounts', 'admin'] },
+  { pattern: '/accounting/compliance', allowedRoles: ['supervisor', 'management-accounts', 'admin'] },
+
+  // Accounting Overview, Invoices & GST (Accounts & Admin)
+  { pattern: '/accounting', allowedRoles: ['management-accounts', 'admin'] },
 ]
 
 function normalizePath(pathname: string): string {
@@ -588,7 +676,7 @@ export function getAllowedRoleIdsForPath(pathname: string): RoleId[] {
       return rule.allowedRoles
     }
   }
-  return ['management-accounts']
+  return ['management-accounts', 'admin']
 }
 
 export function canAccessPath(roleId: RoleId, pathname: string): boolean {

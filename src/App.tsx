@@ -48,8 +48,9 @@ function App() {
       <BrowserRouter>
         <PinLoginModal />
         <Routes>
-          {/* Public referral page - outside main layout */}
+          {/* Public referral / direct candidate application - outside main layout */}
           <Route path="public-referral" element={<PublicReferralPage />} />
+          <Route path="apply" element={<PublicReferralPage />} />
 
           <Route path="/" element={<Layout />}>
             <Route index element={<DashboardPage />} />

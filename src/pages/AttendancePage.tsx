@@ -238,6 +238,22 @@ export function AttendancePage() {
     })
   }, [dailyRows, search, statusFilter, siteFilter])
 
+  const siteBreakdown = useMemo(() => {
+    return sites.map((site: any) => {
+      const siteRows = dailyRows.filter((r) => r.workSite === site.id)
+      const present = siteRows.filter((r) => r.status === 'present').length
+      const total = siteRows.length
+      const pct = total > 0 ? Math.round((present / total) * 100) : 0
+      return {
+        id: site.id,
+        label: String(site.name ?? site.id).split('·')[0].trim(),
+        present,
+        total,
+        pct,
+      }
+    })
+  }, [sites, dailyRows])
+
   const shiftWeek = (offsetDays: number) => {
     const d = new Date(`${selectedDate}T00:00:00`)
     d.setDate(d.getDate() + offsetDays)
@@ -859,6 +875,49 @@ export function AttendancePage() {
             </div>
           </div>
         </Card>
+
+        {/* Attendance By Site Breakdown (Inside Attendance Module) */}
+        {siteBreakdown.length > 0 && activeRole.id !== 'employee' && (
+          <Card className="p-4">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <h2 className="font-display text-sm font-bold text-ink">Attendance By Site</h2>
+              {siteFilter !== 'all' && (
+                <button
+                  type="button"
+                  onClick={() => setSiteFilter('all')}
+                  className="text-[11px] font-semibold text-brand hover:underline"
+                >
+                  All Sites
+                </button>
+              )}
+            </div>
+            <div className="space-y-2.5">
+              {siteBreakdown.map((site) => (
+                <button
+                  key={site.id}
+                  type="button"
+                  onClick={() => setSiteFilter((prev) => (prev === site.id ? 'all' : site.id))}
+                  className={`w-full grid grid-cols-12 items-center gap-2 rounded-xl px-2 py-1 text-left transition-colors ${
+                    siteFilter === site.id ? 'bg-brand-soft/60' : 'hover:bg-canvas/70'
+                  }`}
+                >
+                  <span className="col-span-4 text-[11px] font-medium text-ink truncate">
+                    {site.label}
+                  </span>
+                  <div className="col-span-6 h-2 rounded-full bg-canvas overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[#F26522] to-[#FF8A4C] transition-[width] duration-500 ease-out"
+                      style={{ width: `${Math.max(site.pct, site.total > 0 ? 8 : 0)}%` }}
+                    />
+                  </div>
+                  <span className="col-span-2 text-right text-[11px] font-semibold text-ink tabular-nums">
+                    {site.present}/{site.total}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </Card>
+        )}
 
         {/* Employee Status Today Card (Reference List + Primary CTA) */}
         <Card className="p-4">

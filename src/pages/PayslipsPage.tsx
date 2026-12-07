@@ -111,11 +111,11 @@ export function PayslipsPage() {
   const handleSendPayslipNotification = (entry?: any) => {
     const period = activeCycle ? `${activeCycle.month} ${activeCycle.year}` : 'Nov 2026'
     const subject = entry
-      ? `Salary Slip Ready: ${entry.employeeName} (${period})`
-      : `Monthly Salary Slips Ready (${period})`
+      ? `Salary Breakdown SMS (30th Payday): ${entry.employeeName} (${period})`
+      : `Monthly Salary Breakdown SMS Sent (${period})`
     const msg = entry
-      ? `Yokohama HR: ${period} ki Salary Slip (Net ₹${entry.netPayable.toLocaleString('en-IN')}) taiyar hai. Employee ID ${entry.employeeCode} se App mein dekhein.`
-      : `Yokohama HR: ${payrollEntries.length} employees ki ${period} Salary Slips taiyar hain. App mein Payslips section dekhein.`
+      ? `Yokohama HR (${period} · 30th Payday): ${entry.employeeName} (${entry.employeeCode}) — Attendance ${entry.presentDays}/${entry.workingDays}d, Gross ₹${entry.totalEarnings.toLocaleString('en-IN')}, Deductions (PF/Adv) -₹${entry.totalDeductions.toLocaleString('en-IN')}, Net Payable ₹${entry.netPayable.toLocaleString('en-IN')}. App mein Slip dekhein.`
+      : `Yokohama HR (${period} · 30th Payday): ${payrollEntries.length} employees ke Basic + Allowances - PF/Advance Breakdown SMS aur Salary Slips App mein bhej diye gaye hain.`
 
     addNotification({ title: subject, body: msg, kind: 'payroll', path: '/hr/payslips' })
     addQuickEntry('Slip Notification Sent', msg, 'document')

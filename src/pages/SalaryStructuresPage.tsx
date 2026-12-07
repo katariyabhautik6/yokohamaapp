@@ -32,6 +32,8 @@ export function SalaryStructuresPage() {
   const [formSite, setFormSite] = useState('')
   const [formBasic, setFormBasic] = useState('')
   const [formPerDay, setFormPerDay] = useState('')
+  const [formHra, setFormHra] = useState('')
+  const [formConveyance, setFormConveyance] = useState('')
   const [formPf, setFormPf] = useState('')
   const [formRation, setFormRation] = useState('')
 
@@ -42,6 +44,8 @@ export function SalaryStructuresPage() {
     setFormSite('')
     setFormBasic('')
     setFormPerDay('')
+    setFormHra('')
+    setFormConveyance('')
     setFormPf('')
     setFormRation('')
     setShowForm(true)
@@ -54,6 +58,8 @@ export function SalaryStructuresPage() {
     setFormSite(st.site || '')
     setFormBasic(String(st.basicSalary || ''))
     setFormPerDay(String(st.perDayRate || ''))
+    setFormHra(String(st.allowanceHra || ''))
+    setFormConveyance(String(st.allowanceConveyance || ''))
     setFormPf(String(st.pfDeduction || ''))
     setFormRation(String(st.rationDeduction || ''))
     setShowForm(true)
@@ -81,6 +87,8 @@ export function SalaryStructuresPage() {
       site: formSite || undefined,
       basicSalary: parseFloat(formBasic) || 0,
       perDayRate: parseFloat(formPerDay) || 0,
+      allowanceHra: parseFloat(formHra) || 0,
+      allowanceConveyance: parseFloat(formConveyance) || 0,
       pfDeduction: parseFloat(formPf) || 0,
       rationDeduction: parseFloat(formRation) || 0,
       isActive: true,
@@ -194,6 +202,15 @@ export function SalaryStructuresPage() {
                     </div>
                     <div className="flex items-center gap-2">
                       <IndianRupee className="h-3 w-3" />
+                      <span>
+                        Deductions: ₹{((structure.pfDeduction || 0) + (structure.rationDeduction || 0)).toLocaleString()} · Net:{' '}
+                        <strong className="text-sage">
+                          ₹{Math.max(0, structure.basicSalary + (structure.allowanceHra || 0) + (structure.allowanceConveyance || 0) + (structure.allowanceSpecial || 0) - ((structure.pfDeduction || 0) + (structure.rationDeduction || 0))).toLocaleString()}
+                        </strong>
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <IndianRupee className="h-3 w-3" />
                       <span>Per Day: ₹{structure.perDayRate}</span>
                     </div>
                     {structure.company && (
@@ -280,12 +297,26 @@ export function SalaryStructuresPage() {
             <Input type="number" placeholder="850" value={formPerDay} onChange={(e) => setFormPerDay(e.target.value)} />
           </div>
           <div>
+            <label className="text-xs font-medium text-ink mb-1 block">HRA Allowance (₹)</label>
+            <Input type="number" placeholder="4000" value={formHra} onChange={(e) => setFormHra(e.target.value)} />
+          </div>
+          <div>
+            <label className="text-xs font-medium text-ink mb-1 block">Conveyance Allowance (₹)</label>
+            <Input type="number" placeholder="1600" value={formConveyance} onChange={(e) => setFormConveyance(e.target.value)} />
+          </div>
+          <div>
             <label className="text-xs font-medium text-ink mb-1 block">PF Deduction (₹)</label>
             <Input type="number" placeholder="1800" value={formPf} onChange={(e) => setFormPf(e.target.value)} />
           </div>
           <div>
             <label className="text-xs font-medium text-ink mb-1 block">Ration Deduction (₹)</label>
             <Input type="number" placeholder="800" value={formRation} onChange={(e) => setFormRation(e.target.value)} />
+          </div>
+          <div className="sm:col-span-2 rounded-xl border border-line bg-canvas/60 px-3 py-2.5 flex items-center justify-between text-xs">
+            <span className="font-medium text-muted">Calculated Net Monthly Structure</span>
+            <span className="font-display text-sm font-bold text-sage tabular-nums">
+              ₹{Math.max(0, (parseFloat(formBasic) || 0) + (parseFloat(formHra) || 0) + (parseFloat(formConveyance) || 0) - (parseFloat(formPf) || 0) - (parseFloat(formRation) || 0)).toLocaleString('en-IN')}
+            </span>
           </div>
         </div>
       </Modal>

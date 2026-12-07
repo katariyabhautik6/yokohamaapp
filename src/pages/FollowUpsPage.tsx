@@ -6,6 +6,7 @@ import {
   Edit2,
   Plus,
   AlertCircle,
+  XCircle,
 } from 'lucide-react'
 import { useState, useMemo } from 'react'
 import { useApp } from '../context/AppContext'
@@ -34,6 +35,7 @@ export function FollowUpsPage() {
     addFollowUp,
     updateFollowUp,
     deleteFollowUp,
+    hideCandidateForJob,
   } = useRecruitmentStorage()
   const navigate = useNavigate()
 
@@ -88,6 +90,21 @@ export function FollowUpsPage() {
       setShowDelete(false)
       setDeleteId(null)
     }
+  }
+
+  const handleMarkNotInterested = (f: any) => {
+    updateFollowUp(f.id, {
+      callStatus: 'not-interested',
+      remarks: f.remarks ? `${f.remarks} · Marked Not Interested` : 'Marked Not Interested for this requirement',
+    })
+    if (f.jobRequirementId && f.candidateId) {
+      hideCandidateForJob(f.jobRequirementId, f.candidateId)
+    }
+    notify({
+      tone: 'info',
+      title: 'Marked Not Interested',
+      description: `${f.candidateName} hidden for this requirement (profile stays in database for future jobs).`,
+    })
   }
 
   const handleSave = (data: any) => {
@@ -209,6 +226,16 @@ export function FollowUpsPage() {
                 </div>
                 {f.remarks && <p className="text-xs text-ink/80 bg-canvas/50 rounded-xl px-2.5 py-1.5">{f.remarks}</p>}
                 <div className="flex items-center justify-end gap-2 pt-1">
+                  {f.callStatus !== 'not-interested' && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-danger hover:bg-danger/10"
+                      onClick={() => handleMarkNotInterested(f)}
+                    >
+                      <XCircle className="h-3.5 w-3.5 mr-1" /> Not Interested
+                    </Button>
+                  )}
                   <Button variant="secondary" size="sm" onClick={() => handleEdit(f.id)}>
                     <Edit2 className="h-3.5 w-3.5 mr-1" /> Update
                   </Button>
@@ -255,6 +282,18 @@ export function FollowUpsPage() {
                     <td className="border-b border-line/70 px-5 py-4 align-middle text-muted min-w-0">{f.remarks || '-'}</td>
                     <td className="border-b border-line/70 px-5 py-4 align-middle text-right min-w-0">
                       <div className="flex items-center justify-end gap-2">
+                        {f.callStatus !== 'not-interested' && (
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            className="text-danger hover:bg-danger/10"
+                            onClick={() => handleMarkNotInterested(f)}
+                            title="Mark Not Interested & hide for this job"
+                            aria-label="Mark Not Interested"
+                          >
+                            <XCircle className="h-4 w-4" />
+                          </Button>
+                        )}
                         <Button variant="ghost" size="icon-sm" onClick={() => handleEdit(f.id)} aria-label="Edit">
                           <Edit2 className="h-4 w-4" />
                         </Button>

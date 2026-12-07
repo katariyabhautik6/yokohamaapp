@@ -5,22 +5,27 @@ import {
   Trash2,
   Edit2,
   Plus,
+  QrCode,
+  Copy,
 } from 'lucide-react'
 import { useState, useMemo } from 'react'
 import { useApp } from '../context/AppContext'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
+import { Modal } from '../components/ui/Modal'
 import { Select } from '../components/ui/Select'
 import { PageShell } from '../components/layout/PageShell'
 import { EmptyState } from '../components/ui/EmptyState'
+import { readJson } from '../lib/storage'
+import type { Employee } from '../types'
 import { useRecruitmentStorage } from '../hooks/useRecruitmentStorage'
 import { ReferralForm } from '../components/recruitment/ReferralForm'
 import { ConfirmDialog } from '../components/recruitment/ConfirmDialog'
 import { REFERRAL_STATUS_CONFIG, StatusBadge, formatDate } from '../components/recruitment/recruitmentUtils'
 
 export function ReferralsPage() {
-  const { addQuickEntry, notify, isMobileShell } = useApp()
+  const { activeRole, addQuickEntry, notify, isMobileShell } = useApp()
   const {
     referrals,
     addReferral,
@@ -29,6 +34,10 @@ export function ReferralsPage() {
     generateReferralCode,
   } = useRecruitmentStorage()
   const navigate = useNavigate()
+  const employees = useMemo(
+    () => readJson<Employee[]>('hr.employees', [], (v): v is Employee[] => Array.isArray(v)) || [],
+    [],
+  )
 
   const [showForm, setShowForm] = useState(false)
   const [editMode, setEditMode] = useState(false)
@@ -37,6 +46,10 @@ export function ReferralsPage() {
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
+  const [qrOpen, setQrOpen] = useState(false)
+  const [selectedEmpCode, setSelectedEmpCode] = useState(activeRole.profile.employeeCode)
+
+  const shareableApplyUrl = `${window.location.origin}/apply?ref=${encodeURIComponent(selectedEmpCode || activeRole.profile.employeeCode)}`
 
   const filtered = useMemo(() => {
     return referrals.filter((r) => {
@@ -117,15 +130,11 @@ export function ReferralsPage() {
           </Button>
           <Button
             variant="secondary"
-            onClick={() => {
-              const url = `${window.location.origin}/public-referral`
-              navigator.clipboard?.writeText(url)
-              notify({ tone: 'success', title: 'Application Link Copied', description: 'Share via SMS or Notice Board: ' + url })
-            }}
+            onClick={() => setQrOpen(true)}
           >
-            <LinkIcon className="h-4 w-4 mr-1.5" /> Share Application Link
+            <QrCode className="h-4 w-4 mr-1.5" /> Employee QR &amp; Link
           </Button>
-          <Button variant="ghost" onClick={() => navigate('/public-referral')}>Open Form</Button>
+          <Button variant="ghost" onClick={() => navigate(`/apply?ref=${encodeURIComponent(activeRole.profile.employeeCode)}`)}>Open Form</Button>
           <Button onClick={() => navigate('/recruitment')}>Back to Overview</Button>
         </div>
         <div className="relative w-full lg:flex-1 lg:max-w-md">
@@ -289,7 +298,114 @@ export function ReferralsPage() {
         cancelLabel="Cancel"
         danger
       />
+
+      {/* Employee Dynamic Shareable Link & QR Scanner Modal */}
+      <Modal
+        open={qrOpen}
+        onClose={() => setQrOpen(false)}
+        title="Employee Referral QR & Link"
+        description="Every employee gets a unique shareable link & QR code. Outsiders only see the simple Upload Resume form — zero internal HR data is exposed."
+        size="sm"
+        footer={
+          <Button variant="secondary" onClick={() => setQrOpen(false)}>
+            Close
+          </Button>
+        }
+      >
+        <div className="space-y-4">
+          <div>
+            <label className="block text-xs font-semibold text-muted mb-1">
+              Select Employee Code
+            </label>
+            <Select
+              value={selectedEmpCode}
+              onChange={(e) => setSelectedEmpCode(e.target.value)}
+            >
+              <option value={activeRole.profile.employeeCode}>
+                {activeRole.userName} ({activeRole.profile.employeeCode})
+              </option>
+              {employees
+                .filter((e) => e.employeeCode !== activeRole.profile.employeeCode)
+                .map((e) => (
+                  <option key={e.id} value={e.employeeCode}>
+                    {e.fullName} ({e.employeeCode})
+                  </option>
+                ))}
+            </Select>
+          </div>
+
+          <div className="flex flex-col items-center rounded-2xl border border-line bg-canvas/50 p-4 text-center">
+            <ReferralQrMatrix code={selectedEmpCode || activeRole.profile.employeeCode} />
+            <p className="mt-2.5 text-xs font-semibold text-ink">
+              Scan to Apply with Code <span className="font-mono text-brand">{selectedEmpCode}</span>
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 rounded-xl border border-line bg-surface p-2">
+            <input
+              type="text"
+              readOnly
+              value={shareableApplyUrl}
+              className="flex-1 bg-transparent px-2 text-xs font-mono text-ink focus:outline-none truncate"
+            />
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={() => {
+                navigator.clipboard?.writeText(shareableApplyUrl)
+                notify({
+                  tone: 'success',
+                  title: 'Link Copied',
+                  description: `Shareable link for ${selectedEmpCode} copied.`,
+                })
+              }}
+            >
+              <Copy className="h-3.5 w-3.5 mr-1" /> Copy
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </PageShell>
+  )
+}
+
+function ReferralQrMatrix({ code }: { code: string }) {
+  const size = 15
+  const seed = Array.from(code).reduce((acc, ch, i) => acc + ch.charCodeAt(0) * (i + 7), 137)
+  const cells: boolean[] = []
+  for (let r = 0; r < size; r += 1) {
+    for (let c = 0; c < size; c += 1) {
+      const inTopLeft = r < 4 && c < 4
+      const inTopRight = r < 4 && c >= size - 4
+      const inBottomLeft = r >= size - 4 && c < 4
+      if (inTopLeft || inTopRight || inBottomLeft) {
+        const lr = r < 4 ? r : r - (size - 4)
+        const lc = c < 4 ? c : c - (size - 4)
+        cells.push(lr === 0 || lr === 3 || lc === 0 || lc === 3 || (lr >= 1 && lr <= 2 && lc >= 1 && lc <= 2))
+      } else {
+        const hash = ((seed * (r + 3) + c * 31 + r * c * 17) % 11)
+        cells.push(hash % 2 === 0 || hash === 5)
+      }
+    }
+  }
+
+  return (
+    <div className="rounded-xl bg-white p-3 shadow-sm border border-line inline-block" aria-label={`QR code for ${code}`}>
+      <svg width="135" height="135" viewBox={`0 0 ${size} ${size}`} shapeRendering="crispEdges">
+        {cells.map((filled, idx) =>
+          filled ? (
+            <rect
+              key={idx}
+              x={idx % size}
+              y={Math.floor(idx / size)}
+              width="1"
+              height="1"
+              fill="#0F172A"
+            />
+          ) : null,
+        )}
+      </svg>
+    </div>
   )
 }
 

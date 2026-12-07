@@ -116,6 +116,7 @@ export function NotificationsPage() {
       leave: true,
       query: true,
       sms: true,
+      whatsappOptional: false,
     }),
   )
   const [inboxFilter, setInboxFilter] = useState<'all' | 'unread'>('all')
@@ -360,6 +361,12 @@ export function NotificationsPage() {
               onChange={(v) => setAlertPrefs((p) => ({ ...p, sms: v }))}
               label="SMS Notifications"
               description="Enable standard SMS alerts for workers without WhatsApp"
+            />
+            <Toggle
+              checked={Boolean((alertPrefs as any).whatsappOptional)}
+              onChange={(v) => setAlertPrefs((p) => ({ ...p, whatsappOptional: v }))}
+              label="WhatsApp Templates (Optional Fallback)"
+              description="Off by default — turn on only for staff/clients requesting optional WhatsApp copy"
             />
             <div className="pt-2">
               <Button

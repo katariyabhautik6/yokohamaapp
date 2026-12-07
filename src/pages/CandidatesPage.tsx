@@ -60,6 +60,9 @@ export function CandidatesPage() {
   const [sourceFilter, setSourceFilter] = useState('')
   const [genderFilter, setGenderFilter] = useState('')
   const [qualificationFilter, setQualificationFilter] = useState('')
+  const [skillFilter, setSkillFilter] = useState('')
+  const [experienceFilter, setExperienceFilter] = useState('')
+  const [locationFilter, setLocationFilter] = useState('')
   const [sortAsc, setSortAsc] = useState(false)
 
   const filtered = useMemo(() => {
@@ -70,19 +73,30 @@ export function CandidatesPage() {
         c.fullName.toLowerCase().includes(term) ||
         c.mobile.includes(term) ||
         c.candidateId.toLowerCase().includes(term) ||
+        (c.skills && c.skills.toLowerCase().includes(term)) ||
         (c.email && c.email.toLowerCase().includes(term))
       const matchesStatus = !statusFilter || c.status === statusFilter
       const matchesSource = !sourceFilter || c.source === sourceFilter
       const matchesGender = !genderFilter || c.gender === genderFilter
       const matchesQual = !qualificationFilter || c.qualification?.toLowerCase().includes(qualificationFilter.toLowerCase())
-      return matchesSearch && matchesStatus && matchesSource && matchesGender && matchesQual
+      const matchesSkill =
+        !skillFilter ||
+        c.skills?.toLowerCase().includes(skillFilter.toLowerCase()) ||
+        c.itiTrade?.toLowerCase().includes(skillFilter.toLowerCase())
+      const matchesExp = !experienceFilter || c.experience?.toLowerCase().includes(experienceFilter.toLowerCase())
+      const matchesLoc =
+        !locationFilter ||
+        c.city?.toLowerCase().includes(locationFilter.toLowerCase()) ||
+        c.state?.toLowerCase().includes(locationFilter.toLowerCase()) ||
+        c.address?.toLowerCase().includes(locationFilter.toLowerCase())
+      return matchesSearch && matchesStatus && matchesSource && matchesGender && matchesQual && matchesSkill && matchesExp && matchesLoc
     })
     return [...list].sort((a, b) =>
       sortAsc
         ? a.fullName.localeCompare(b.fullName)
         : (b.registrationDate || '').localeCompare(a.registrationDate || ''),
     )
-  }, [candidates, search, statusFilter, sourceFilter, genderFilter, qualificationFilter, sortAsc])
+  }, [candidates, search, statusFilter, sourceFilter, genderFilter, qualificationFilter, skillFilter, experienceFilter, locationFilter, sortAsc])
 
   const handleExportCsv = () => {
     const rows = [
@@ -300,8 +314,29 @@ export function CandidatesPage() {
             type="text"
             value={qualificationFilter}
             onChange={(e) => setQualificationFilter(e.target.value)}
-            placeholder="Filter by qualification…"
-            className="h-9 rounded-xl border border-line bg-surface px-3 text-sm text-ink focus:outline-none focus:border-brand/60 w-full sm:w-48"
+            placeholder="Qualification (ITI, B.Sc)…"
+            className="h-9 rounded-xl border border-line bg-surface px-3 text-sm text-ink focus:outline-none focus:border-brand/60 w-full sm:w-44"
+          />
+          <input
+            type="text"
+            value={skillFilter}
+            onChange={(e) => setSkillFilter(e.target.value)}
+            placeholder="Skill / Trade…"
+            className="h-9 rounded-xl border border-line bg-surface px-3 text-sm text-ink focus:outline-none focus:border-brand/60 w-full sm:w-36"
+          />
+          <input
+            type="text"
+            value={experienceFilter}
+            onChange={(e) => setExperienceFilter(e.target.value)}
+            placeholder="Experience (yrs)…"
+            className="h-9 rounded-xl border border-line bg-surface px-3 text-sm text-ink focus:outline-none focus:border-brand/60 w-full sm:w-36"
+          />
+          <input
+            type="text"
+            value={locationFilter}
+            onChange={(e) => setLocationFilter(e.target.value)}
+            placeholder="City / State…"
+            className="h-9 rounded-xl border border-line bg-surface px-3 text-sm text-ink focus:outline-none focus:border-brand/60 w-full sm:w-36"
           />
           <Button variant="secondary" size="sm" onClick={() => {
             setSearch('')
@@ -309,6 +344,9 @@ export function CandidatesPage() {
             setSourceFilter('')
             setGenderFilter('')
             setQualificationFilter('')
+            setSkillFilter('')
+            setExperienceFilter('')
+            setLocationFilter('')
           }}>
             <Filter className="h-4 w-4 mr-2" /> Clear All
           </Button>
@@ -334,6 +372,9 @@ export function CandidatesPage() {
               setSourceFilter('')
               setGenderFilter('')
               setQualificationFilter('')
+              setSkillFilter('')
+              setExperienceFilter('')
+              setLocationFilter('')
             },
           }}
         />

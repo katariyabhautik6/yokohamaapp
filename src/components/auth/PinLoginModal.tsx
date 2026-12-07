@@ -13,6 +13,7 @@ const DEMO_PIN_HINTS: Record<string, string> = {
   'YOK-REC-028': '3456',
   'YOK-BO-014': '4567',
   'YOK-MGT-003': '5678',
+  'YOK-ADM-001': '9999',
 }
 
 export function PinLoginModal() {

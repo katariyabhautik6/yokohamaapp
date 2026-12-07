@@ -3,6 +3,7 @@ import {
   Building2,
   ClipboardCheck,
   Crown,
+  ShieldCheck,
   UserCheck,
   type LucideIcon,
 } from 'lucide-react'
@@ -47,10 +48,17 @@ export const ROLE_VISUAL_META: Record<RoleId, RoleVisualMeta> = {
   },
   'management-accounts': {
     icon: Crown,
-    shortName: 'Mgmt / Accts',
+    shortName: 'Accounts',
     badgeBg: 'bg-sage/15',
     badgeText: 'text-sage',
-    tagline: 'Executive · Full HR, GST, PF & Approvals',
+    tagline: 'Accounts · Billing, GST, PF/ESIC & Compliance',
+  },
+  admin: {
+    icon: ShieldCheck,
+    shortName: 'Admin',
+    badgeBg: 'bg-brand/15',
+    badgeText: 'text-brand',
+    tagline: 'Full System Access · All Modules & Security',
   },
 }
 

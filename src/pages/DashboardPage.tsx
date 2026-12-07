@@ -8,8 +8,6 @@ import {
   CalendarClock,
   CalendarOff,
   CheckCircle2,
-  ChevronDown,
-  ChevronRight,
   ClipboardCheck,
   Clock,
   Download,
@@ -19,8 +17,6 @@ import {
   Home,
   IndianRupee,
   Landmark,
-  LogIn,
-  LogOut,
   MapPin,
   Plus,
   Receipt,
@@ -41,7 +37,6 @@ import { navSections } from '../data/navigation'
 import { canAccessPath } from '../data/roles'
 import type { ComplianceDocRecord, GstRecord, InvoiceRecord, PfEsicRecord } from '../data/seedDemoWorkspace'
 import { useHRDashboard } from '../hooks/useHRDashboard'
-import { evaluateAttendanceTiming, generateHrInsights, SHIFTS } from '../lib/hrEngine'
 import { getRoleVisualMeta } from '../lib/roleMeta'
 import { getLabels } from '../lib/i18n'
 import { readJson, writeJson } from '../lib/storage'
@@ -57,7 +52,6 @@ import type {
   LeaveRequest,
   PayrollCycle,
   Referral,
-  ShiftId,
   ShortlistedCandidate,
   WorkSite,
 } from '../types'
@@ -96,12 +90,13 @@ const STATUS_LABEL: Record<AttendanceStatus, string> = {
 }
 
 export function DashboardPage() {
-  const { activeRole, notify, isMobileShell, setLeaveModalOpen, addQuickEntry, dashboard, language } = useApp()
+  const { activeRole, notify, isMobileShell, setLeaveModalOpen, language } = useApp()
   const labels = getLabels(language)
   const navigate = useNavigate()
   const dashboardData = useHRDashboard()
   const { hr } = dashboardData
   const [activeModuleSection, setActiveModuleSection] = useState<string>('all')
+  const [summaryModalOpen, setSummaryModalOpen] = useState(false)
 
   const accessibleModuleSections = useMemo(
     () =>
@@ -213,7 +208,6 @@ export function DashboardPage() {
   const [markOpen, setMarkOpen] = useState(false)
   const [leaveListOpen, setLeaveListOpen] = useState(false)
   const [drillSiteId, setDrillSiteId] = useState<string | null>(null)
-  const [activeShift, setActiveShift] = useState<ShiftId>('general')
   const [markEmpId, setMarkEmpId] = useState(employeesList[0]?.id ?? '')
   const [markDate, setMarkDate] = useState(availableDates[0] ?? '2026-12-02')
   const [markStatus, setMarkStatus] = useState<AttendanceStatus>('present')
@@ -366,7 +360,8 @@ export function DashboardPage() {
   const canMarkAttendance =
     canAccessPath(activeRole.id, '/hr/attendance/import') ||
     activeRole.id === 'back-office' ||
-    activeRole.id === 'management-accounts'
+    activeRole.id === 'management-accounts' ||
+    activeRole.id === 'admin'
   const safePath = (preferred: string, fallback = '/hr/attendance') =>
     canAccessPath(activeRole.id, preferred) ? preferred : fallback
 
@@ -396,7 +391,11 @@ export function DashboardPage() {
   )
 
   const roleTitle =
-    activeRole.id === 'management-accounts' ? 'Admin & Accounts Dashboard' : `${activeRole.name} Dashboard`
+    activeRole.id === 'admin'
+      ? 'Admin Dashboard'
+      : activeRole.id === 'management-accounts'
+        ? 'Accounts Dashboard'
+        : `${activeRole.name} Dashboard`
 
   const leaveNamesPreview =
     attendanceStats.leaveList.length > 0
@@ -481,11 +480,6 @@ export function DashboardPage() {
       totalCompliance: complianceList.length,
     }
   }, [invoiceList, gstList, pfEsicList, complianceList])
-
-  const orderedSiteBars = useMemo(() => {
-    if (activeRole.id !== 'supervisor' || !supervisorSite) return siteBars
-    return [...siteBars].sort((a, b) => (a.id === supervisorSite.id ? -1 : b.id === supervisorSite.id ? 1 : 0))
-  }, [siteBars, activeRole.id, supervisorSite])
 
   // Role-adapted 8 Desktop KPI cards
   const baseCompanyKpiCards: KpiCardItem[] = [
@@ -787,7 +781,7 @@ export function DashboardPage() {
         baseCompanyKpiCards[1],
       ]
     }
-    if (activeRole.id === 'management-accounts') {
+    if (activeRole.id === 'management-accounts' || activeRole.id === 'admin') {
       return [
         ...baseCompanyKpiCards.slice(0, 4),
         {
@@ -1069,7 +1063,7 @@ export function DashboardPage() {
           id: 'me-today',
           title: "Today's Shift",
           value: todayLabel,
-          sub: selfTodayRecord?.checkInTime ? `In ${selfTodayRecord.checkInTime}` : SHIFTS[activeShift].shortLabel,
+          sub: selfTodayRecord?.checkInTime ? `In ${selfTodayRecord.checkInTime}` : 'General Shift',
           subTone: 'text-sage',
           dotColor: 'bg-sage',
           iconBg: 'bg-[#16A34A]',
@@ -1292,7 +1286,7 @@ export function DashboardPage() {
         defaultOverviewCards[8],
       ]
     }
-    if (activeRole.id === 'management-accounts') {
+    if (activeRole.id === 'management-accounts' || activeRole.id === 'admin') {
       return [
         defaultOverviewCards[0],
         defaultOverviewCards[1],
@@ -1355,78 +1349,6 @@ export function DashboardPage() {
     return defaultOverviewCards
   })()
 
-  const handleSelfPunch = () => {
-    if (!selfEmployee) return
-    const nowTime = new Date()
-    const hhmm = `${String(nowTime.getHours()).padStart(2, '0')}:${String(nowTime.getMinutes()).padStart(2, '0')}`
-    const nowIso = nowTime.toISOString()
-
-    // If already checked in without checkout -> Punch Out
-    if (selfTodayRecord?.checkInTime && !selfTodayRecord.checkOutTime) {
-      const evalResult = evaluateAttendanceTiming(
-        selfTodayRecord.shift ?? activeShift,
-        selfTodayRecord.checkInTime,
-        hhmm,
-      )
-      const updatedRecord: Attendance = {
-        ...selfTodayRecord,
-        checkOutTime: hhmm,
-        workedHours: evalResult.workedHours,
-        overtimeHours: evalResult.overtimeHours,
-        status: evalResult.recommendedStatus,
-        remarks: evalResult.summary,
-        updatedAt: nowIso,
-      }
-      const next = [updatedRecord, ...attendanceList.filter((a) => a.id !== selfTodayRecord.id)]
-      setAttendanceList(next)
-      writeJson('hr.attendance', next)
-      window.dispatchEvent(new CustomEvent('yokohama:attendance-updated', { detail: { date: selectedDate } }))
-      addQuickEntry('Shift Punched Out', `${selfEmployee.fullName} checked out at ${hhmm}`, 'employee')
-      notify({
-        tone: 'success',
-        title: `Punched Out at ${hhmm}`,
-        description: `${evalResult.summary} · Status: ${STATUS_LABEL[evalResult.recommendedStatus]}`,
-      })
-      return
-    }
-
-    // Punch In
-    const evalResult = evaluateAttendanceTiming(activeShift, hhmm)
-    const remaining = attendanceList.filter(
-      (a) => !(a.employeeId === selfEmployee.id && a.date === selectedDate),
-    )
-    const nextRecord: Attendance = {
-      id: `att-${Date.now().toString(36)}`,
-      employeeId: selfEmployee.id,
-      employeeCode: selfEmployee.employeeCode,
-      employeeName: selfEmployee.fullName,
-      company: selfEmployee.company,
-      workSite: selfEmployee.workSite,
-      date: selectedDate,
-      status: evalResult.recommendedStatus,
-      source: 'manual',
-      shift: activeShift,
-      checkInTime: hhmm,
-      lateMinutes: evalResult.lateMinutes,
-      remarks: evalResult.summary,
-      createdAt: nowIso,
-      updatedAt: nowIso,
-    }
-    const next = [nextRecord, ...remaining]
-    setAttendanceList(next)
-    writeJson('hr.attendance', next)
-    window.dispatchEvent(new CustomEvent('yokohama:attendance-updated', { detail: { date: selectedDate } }))
-    addQuickEntry('Shift Punched In', `${selfEmployee.fullName} checked in at ${hhmm}`, 'employee')
-    notify({
-      tone: evalResult.lateMinutes > 0 ? 'warning' : 'success',
-      title: `Punched In at ${hhmm}`,
-      description:
-        evalResult.lateMinutes > 0
-          ? `Marked Late (+${evalResult.lateMinutes}m after ${SHIFTS[activeShift].shortLabel} grace window)`
-          : `On time for ${SHIFTS[activeShift].label}`,
-    })
-  }
-
   const handleMarkSiteAllPresent = (siteId: string) => {
     const siteEmployees = employeesList.filter((e) => e.workSite === siteId)
     const nowIso = new Date().toISOString()
@@ -1460,19 +1382,6 @@ export function DashboardPage() {
     })
   }
 
-  const hrInsights = useMemo(
-    () =>
-      generateHrInsights({
-        leaveRequests,
-        advances: advanceList,
-        queries: queryList,
-        complianceDocs: complianceList,
-        absentCount: attendanceStats.absentCount,
-        lateCount: attendanceStats.halfLateCount,
-      }),
-    [leaveRequests, advanceList, queryList, complianceList, attendanceStats.absentCount, attendanceStats.halfLateCount],
-  )
-
   const drillSite = sitesList.find((s) => s.id === drillSiteId)
   const drillSiteRows = useMemo(
     () => (drillSiteId ? employeeAttendanceRows.filter((r) => r.employee.workSite === drillSiteId) : []),
@@ -1481,10 +1390,10 @@ export function DashboardPage() {
 
   return (
     <div className="min-w-0">
-      {/* ==================== MOBILE REFERENCE DASHBOARD (Clean Date Bar + Modules Grid + Overview) ==================== */}
+      {/* ==================== MOBILE CLEAN HOME (Date Bar + Pure All Modules Grid Only) ==================== */}
       {isMobileShell && (
         <div className="space-y-4">
-          {/* Compact Date & Role Workspace Bar (No front profile box) */}
+          {/* Compact Date, Role & 1-Tap Dashboard Summary Bar */}
           <div className="flex items-center justify-between gap-2 rounded-2xl border border-line bg-surface px-3.5 py-2.5 shadow-card">
             <div className="flex items-center gap-2 min-w-0">
               <Calendar className="h-4 w-4 text-brand shrink-0" aria-hidden />
@@ -1492,569 +1401,115 @@ export function DashboardPage() {
                 Today, {formattedSelectedDate} · {activeRole.name}
               </span>
             </div>
-            {availableDates.length > 0 && (
-              <Select
-                value={selectedDate}
-                onChange={(e) => setSelectedDate(e.target.value)}
-                className="h-7 w-auto px-2 text-[11px] font-semibold bg-canvas rounded-lg border-line shrink-0"
-                aria-label="Select date"
-                options={availableDates.map((d) => ({ value: d, label: d }))}
-              />
-            )}
-          </div>
-
-        {/* All Modules Categorized Grid Directly on Home (Zero side hamburger needed) */}
-        <section id="all-modules-section" aria-label="All Modules" className="space-y-3">
-          <div className="flex items-center justify-between gap-2 px-0.5">
-            <div className="flex items-center gap-2">
-              <h2 className="font-display text-sm font-bold text-ink">All Modules</h2>
-              <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[10.5px] font-bold text-brand tabular-nums">
-                {totalAccessibleModulesCount}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setLeaveModalOpen(true)}
-              className="text-xs font-semibold text-brand hover:underline"
-            >
-              Leave Approvals
-            </button>
-          </div>
-
-          {/* Category Filter Chips */}
-          {accessibleModuleSections.length > 1 && (
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
-                onClick={() => setActiveModuleSection('all')}
-                className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
-                  activeModuleSection === 'all'
-                    ? 'bg-brand text-white shadow-sm'
-                    : 'border border-line bg-surface text-muted hover:text-ink'
-                }`}
+                onClick={() => setSummaryModalOpen(true)}
+                className="inline-flex h-7 items-center gap-1 rounded-lg border border-brand/30 bg-brand-soft px-2.5 text-[11px] font-semibold text-brand hover:bg-brand hover:text-white transition-colors"
               >
-                All ({totalAccessibleModulesCount})
+                <span>Overview</span>
               </button>
-              {accessibleModuleSections.map((section) => (
+              {availableDates.length > 0 && (
+                <Select
+                  value={selectedDate}
+                  onChange={(e) => setSelectedDate(e.target.value)}
+                  className="h-7 w-auto px-2 text-[11px] font-semibold bg-canvas rounded-lg border-line shrink-0"
+                  aria-label="Select date"
+                  options={availableDates.map((d) => ({ value: d, label: d }))}
+                />
+              )}
+            </div>
+          </div>
+
+          {/* All Modules Categorized Icon Grid Directly on Home */}
+          <section id="all-modules-section" aria-label="All Modules" className="space-y-3">
+            <div className="flex items-center justify-between gap-2 px-0.5">
+              <div className="flex items-center gap-2">
+                <h2 className="font-display text-sm font-bold text-ink">All Modules</h2>
+                <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[10.5px] font-bold text-brand tabular-nums">
+                  {totalAccessibleModulesCount}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLeaveModalOpen(true)}
+                className="text-xs font-semibold text-brand hover:underline"
+              >
+                Leave Approvals
+              </button>
+            </div>
+
+            {/* Category Filter Chips */}
+            {accessibleModuleSections.length > 1 && (
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
                 <button
-                  key={section.id}
                   type="button"
-                  onClick={() => setActiveModuleSection(section.id)}
+                  onClick={() => setActiveModuleSection('all')}
                   className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
-                    activeModuleSection === section.id
+                    activeModuleSection === 'all'
                       ? 'bg-brand text-white shadow-sm'
                       : 'border border-line bg-surface text-muted hover:text-ink'
                   }`}
                 >
-                  {section.label}
+                  All ({totalAccessibleModulesCount})
                 </button>
-              ))}
-            </div>
-          )}
-
-          {/* Categorized 3-Column Icon Tiles */}
-          <div className="space-y-3.5">
-            {visibleModuleSections.map((section) => {
-              const iconTones = [
-                'bg-brand-soft text-brand',
-                'bg-sky-soft text-sky',
-                'bg-sage-soft text-sage',
-                'bg-gold-soft text-gold',
-                'bg-plum/15 text-plum',
-              ]
-              return (
-                <div key={section.id}>
-                  <h3 className="px-0.5 mb-2 text-[10.5px] font-bold uppercase tracking-wider text-faint">
-                    {section.label}
-                  </h3>
-                  <div className="grid grid-cols-3 gap-2.5">
-                    {section.items.map((item, idx) => {
-                      const Icon = item.icon
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => navigate(item.path)}
-                          className="tap-press flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-line bg-surface py-3 px-2 text-center shadow-card hover:border-brand/40"
-                        >
-                          <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${iconTones[idx % iconTones.length]}`}>
-                            <Icon className="h-[18px] w-[18px]" aria-hidden />
-                          </span>
-                          <span className="text-[11px] font-semibold text-ink leading-tight break-words w-full">
-                            {item.label}
-                          </span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </section>
-
-          {/* Overview 2-Column Metric Grid (Matched to Photos 1-4: Title + Bold Number + Tinted Icon + View Details) */}
-          <section aria-label="Overview">
-            <div className="flex items-center justify-between mb-2.5 px-0.5">
-              <h2 className="font-display text-sm font-bold text-ink">{labels.overview}</h2>
-              <button
-                type="button"
-                onClick={() => navigate(safePath('/reports', '/hr/attendance'))}
-                className="inline-flex items-center gap-0.5 text-xs font-semibold text-brand hover:underline"
-              >
-                <span>{labels.viewAll}</span>
-                <ChevronRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5">
-              {(activeRole.id === 'employee'
-                ? mobileOverviewCards.slice(0, 6)
-                : activeRole.id === 'back-office'
-                  ? [
-                    {
-                      id: 'ov-cand',
-                      title: 'Total Candidates',
-                      value: `${recruitmentStats.totalCandidates}`,
-                      iconBg: 'bg-sky-soft text-sky',
-                      icon: UserPlus,
-                      onClick: () => navigate('/recruitment/candidates'),
-                    },
-                    {
-                      id: 'ov-emp',
-                      title: 'Total Employees',
-                      value: `${attendanceStats.total}`,
-                      iconBg: 'bg-sage-soft text-sage',
-                      icon: Users,
-                      onClick: () => navigate('/hr/employees'),
-                    },
-                    {
-                      id: 'ov-jobs',
-                      title: 'Open Jobs',
-                      value: `${recruitmentStats.openJobs}`,
-                      iconBg: 'bg-gold-soft text-gold',
-                      icon: Briefcase,
-                      onClick: () => navigate('/recruitment/job-requirements'),
-                    },
-                    {
-                      id: 'ov-att',
-                      title: "Today's Attendance",
-                      value: `${attendanceStats.presentCount}/${attendanceStats.total}`,
-                      iconBg: 'bg-brand-soft text-brand',
-                      icon: CalendarCheck2,
-                      onClick: () => navigate('/hr/attendance'),
-                    },
-                    {
-                      id: 'ov-adv',
-                      title: 'Pending Advances',
-                      value: `${pendingAdvancesCount}`,
-                      iconBg: 'bg-danger/10 text-danger',
-                      icon: IndianRupee,
-                      onClick: () => navigate('/support/advance-salary'),
-                    },
-                    {
-                      id: 'ov-qry',
-                      title: 'Open Queries',
-                      value: `${openQueriesCount}`,
-                      iconBg: 'bg-plum/15 text-plum',
-                      icon: Sparkles,
-                      onClick: () => navigate('/support/queries'),
-                    },
-                  ]
-                  : mobileOverviewCards.slice(0, 6).map((c) => ({
-                    ...c,
-                    iconBg: `${c.iconBg} text-white`,
-                  }))
-              ).map((item) => {
-                const Icon = item.icon
-                return (
+                {accessibleModuleSections.map((section) => (
                   <button
-                    key={item.id}
+                    key={section.id}
                     type="button"
-                    onClick={item.onClick}
-                    className="tap-press flex flex-col justify-between rounded-2xl border border-line bg-surface p-3.5 text-left shadow-card transition-colors hover:border-brand/40"
+                    onClick={() => setActiveModuleSection(section.id)}
+                    className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
+                      activeModuleSection === section.id
+                        ? 'bg-brand text-white shadow-sm'
+                        : 'border border-line bg-surface text-muted hover:text-ink'
+                    }`}
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <span className="text-[11px] font-medium text-muted block truncate">
-                          {item.title}
-                        </span>
-                        <p className="mt-1 font-display text-xl font-bold tracking-tight text-ink tabular-nums leading-none">
-                          {item.value}
-                        </p>
-                      </div>
-                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${item.iconBg}`}>
-                        <Icon className="h-4 w-4" aria-hidden />
-                      </span>
-                    </div>
-                    <p className="mt-2.5 text-[11px] font-semibold text-brand">{labels.viewDetails} →</p>
+                    {section.label}
                   </button>
+                ))}
+              </div>
+            )}
+
+            {/* Categorized 3-Column Icon Tiles */}
+            <div className="space-y-3.5">
+              {visibleModuleSections.map((section) => {
+                const iconTones = [
+                  'bg-brand-soft text-brand',
+                  'bg-sky-soft text-sky',
+                  'bg-sage-soft text-sage',
+                  'bg-gold-soft text-gold',
+                  'bg-plum/15 text-plum',
+                ]
+                return (
+                  <div key={section.id}>
+                    <h3 className="px-0.5 mb-2 text-[10.5px] font-bold uppercase tracking-wider text-faint">
+                      {section.label}
+                    </h3>
+                    <div className="grid grid-cols-3 gap-2.5">
+                      {section.items.map((item, idx) => {
+                        const Icon = item.icon
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => navigate(item.path)}
+                            className="tap-press flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-line bg-surface py-3 px-2 text-center shadow-card hover:border-brand/40"
+                          >
+                            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${iconTones[idx % iconTones.length]}`}>
+                              <Icon className="h-[18px] w-[18px]" aria-hidden />
+                            </span>
+                            <span className="text-[11px] font-semibold text-ink leading-tight break-words w-full">
+                              {item.label}
+                            </span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
                 )
               })}
             </div>
           </section>
-
-          {/* Role-Contextual Focus Card (Employee: Site & Salary · Recruitment: Pipeline · Admin/Sup/BO: Site Attendance) */}
-          {activeRole.id === 'employee' ? (
-            <Card className="p-4 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className={`flex h-8 w-8 items-center justify-center rounded-xl ${roleVisual.badgeBg} ${roleVisual.badgeText}`}>
-                    <MapPin className="h-4 w-4" aria-hidden />
-                  </span>
-                  <div>
-                    <h2 className="font-display text-sm font-bold text-ink">My Work Site &amp; Pay</h2>
-                    <p className="text-[11px] text-muted truncate">{activeRole.profile.workSite}</p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => navigate('/hr/salary-status')}
-                  className="text-[11px] font-semibold text-brand hover:underline"
-                >
-                  Full Details
-                </button>
-              </div>
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <div className="rounded-xl border border-line bg-canvas/60 px-3 py-2">
-                  <p className="text-[10px] font-medium text-muted">Reporting To</p>
-                  <p className="font-semibold text-ink truncate">{activeRole.profile.supervisor}</p>
-                </div>
-                <div className="rounded-xl border border-line bg-canvas/60 px-3 py-2">
-                  <p className="text-[10px] font-medium text-muted">Monthly Gross / Net</p>
-                  <p className="font-semibold text-sage tabular-nums">
-                    ₹{activeRole.salary.monthlyGross.toLocaleString('en-IN')} / ₹{activeRole.salary.netPayable.toLocaleString('en-IN')}
-                  </p>
-                </div>
-              </div>
-            </Card>
-          ) : activeRole.id === 'recruitment-staff' ? (
-            <Card className="p-4">
-              <div className="flex items-center justify-between gap-2 mb-3.5">
-                <h2 className="font-display text-sm font-bold text-ink">Hiring Pipeline Overview</h2>
-                <button
-                  type="button"
-                  onClick={() => navigate('/recruitment')}
-                  className="inline-flex items-center gap-1 rounded-lg border border-line bg-canvas px-2.5 py-1 text-[11px] font-semibold text-brand hover:underline"
-                >
-                  <span>Open Board</span>
-                  <ChevronRight className="h-3 w-3" />
-                </button>
-              </div>
-              <div className="space-y-3">
-                {[
-                  { label: 'Candidate Pool', count: recruitmentStats.totalCandidates, max: Math.max(recruitmentStats.totalCandidates, 10), path: '/recruitment/candidates' },
-                  { label: 'Open Requisitions', count: recruitmentStats.openJobs, max: Math.max(recruitmentStats.totalJobs, 5), path: '/recruitment/job-requirements' },
-                  { label: 'Shortlisted', count: recruitmentStats.shortlisted, max: Math.max(recruitmentStats.totalCandidates, 5), path: '/recruitment/shortlisted' },
-                  { label: 'Pending Follow-Ups', count: recruitmentStats.pendingFollowUps, max: Math.max(followUpsList.length, 5), path: '/recruitment/follow-ups' },
-                  { label: 'Referrals', count: recruitmentStats.referrals, max: Math.max(recruitmentStats.totalCandidates, 5), path: '/recruitment/referrals' },
-                ].map((stage) => (
-                  <button
-                    key={stage.label}
-                    type="button"
-                    onClick={() => navigate(stage.path)}
-                    className="w-full grid grid-cols-12 items-center gap-2 text-left group"
-                  >
-                    <span className="col-span-5 text-[11px] font-medium text-muted truncate group-hover:text-ink">
-                      {stage.label}
-                    </span>
-                    <div className="col-span-5 h-2 rounded-full bg-canvas overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-gradient-to-r from-[#7C3AED] to-[#F26522] transition-[width] duration-500 ease-out"
-                        style={{ width: `${Math.max(12, Math.min(100, Math.round((stage.count / stage.max) * 100)))}%` }}
-                      />
-                    </div>
-                    <span className="col-span-2 text-right text-[11px] font-semibold text-ink tabular-nums">
-                      {stage.count}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </Card>
-          ) : (
-            <Card className="p-4">
-              <div className="flex items-center justify-between gap-2 mb-3.5">
-                <div className="flex items-center gap-2">
-                  <h2 className="font-display text-sm font-bold text-ink">Attendance By Site</h2>
-                  {activeRole.id === 'supervisor' && supervisorSite && (
-                    <span className="rounded-full bg-gold-soft px-2 py-0.5 text-[10px] font-semibold text-gold">
-                      My Site First
-                    </span>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSiteChartMode((m) => (m === 'count' ? 'percent' : 'count'))}
-                  className="inline-flex items-center gap-1 rounded-lg border border-line bg-canvas px-2.5 py-1 text-[11px] font-semibold text-muted hover:text-ink transition-colors"
-                >
-                  <span>{siteChartMode === 'count' ? 'Present Count' : 'Rate %'}</span>
-                  <ChevronDown className="h-3 w-3" />
-                </button>
-              </div>
-
-              <div className="space-y-3">
-                {orderedSiteBars.map((bar) => (
-                  <button
-                    key={bar.id}
-                    type="button"
-                    onClick={() => setDrillSiteId(bar.id)}
-                    className="w-full grid grid-cols-12 items-center gap-2 text-left group"
-                  >
-                    <span className="col-span-4 text-[11px] font-medium text-muted truncate group-hover:text-ink inline-flex items-center gap-1">
-                      <span className="truncate">{bar.label}</span>
-                      {activeRole.id === 'supervisor' && supervisorSite?.id === bar.id && (
-                        <span className="h-1.5 w-1.5 rounded-full bg-gold shrink-0" title="Assigned Site" />
-                      )}
-                    </span>
-                    <div className="col-span-6 h-2 rounded-full bg-canvas overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-gradient-to-r from-[#F26522] to-[#FF8A4C] transition-[width] duration-500 ease-out"
-                        style={{ width: `${bar.barWidth}%` }}
-                      />
-                    </div>
-                    <span className="col-span-2 text-right text-[11px] font-semibold text-ink tabular-nums">
-                      {siteChartMode === 'percent' ? `${bar.percent}%` : `${bar.present}/${bar.total}`}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </Card>
-          )}
-
-          {/* Live Shift Punch-In / Out Card */}
-          {selfEmployee && (
-            <Card className="p-4">
-              <div className="flex items-center justify-between gap-2 mb-2.5">
-                <div>
-                  <h2 className="font-display text-sm font-bold text-ink">Smart Shift Punch</h2>
-                  <p className="text-[11px] text-muted">
-                    {selfTodayRecord?.checkInTime
-                      ? selfTodayRecord.checkOutTime
-                        ? `In ${selfTodayRecord.checkInTime} · Out ${selfTodayRecord.checkOutTime} (${selfTodayRecord.workedHours ?? 8}h)`
-                        : `Checked in at ${selfTodayRecord.checkInTime}${selfTodayRecord.lateMinutes ? ` · Late +${selfTodayRecord.lateMinutes}m` : ' · On time'}`
-                      : `Auto-detects late arrival (>15m grace) & overtime`}
-                  </p>
-                </div>
-                <Select
-                  value={activeShift}
-                  onChange={(e) => setActiveShift(e.target.value as ShiftId)}
-                  className="h-8 w-auto px-2 text-[11px] font-semibold bg-canvas rounded-lg"
-                  aria-label="Select shift"
-                >
-                  <option value="shift-a">Shift A</option>
-                  <option value="general">General</option>
-                  <option value="shift-b">Shift B</option>
-                </Select>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleSelfPunch}
-                className={`tap-press flex h-11 w-full items-center justify-center gap-2 rounded-xl text-xs font-semibold text-white shadow-sm transition-colors ${selfTodayRecord?.checkInTime && !selfTodayRecord.checkOutTime
-                  ? 'bg-[#1B2E3C] hover:bg-[#13222d]'
-                  : 'bg-brand hover:bg-brand-deep'
-                  }`}
-              >
-                {selfTodayRecord?.checkInTime && !selfTodayRecord.checkOutTime ? (
-                  <>
-                    <LogOut className="h-4 w-4" />
-                    <span>Punch Out ({selfEmployee.employeeCode})</span>
-                  </>
-                ) : (
-                  <>
-                    <LogIn className="h-4 w-4" />
-                    <span>
-                      {selfTodayRecord?.checkOutTime ? 'Re-Punch In' : 'Punch In Now'} ({SHIFTS[activeShift].shortLabel})
-                    </span>
-                  </>
-                )}
-              </button>
-            </Card>
-          )}
-
-          {/* Smart HR Insights Strip */}
-          {hrInsights.length > 0 && (
-            <Card className="p-4">
-              <div className="flex items-center justify-between gap-2 mb-2.5">
-                <div className="flex items-center gap-1.5">
-                  <Sparkles className="h-4 w-4 text-brand" />
-                  <h2 className="font-display text-sm font-bold text-ink">Smart Action Queue</h2>
-                </div>
-                <Badge tone="brand">{hrInsights.length} active</Badge>
-              </div>
-              <div className="space-y-2">
-                {hrInsights.map((insight) => (
-                  <div
-                    key={insight.id}
-                    className="flex items-center justify-between gap-2.5 rounded-xl border border-line bg-canvas/50 px-3 py-2.5"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-ink truncate">{insight.title}</p>
-                      <p className="text-[11px] text-muted truncate">{insight.detail}</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (insight.actionType === 'leave-modal') {
-                          setLeaveModalOpen(true)
-                        } else if (insight.path) {
-                          navigate(safePath(insight.path, '/hr/attendance'))
-                        }
-                      }}
-                      className="shrink-0 rounded-lg bg-brand-soft px-2.5 py-1 text-[11px] font-semibold text-brand hover:bg-brand hover:text-white transition-colors"
-                    >
-                      {insight.ctaLabel}
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </Card>
-          )}
-
-          {activeRole.id === 'employee' ? (
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => navigate('/hr/payslips')}
-                className="tap-press rounded-2xl border border-line bg-surface p-3.5 text-left shadow-card hover:border-brand/40"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-soft text-brand">
-                    <FileText className="h-4 w-4" />
-                  </span>
-                  <span className="text-[11px] font-bold text-sage">{activeRole.salary.paymentStatus}</span>
-                </div>
-                <p className="mt-2 font-display text-sm font-bold text-ink">My Payslips</p>
-                <p className="text-[11px] text-muted truncate">
-                  Net ₹{activeRole.salary.netPayable.toLocaleString('en-IN')} · {activeRole.salary.payCycle}
-                </p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => navigate('/support/advance-salary')}
-                className="tap-press rounded-2xl border border-line bg-surface p-3.5 text-left shadow-card hover:border-brand/40"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-plum/15 text-plum">
-                    <HandCoins className="h-4 w-4" />
-                  </span>
-                  <span className="text-[11px] font-bold text-brand">{empMyAdvances.length} active</span>
-                </div>
-                <p className="mt-2 font-display text-sm font-bold text-ink">Advance &amp; Loans</p>
-                <p className="text-[11px] text-muted truncate">
-                  Deduction ₹{activeRole.salary.advanceDeduction.toLocaleString('en-IN')}/mo
-                </p>
-              </button>
-            </div>
-          ) : activeRole.id === 'management-accounts' ? (
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => navigate('/accounting/invoices')}
-                className="tap-press rounded-2xl border border-line bg-surface p-3.5 text-left shadow-card hover:border-brand/40"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-soft text-sky">
-                    <Receipt className="h-4 w-4" />
-                  </span>
-                  <span className="text-[11px] font-bold text-brand">
-                    {accountingStats.pendingInvoicesCount} due
-                  </span>
-                </div>
-                <p className="mt-2 font-display text-sm font-bold text-ink">Client Billing</p>
-                <p className="text-[11px] text-muted truncate">
-                  ₹{Math.round(accountingStats.pendingAmount / 1000)}k pending · {accountingStats.totalInvoicesCount} inv
-                </p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => navigate('/accounting/compliance')}
-                className="tap-press rounded-2xl border border-line bg-surface p-3.5 text-left shadow-card hover:border-brand/40"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sage-soft text-sage">
-                    <ShieldAlert className="h-4 w-4" />
-                  </span>
-                  <span className="text-[11px] font-bold text-danger">
-                    {accountingStats.dueGst + accountingStats.complianceAlerts} alerts
-                  </span>
-                </div>
-                <p className="mt-2 font-display text-sm font-bold text-ink">Tax &amp; Compliance</p>
-                <p className="text-[11px] text-muted truncate">
-                  {accountingStats.dueGst} GST · {accountingStats.pendingPf} PF/ESIC
-                </p>
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => navigate(safePath('/hr/payroll', '/hr/salary-status'))}
-                className="tap-press rounded-2xl border border-line bg-surface p-3.5 text-left shadow-card hover:border-brand/40"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-soft text-brand">
-                    <Wallet className="h-4 w-4" />
-                  </span>
-                  <span className="text-[11px] font-bold text-sage">{salaryProgress}%</span>
-                </div>
-                <p className="mt-2 font-display text-sm font-bold text-ink">Payroll Cycle</p>
-                <p className="text-[11px] text-muted truncate">
-                  {activeCycleRecord ? `${activeCycleRecord.month} ${activeCycleRecord.year}` : 'Nov 2026'} · {activeCycleRecord?.processed ?? hr.payroll.processed}/{activeCycleRecord?.total ?? attendanceStats.total}
-                </p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => navigate(safePath('/support/advance-salary', '/hr/attendance'))}
-                className="tap-press rounded-2xl border border-line bg-surface p-3.5 text-left shadow-card hover:border-brand/40"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-plum/15 text-plum">
-                    <HandCoins className="h-4 w-4" />
-                  </span>
-                  <span className="text-[11px] font-bold text-brand">{pendingAdvancesCount} pending</span>
-                </div>
-                <p className="mt-2 font-display text-sm font-bold text-ink">Advance Salary</p>
-                <p className="text-[11px] text-muted truncate">{advanceList.length} total requests</p>
-              </button>
-            </div>
-          )}
-
-          {/* Recent Activities */}
-          <Card className="p-4">
-            <div className="flex items-center justify-between gap-2 mb-2.5">
-              <h2 className="font-display text-sm font-bold text-ink">{labels.recentActivities}</h2>
-              <button
-                type="button"
-                onClick={() => navigate(safePath('/notifications', '/menu'))}
-                className="text-[11px] font-semibold text-brand hover:underline"
-              >
-                {labels.viewAll}
-              </button>
-            </div>
-            <div className="divide-y divide-line/60">
-              {dashboard.activity.slice(0, 4).map((act, idx) => {
-                const badgeTones = ['bg-sage-soft text-sage', 'bg-brand-soft text-brand', 'bg-sky-soft text-sky', 'bg-gold-soft text-gold']
-                const words = act.title.split(' ').filter(Boolean)
-                const initials = words.slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || 'HR'
-                return (
-                  <div key={act.id} className="py-2.5 flex items-center gap-3">
-                    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${badgeTones[idx % badgeTones.length]}`}>
-                      {initials}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-semibold text-ink truncate">{act.title}</p>
-                      <p className="text-[11px] text-muted truncate">{act.detail}</p>
-                    </div>
-                    <span className="text-[10px] text-faint shrink-0">{act.time}</span>
-                  </div>
-                )
-              })}
-            </div>
-          </Card>
         </div>
       )}
 
@@ -2112,12 +1567,10 @@ export function DashboardPage() {
               {/* Daily Workforce Attendance & Leave Banner with Zero-Blur Radial Parallax Glow */}
               <ScrollReveal direction="scale" delay={30}>
                 <Card className="relative overflow-hidden p-4 sm:p-5 dashboard-card-glow bg-gradient-to-br from-brand/[0.05] via-surface to-surface">
-                  {/* Top Coral Brand Hairline */}
                   <div
                     className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-brand via-[#FF8A4C] to-[#1B2E3C]"
                     aria-hidden
                   />
-                  {/* Scroll-Linked Parallax Coral Orb (radial-gradient avoids GPU blur repaint) */}
                   <ScrollParallax
                     speed={-0.14}
                     className="pointer-events-none absolute -right-12 -top-14 h-48 w-48 rounded-full"
@@ -2183,1015 +1636,1057 @@ export function DashboardPage() {
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                      {canMarkAttendance && (
-                        <button
-                          type="button"
-                          onClick={() => setMarkOpen(true)}
-                          className="focus-ring inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#1B2E3C] px-4 text-xs font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#13222d]"
-                        >
-                          <Plus className="h-3.5 w-3.5" aria-hidden />
-                          <span>Mark Attendance / Leave</span>
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => navigate('/hr/attendance')}
-                        className="focus-ring inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand px-4 text-xs font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-deep"
-                      >
-                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
-                        <span>Full Attendance Log</span>
-                      </button>
-                    </div>
-                  </div>
-                </Card>
-              </ScrollReveal>
-            </section>
-          )}
-
-          {/* Middle Split Row: 8 KPI Cards (left 8 cols) + Site-Wise Attendance Chart (right 4 cols) - Desktop */}
-          {!isMobileShell && (
-            <section id="dash-kpis" className="scroll-mt-16 grid grid-cols-1 gap-5 xl:grid-cols-12">
-              {/* 2x4 Clickable KPI Grid */}
-              <div className="xl:col-span-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {kpiCards.map((kpi, idx) => {
-                  const Icon = kpi.icon
-                  return (
-                    <ScrollReveal key={kpi.id} delay={Math.min(idx, 5) * 30} direction="scale" className="h-full">
-                      <Card
-                        onClick={kpi.onClick}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault()
-                            kpi.onClick()
-                          }
-                        }}
-                        className="group relative overflow-hidden h-full p-4 flex flex-col justify-between gap-3 cursor-pointer dashboard-card-glow hover:-translate-y-1 focus-ring"
-                      >
-                        <span
-                          className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 origin-left scale-x-0 bg-gradient-to-r from-brand via-[#FF8A4C] to-brand-deep transition-transform duration-300 group-hover:scale-x-100"
-                          aria-hidden
-                        />
-                        <div className="space-y-2.5">
-                          <div
-                            className={`inline-flex h-10 w-10 items-center justify-center rounded-full text-white shadow-sm transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3 ${kpi.iconBg}`}
-                          >
-                            <Icon className="h-[18px] w-[18px]" aria-hidden />
-                          </div>
-                          <div>
-                            <p className="text-xs font-medium text-muted truncate">{kpi.label}</p>
-                            <div className="mt-1 flex flex-wrap items-baseline gap-1.5">
-                              <span className="font-display text-lg font-bold text-ink">
-                                <CountUpValue value={kpi.value} />
-                              </span>
-                              <span
-                                className={`inline-flex items-center gap-0.5 text-[11px] font-semibold truncate max-w-[7rem] ${kpi.trendUp ? 'text-sage' : 'text-danger'
-                                  }`}
-                              >
-                                {kpi.trendUp ? (
-                                  <TrendingUp className="h-3 w-3 shrink-0" aria-hidden />
-                                ) : (
-                                  <TrendingDown className="h-3 w-3 shrink-0" aria-hidden />
-                                )}
-                                <span className="truncate">{kpi.trend}</span>
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                        <span className="inline-flex items-center gap-1 text-xs font-medium text-muted underline-offset-2 group-hover:text-brand group-hover:underline w-fit transition-colors">
-                          <span>{kpi.linkLabel}</span>
-                          <ArrowUpRight className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden />
-                        </span>
-                      </Card>
-                    </ScrollReveal>
-                  )
-                })}
-              </div>
-
-              {/* Site-Wise Live Attendance Bar Chart */}
-              <ScrollReveal delay={80} direction="up" className="xl:col-span-4 h-full">
-                <Card className="h-full p-5 flex flex-col justify-between dashboard-card-glow">
-                  <div ref={barsRef}>
-                    <div className="flex items-center justify-between gap-2 mb-4">
-                      <h3 className="font-display text-base font-bold text-ink">Attendance By Site</h3>
-                      <button
-                        type="button"
-                        onClick={() => setSiteChartMode((m) => (m === 'count' ? 'percent' : 'count'))}
-                        className="inline-flex items-center gap-1 rounded-lg border border-line bg-canvas px-2.5 py-1 text-[11px] font-semibold text-ink hover:border-brand/50 transition-colors"
-                        title="Toggle between Present Count and Attendance %"
-                      >
-                        <Calendar className="h-3 w-3 text-brand" aria-hidden />
-                        <span>{siteChartMode === 'count' ? 'Present Count' : 'Rate %'}</span>
-                      </button>
-                    </div>
-
-                    <div className="space-y-3">
-                      {siteBars.map((bar, idx) => (
-                        <button
-                          key={bar.id}
-                          type="button"
-                          onClick={() => {
-                            setAttFilterSite(bar.id)
-                            notify({
-                              tone: 'info',
-                              title: bar.fullName,
-                              description: `${bar.present}/${bar.total} attending · ${bar.leave} on leave`,
-                            })
-                          }}
-                          className="w-full grid grid-cols-12 items-center gap-2 text-xs rounded-lg py-0.5 hover:bg-canvas/70 transition-colors text-left group"
-                          title={`${bar.fullName}: ${bar.present}/${bar.total} present, ${bar.leave} on leave`}
-                        >
-                          <span className="col-span-4 text-right font-medium text-muted truncate pr-1 group-hover:text-ink transition-colors">
-                            {bar.label}
-                          </span>
-                          <div className="col-span-8 flex items-center gap-2">
-                            <div className="h-3.5 flex-1 rounded-full bg-canvas overflow-hidden">
-                              <div
-                                className={`h-full rounded-full bg-gradient-to-r from-brand via-[#FF7E3E] to-[#FF9B66] transition-[width] duration-500 ease-out ${barsAnimated ? 'animate-shimmer-sweep' : ''
-                                  }`}
-                                style={{
-                                  width: barsAnimated ? `${bar.barWidth}%` : '0%',
-                                  transitionDelay: `${idx * 45}ms`,
-                                }}
-                              />
-                            </div>
-                            <span className="text-[10px] font-semibold text-ink w-10 text-right shrink-0">
-                              {siteChartMode === 'percent' ? (
-                                <>
-                                  <CountUpValue value={bar.percent} />%
-                                </>
-                              ) : (
-                                <CountUpValue value={`${bar.present}/${bar.total}`} />
-                              )}
-                            </span>
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="mt-4 pt-3 border-t border-line/70 flex items-center justify-between gap-2 text-xs text-muted">
-                    <div className="flex items-center gap-2">
-                      <span className="h-2 w-2 rounded-full bg-sage shrink-0 animate-pulse" aria-hidden />
-                      <span>
-                        <strong className="text-ink">
-                          <CountUpValue value={attendanceStats.presentCount} />
-                        </strong>{' '}
-                        attending across <strong className="text-ink">{sitesList.length}</strong> sites
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAttFilterSite('all')
-                        setAttFilterStatus('all')
-                        setRosterSearch('')
-                      }}
-                      className="font-semibold text-brand hover:underline shrink-0"
-                    >
-                      Reset Filter
-                    </button>
-                  </div>
-                </Card>
-              </ScrollReveal>
-            </section>
-          )}
-
-          {/* Bottom 3-Column Row: Who is On Leave, Attendance Gauge, All Employees Today Roster */}
-          <section id="dash-analytics" className={`scroll-mt-16 grid grid-cols-1 gap-5 ${isMobileShell ? '' : 'lg:grid-cols-3'}`}>
-            {/* Card 1: Leave & Absence Tracker (Who is on Leave) */}
-            <ScrollReveal delay={40} direction="up" className="h-full">
-              <Card className="h-full p-5 flex flex-col justify-between gap-4 dashboard-card-glow">
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-display text-base font-bold text-ink">Who is On Leave Today</h3>
-                    <Badge tone="gold" dot>
-                      {selectedDate}
-                    </Badge>
-                  </div>
-
-                  <div className="flex items-baseline justify-between">
-                    <span className="text-xs font-medium text-muted">Total Employees Tracked</span>
-                    <span className="font-display text-xl font-bold text-ink">
-                      <CountUpValue value={attendanceStats.total} />
-                    </span>
-                  </div>
-
-                  {/* Live Stacked Bar */}
-                  <div className="flex h-3 w-full overflow-hidden rounded-full bg-canvas gap-0.5">
-                    <div
-                      className="h-full bg-[#16A34A] transition-all duration-700"
-                      style={{ width: `${attendanceStats.presentPct}%` }}
-                      title={`Present: ${attendanceStats.presentCount}`}
-                    />
-                    <div
-                      className="h-full bg-[#F59E0B] transition-all duration-700"
-                      style={{ width: `${attendanceStats.leavePct}%` }}
-                      title={`On Leave: ${attendanceStats.leaveCount}`}
-                    />
-                    <div
-                      className="h-full bg-[#2563EB] transition-all duration-700"
-                      style={{ width: `${attendanceStats.halfLatePct}%` }}
-                      title={`Half-Day / Late: ${attendanceStats.halfLateCount}`}
-                    />
-                    <div
-                      className="h-full bg-[#EF4444] transition-all duration-700"
-                      style={{ width: `${attendanceStats.absentPct}%` }}
-                      title={`Absent: ${attendanceStats.absentCount}`}
-                    />
-                  </div>
-
-                  {/* 2x2 Live Counts */}
-                  <div className="grid grid-cols-2 border border-line rounded-xl overflow-hidden divide-x divide-y divide-line">
-                    <button
-                      type="button"
-                      onClick={() => setAttFilterStatus('present')}
-                      className="p-3 bg-surface text-left transition-colors hover:bg-canvas/70"
-                    >
-                      <div className="flex items-center gap-1.5 text-[11px] text-muted">
-                        <span className="h-2 w-2 rounded-sm bg-[#16A34A]" />
-                        <span>Present ({attendanceStats.presentPct}%)</span>
-                      </div>
-                      <p className="mt-1 font-display text-xl font-bold text-sage">
-                        <CountUpValue value={attendanceStats.presentCount} />
-                      </p>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setAttFilterStatus('leave')}
-                      className="p-3 bg-surface text-left transition-colors hover:bg-canvas/70"
-                    >
-                      <div className="flex items-center gap-1.5 text-[11px] text-muted">
-                        <span className="h-2 w-2 rounded-sm bg-[#F59E0B]" />
-                        <span>On Leave ({attendanceStats.leavePct}%)</span>
-                      </div>
-                      <p className="mt-1 font-display text-xl font-bold text-gold">
-                        <CountUpValue value={attendanceStats.leaveCount} />
-                      </p>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setAttFilterStatus('absent')}
-                      className="p-3 bg-surface text-left transition-colors hover:bg-canvas/70"
-                    >
-                      <div className="flex items-center gap-1.5 text-[11px] text-muted">
-                        <span className="h-2 w-2 rounded-sm bg-[#EF4444]" />
-                        <span>Absent ({attendanceStats.absentPct}%)</span>
-                      </div>
-                      <p className="mt-1 font-display text-xl font-bold text-danger">
-                        <CountUpValue value={attendanceStats.absentCount} />
-                      </p>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setAttFilterStatus('all')}
-                      className="p-3 bg-surface text-left transition-colors hover:bg-canvas/70"
-                    >
-                      <div className="flex items-center gap-1.5 text-[11px] text-muted">
-                        <span className="h-2 w-2 rounded-sm bg-[#2563EB]" />
-                        <span>Half-Day / Late</span>
-                      </div>
-                      <p className="mt-1 font-display text-xl font-bold text-ink">
-                        <CountUpValue value={attendanceStats.halfLateCount} />
-                      </p>
-                    </button>
-                  </div>
-
-                  {/* Who is On Leave / Away Today */}
-                  <div>
-                    <p className="text-xs font-semibold text-ink mb-2">
-                      On Leave / Away List ({attendanceStats.awayList.length})
-                    </p>
-                    {attendanceStats.awayList.length === 0 ? (
-                      <div className="rounded-xl border border-sage/30 bg-sage/10 p-3 flex items-center gap-2 text-xs text-sage font-medium">
-                        <CheckCircle2 className="h-4 w-4 shrink-0" />
-                        <span>100% attendance — nobody is on leave or absent!</span>
-                      </div>
-                    ) : (
-                      <div className="space-y-2 max-h-40 overflow-y-auto">
-                        {attendanceStats.awayList.map((row) => (
-                          <div
-                            key={row.employee.id}
-                            className="flex items-center justify-between gap-2 rounded-xl border border-brand/30 bg-brand-soft/45 p-2.5 transition-transform duration-200 hover:translate-x-0.5"
-                          >
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <Avatar name={row.employee.fullName} size="sm" />
-                              <div className="min-w-0">
-                                <p className="text-xs font-semibold text-ink truncate">
-                                  {row.employee.fullName} ({row.employee.employeeCode})
-                                </p>
-                                <p className="text-[11px] text-muted truncate">
-                                  {row.siteLabel} · {row.remarks}
-                                </p>
-                              </div>
-                            </div>
-                            <Badge tone={row.status === 'leave' ? 'gold' : 'danger'}>
-                              {STATUS_LABEL[row.status]}
-                            </Badge>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => navigate('/hr/attendance')}
-                  className="w-full rounded-xl border border-line bg-canvas/60 py-2 text-xs font-semibold text-ink transition-colors hover:border-brand/40 hover:bg-canvas"
-                >
-                  Open Full Leave & Attendance Log
-                </button>
-              </Card>
-            </ScrollReveal>
-
-            {/* Card 2: Attendance Overview Semi-Circle Gauge */}
-            <ScrollReveal delay={80} direction="scale" className="h-full">
-              <Card className="h-full p-5 flex flex-col justify-between gap-4 dashboard-card-glow">
-                <div className="space-y-3" ref={gaugeRef}>
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-display text-base font-bold text-ink">Attendance Overview</h3>
-                    <Badge tone="sage" dot>
-                      <CountUpValue value={attendanceStats.attendedPercent} />% Attending
-                    </Badge>
-                  </div>
-
-                  {/* Live Semi-Circle Arc Gauge */}
-                  <button
-                    type="button"
-                    onClick={() => navigate('/hr/attendance')}
-                    className="relative mx-auto block w-full max-w-[250px] pt-2 cursor-pointer transition-transform duration-300 hover:scale-[1.03]"
-                    title="Click to open Attendance module"
-                  >
-                    <svg viewBox="0 0 260 140" className="w-full overflow-visible" aria-hidden>
-                      <path
-                        d="M 25 130 A 105 105 0 0 1 130 25"
-                        fill="none"
-                        stroke="#16A34A"
-                        strokeWidth="26"
-                        strokeLinecap="round"
-                        pathLength={100}
-                        strokeDasharray={100}
-                        strokeDashoffset={gaugeAnimated ? 0 : 100}
-                        style={{ transition: 'stroke-dashoffset 700ms cubic-bezier(0.22, 1, 0.36, 1) 100ms' }}
-                      />
-                      <path
-                        d="M 144 26 A 105 105 0 0 1 198 52"
-                        fill="none"
-                        stroke="#1B4353"
-                        strokeWidth="26"
-                        strokeLinecap="round"
-                        pathLength={100}
-                        strokeDasharray={100}
-                        strokeDashoffset={gaugeAnimated ? 0 : 100}
-                        style={{ transition: 'stroke-dashoffset 700ms cubic-bezier(0.22, 1, 0.36, 1) 240ms' }}
-                      />
-                      <path
-                        d="M 208 64 A 105 105 0 0 1 230 100"
-                        fill="none"
-                        stroke="#F59E0B"
-                        strokeWidth="26"
-                        strokeLinecap="round"
-                        pathLength={100}
-                        strokeDasharray={100}
-                        strokeDashoffset={gaugeAnimated ? 0 : 100}
-                        style={{ transition: 'stroke-dashoffset 700ms cubic-bezier(0.22, 1, 0.36, 1) 380ms' }}
-                      />
-                      <path
-                        d="M 233 114 A 105 105 0 0 1 235 130"
-                        fill="none"
-                        stroke="#EF4444"
-                        strokeWidth="26"
-                        strokeLinecap="round"
-                        pathLength={100}
-                        strokeDasharray={100}
-                        strokeDashoffset={gaugeAnimated ? 0 : 100}
-                        style={{ transition: 'stroke-dashoffset 700ms cubic-bezier(0.22, 1, 0.36, 1) 520ms' }}
-                      />
-                    </svg>
-                    <div className="absolute inset-x-0 bottom-2 text-center">
-                      <p className="text-xs text-muted">Attending Today</p>
-                      <p className="font-display text-2xl font-bold text-ink">
-                        <CountUpValue value={`${attendanceStats.presentCount}/${attendanceStats.total}`} />
-                      </p>
-                    </div>
-                  </button>
-
-                  {/* Live Status Breakdown */}
-                  <div className="space-y-1 pt-2">
-                    <p className="text-xs font-semibold text-ink mb-1">Breakdown ({selectedDate})</p>
-                    {[
-                      {
-                        label: 'Present (Attending)',
-                        value: `${attendanceStats.presentCount} (${attendanceStats.presentPct}%)`,
-                        color: '#16A34A',
-                        filter: 'present' as const,
-                      },
-                      {
-                        label: 'On Leave',
-                        value: `${attendanceStats.leaveCount} (${attendanceStats.leavePct}%)`,
-                        color: '#F59E0B',
-                        filter: 'leave' as const,
-                      },
-                      {
-                        label: 'Half-Day / Late',
-                        value: `${attendanceStats.halfLateCount} (${attendanceStats.halfLatePct}%)`,
-                        color: '#1B4353',
-                        filter: 'absent' as const,
-                      },
-                      {
-                        label: 'Absent',
-                        value: `${attendanceStats.absentCount} (${attendanceStats.absentPct}%)`,
-                        color: '#EF4444',
-                        filter: 'absent' as const,
-                      },
-                    ].map((row) => (
-                      <button
-                        key={row.label}
-                        type="button"
-                        onClick={() => setAttFilterStatus(row.filter)}
-                        className="w-full flex items-center justify-between text-xs rounded-lg px-2 py-1 hover:bg-canvas transition-colors"
-                      >
-                        <span className="flex items-center gap-2 text-muted">
-                          <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: row.color }} />
-                          {row.label}
-                        </span>
-                        <span className="font-semibold text-ink">{row.value}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between pt-3 border-t border-line/70 text-xs">
-                  <span className="text-muted">Click any status to filter roster</span>
-                  <button
-                    type="button"
-                    onClick={() => navigate('/hr/attendance')}
-                    className="font-semibold text-brand hover:underline"
-                  >
-                    View Details
-                  </button>
-                </div>
-              </Card>
-            </ScrollReveal>
-
-            {/* Card 3: Live All-Employee Today Roster (Present / On Leave / Absent) */}
-            <ScrollReveal delay={120} direction="up" className="h-full">
-              <Card className="h-full p-5 flex flex-col justify-between gap-4 dashboard-card-glow">
-                <div className="space-y-3">
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <h3 className="font-display text-base font-bold text-ink">All Employees Today</h3>
-                    <div className="grid grid-cols-2 gap-1.5 sm:flex sm:items-center sm:shrink-0">
-                      <Select
-                        value={attFilterSite}
-                        onChange={(e) => setAttFilterSite(e.target.value)}
-                        className="h-8 w-full sm:w-[6.8rem] px-2 text-[11px] font-medium bg-canvas rounded-lg"
-                        aria-label="Filter roster by site"
-                      >
-                        <option value="all">All Sites</option>
-                        {sitesList.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.name.split('·')[0].trim()}
-                          </option>
-                        ))}
-                      </Select>
-                      <Select
-                        value={attFilterStatus}
-                        onChange={(e) => setAttFilterStatus(e.target.value as 'all' | 'present' | 'leave' | 'absent')}
-                        className="h-8 w-full sm:w-[5.8rem] px-2 text-[11px] font-medium bg-canvas rounded-lg"
-                        aria-label="Filter roster by status"
-                      >
-                        <option value="all">All</option>
-                        <option value="present">Present</option>
-                        <option value="leave">On Leave</option>
-                        <option value="absent">Absent</option>
-                      </Select>
-                    </div>
-                  </div>
-
-                  {/* Quick search inside Today's Roster */}
-                  <div className="relative">
-                    <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-faint" />
-                    <input
-                      type="search"
-                      value={rosterSearch}
-                      onChange={(e) => setRosterSearch(e.target.value)}
-                      placeholder="Check employee present / leave..."
-                      className="h-8 w-full rounded-lg border border-line bg-canvas pl-8 pr-3 text-xs text-ink placeholder-faint/70 focus:outline-none focus:border-brand/60"
-                    />
-                  </div>
-
-                  <div className="space-y-2 max-h-[265px] overflow-y-auto pr-0.5">
-                    {filteredAttendanceLog.length === 0 ? (
-                      <div className="rounded-xl border border-dashed border-line p-6 text-center text-xs text-muted">
-                        No employees match this filter.
-                      </div>
-                    ) : (
-                      filteredAttendanceLog.map((row) => {
-                        const isExpanded = expandedEmpId === row.employee.id
-                        const isPresent = row.status === 'present'
-                        const isLeave = row.status === 'leave'
-                        return (
-                          <div
-                            key={row.employee.id}
-                            className="rounded-xl border border-line bg-surface transition-all duration-200 hover:border-brand/40"
-                          >
-                            <button
-                              type="button"
-                              onClick={() => setExpandedEmpId(isExpanded ? null : row.employee.id)}
-                              className="w-full p-2.5 flex items-center justify-between gap-2 text-left"
-                            >
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <Avatar name={row.employee.fullName} size="sm" />
-                                <div className="min-w-0">
-                                  <p className="text-xs font-semibold text-ink truncate">
-                                    {row.employee.fullName}
-                                  </p>
-                                  <p className="text-[11px] text-muted truncate">
-                                    {row.employee.employeeCode} · {row.siteLabel}
-                                  </p>
-                                </div>
-                              </div>
-                              <span
-                                className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold shrink-0 ${isPresent
-                                  ? 'bg-sage/15 text-sage'
-                                  : isLeave
-                                    ? 'bg-gold/15 text-gold'
-                                    : 'bg-danger/15 text-danger'
-                                  }`}
-                              >
-                                <Clock className="h-3 w-3" aria-hidden />
-                                {STATUS_LABEL[row.status]}
-                              </span>
-                            </button>
-
-                            {isExpanded && (
-                              <div className="mx-2.5 mb-2.5 rounded-lg bg-canvas/70 px-2.5 py-2 text-[11px] space-y-1 animate-fade-in">
-                                <div className="flex justify-between gap-2">
-                                  <span className="text-faint">Designation:</span>
-                                  <span className="font-semibold text-ink truncate">{row.employee.designation || 'Staff'}</span>
-                                </div>
-                                <div className="flex justify-between gap-2">
-                                  <span className="text-faint">Note:</span>
-                                  <span className="font-medium text-ink truncate">{row.remarks}</span>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        )
-                      })
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                   {canMarkAttendance && (
                     <button
                       type="button"
                       onClick={() => setMarkOpen(true)}
-                      className="flex-1 rounded-xl bg-brand py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-deep"
+                      className="focus-ring inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#1B2E3C] px-4 text-xs font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#13222d]"
                     >
-                      + Mark / Update
+                      <Plus className="h-3.5 w-3.5" aria-hidden />
+                      <span>Mark Attendance / Leave</span>
                     </button>
                   )}
                   <button
                     type="button"
                     onClick={() => navigate('/hr/attendance')}
-                    className="flex-1 rounded-xl border border-line bg-canvas/60 py-2 text-xs font-semibold text-ink transition-colors hover:bg-canvas"
+                    className="focus-ring inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand px-4 text-xs font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-deep"
                   >
-                    Full Log
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+                    <span>Full Attendance Log</span>
                   </button>
                 </div>
-              </Card>
-            </ScrollReveal>
-          </section>
+              </div>
+            </Card>
+          </ScrollReveal>
+        </section>
+      )}
 
-          {/* Scroll-Depth Lower Band: Payroll Cycle, Live Action Queues & Compliance Pulse */}
-          <section id="dash-pulse" ref={pulseRef} className={`scroll-mt-16 grid grid-cols-1 gap-5 ${isMobileShell ? '' : 'lg:grid-cols-3'}`}>
-            {/* Payroll Cycle Scroll-Animated Card */}
-            <ScrollReveal delay={40} direction="up" className="h-full">
-              <Card className="h-full p-5 flex flex-col justify-between gap-4 dashboard-card-glow">
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
-                        <Wallet className="h-4 w-4" aria-hidden />
-                      </span>
-                      <div className="min-w-0">
-                        <h3 className="font-display text-base font-bold text-ink truncate">Payroll Cycle Pulse</h3>
-                        <p className="text-[11px] text-muted truncate">
-                          {activeCycleRecord ? `${activeCycleRecord.month} ${activeCycleRecord.year}` : 'Current Cycle'}
-                        </p>
-                      </div>
-                    </div>
-                    <Badge tone={salaryProgress >= 90 ? 'sage' : 'brand'} dot>
-                      <CountUpValue value={salaryProgress} />%
-                    </Badge>
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between text-xs mb-1.5">
-                      <span className="text-muted">Processed Salaries</span>
-                      <span className="font-semibold text-ink">
-                        <CountUpValue
-                          value={`${activeCycleRecord?.processed ?? hr.payroll.processed}/${activeCycleRecord?.total ?? attendanceStats.total}`}
-                        />
-                      </span>
-                    </div>
-                    <div className="h-3 w-full overflow-hidden rounded-full bg-canvas">
+      {/* Middle Split Row: 8 KPI Cards (left 8 cols) + Site-Wise Attendance Chart (right 4 cols) - Desktop */}
+      {!isMobileShell && (
+        <section id="dash-kpis" className="scroll-mt-16 grid grid-cols-1 gap-5 xl:grid-cols-12">
+          {/* 2x4 Clickable KPI Grid */}
+          <div className="xl:col-span-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {kpiCards.map((kpi, idx) => {
+              const Icon = kpi.icon
+              return (
+                <ScrollReveal key={kpi.id} delay={Math.min(idx, 5) * 30} direction="scale" className="h-full">
+                  <Card
+                    onClick={kpi.onClick}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        kpi.onClick()
+                      }
+                    }}
+                    className="group relative overflow-hidden h-full p-4 flex flex-col justify-between gap-3 cursor-pointer dashboard-card-glow hover:-translate-y-1 focus-ring"
+                  >
+                    <span
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 origin-left scale-x-0 bg-gradient-to-r from-brand via-[#FF8A4C] to-brand-deep transition-transform duration-300 group-hover:scale-x-100"
+                      aria-hidden
+                    />
+                    <div className="space-y-2.5">
                       <div
-                        className={`h-full rounded-full bg-gradient-to-r from-brand via-[#FF7E3E] to-[#FF9B66] transition-[width] duration-500 ease-out ${pulseAnimated ? 'animate-shimmer-sweep' : ''
-                          }`}
-                        style={{ width: pulseAnimated ? `${Math.min(100, Math.max(salaryProgress, 6))}%` : '0%' }}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2.5 text-xs">
-                    <div className="rounded-xl border border-line bg-canvas/50 p-3">
-                      <p className="text-[11px] text-muted">Active Cycles</p>
-                      <p className="mt-1 font-display text-lg font-bold text-ink">
-                        <CountUpValue value={payrollCycles.length} />
-                      </p>
-                    </div>
-                    <div className="rounded-xl border border-line bg-canvas/50 p-3">
-                      <p className="text-[11px] text-muted">Advance Requests</p>
-                      <p className="mt-1 font-display text-lg font-bold text-brand">
-                        <CountUpValue value={pendingAdvancesCount} /> pending
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => navigate(safePath('/hr/payroll/monthly', '/hr/salary-status'))}
-                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#1B2E3C] py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#13222d]"
-                >
-                  <span>{canAccessPath(activeRole.id, '/hr/payroll/monthly') ? 'Manage Monthly Payroll' : 'Check Salary Status'}</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
-                </button>
-              </Card>
-            </ScrollReveal>
-
-            {/* Operations & Support Action Queue */}
-            <ScrollReveal delay={80} direction="up" className="h-full">
-              <Card className="h-full p-5 flex flex-col justify-between gap-4 dashboard-card-glow">
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-display text-base font-bold text-ink">Live Action Queues</h3>
-                    <Badge tone="brand" dot>
-                      Workspace
-                    </Badge>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => navigate(safePath('/support/advance-salary', '/hr/attendance'))}
-                      className="rounded-xl border border-line bg-canvas/50 p-3 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/45"
-                    >
-                      <div className="flex items-center justify-between">
-                        <HandCoins className="h-4 w-4 text-brand" aria-hidden />
-                        <ArrowUpRight className="h-3.5 w-3.5 text-faint" aria-hidden />
-                      </div>
-                      <p className="mt-2 font-display text-lg font-bold text-ink">
-                        <CountUpValue value={pendingAdvancesCount} />
-                      </p>
-                      <p className="text-[11px] text-muted truncate">Pending Advances</p>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => navigate(safePath('/support/bank-details', '/hr/attendance'))}
-                      className="rounded-xl border border-line bg-canvas/50 p-3 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/45"
-                    >
-                      <div className="flex items-center justify-between">
-                        <Landmark className="h-4 w-4 text-sky" aria-hidden />
-                        <ArrowUpRight className="h-3.5 w-3.5 text-faint" aria-hidden />
-                      </div>
-                      <p className="mt-2 font-display text-lg font-bold text-ink">
-                        <CountUpValue value={dashboardData.accounting.pendingBankDetails} />
-                      </p>
-                      <p className="text-[11px] text-muted truncate">Bank Verifications</p>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => navigate(safePath('/support/queries', '/hr/attendance'))}
-                      className="rounded-xl border border-line bg-canvas/50 p-3 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/45"
-                    >
-                      <div className="flex items-center justify-between">
-                        <CalendarClock className="h-4 w-4 text-gold" aria-hidden />
-                        <ArrowUpRight className="h-3.5 w-3.5 text-faint" aria-hidden />
-                      </div>
-                      <p className="mt-2 font-display text-lg font-bold text-ink">
-                        <CountUpValue value={openQueriesCount} />
-                      </p>
-                      <p className="text-[11px] text-muted truncate">Open Queries</p>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => navigate(safePath('/recruitment/candidates', '/hr/employees'))}
-                      className="rounded-xl border border-line bg-canvas/50 p-3 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/45"
-                    >
-                      <div className="flex items-center justify-between">
-                        <UserPlus className="h-4 w-4 text-sage" aria-hidden />
-                        <ArrowUpRight className="h-3.5 w-3.5 text-faint" aria-hidden />
-                      </div>
-                      <p className="mt-2 font-display text-lg font-bold text-ink">
-                        <CountUpValue value={dashboardData.recruitment.totalCandidates} />
-                      </p>
-                      <p className="text-[11px] text-muted truncate">Candidates Pool</p>
-                    </button>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => navigate(safePath('/reports', '/hr/attendance'))}
-                  className="w-full rounded-xl border border-line bg-canvas/60 py-2 text-xs font-semibold text-ink transition-colors hover:border-brand/40 hover:bg-canvas"
-                >
-                  {canAccessPath(activeRole.id, '/reports') ? 'Generate HR & Attendance Reports' : 'View Attendance Log'}
-                </button>
-              </Card>
-            </ScrollReveal>
-
-            {/* Compliance & Work Sites Summary Card */}
-            <ScrollReveal delay={120} direction="up" className="h-full">
-              <Card className="h-full p-5 flex flex-col justify-between gap-4 dashboard-card-glow">
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
-                        <FolderCheck className="h-4 w-4" aria-hidden />
-                      </span>
-                      <h3 className="font-display text-base font-bold text-ink truncate">Sites & Compliance</h3>
-                    </div>
-                    <Badge tone="sage" dot>
-                      <CountUpValue value={sitesList.length} /> Sites
-                    </Badge>
-                  </div>
-
-                  <div className="space-y-2">
-                    {siteBars.slice(0, 3).map((site, idx) => (
-                      <div
-                        key={site.id}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-line bg-canvas/50 px-3 py-2 text-xs transition-transform duration-200 hover:translate-x-0.5"
-                        style={{ transitionDelay: `${idx * 45}ms` }}
+                        className={`inline-flex h-10 w-10 items-center justify-center rounded-full text-white shadow-sm transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3 ${kpi.iconBg}`}
                       >
-                        <span className="font-medium text-ink truncate">{site.label}</span>
-                        <span className="shrink-0 font-semibold text-brand">
-                          {site.present}/{site.total} present
+                        <Icon className="h-[18px] w-[18px]" aria-hidden />
+                      </div>
+                      <div>
+                        <p className="text-xs font-medium text-muted truncate">{kpi.label}</p>
+                        <div className="mt-1 flex flex-wrap items-baseline gap-1.5">
+                          <span className="font-display text-lg font-bold text-ink">
+                            <CountUpValue value={kpi.value} />
+                          </span>
+                          <span
+                            className={`inline-flex items-center gap-0.5 text-[11px] font-semibold truncate max-w-[7rem] ${kpi.trendUp ? 'text-sage' : 'text-danger'
+                              }`}
+                          >
+                            {kpi.trendUp ? (
+                              <TrendingUp className="h-3 w-3 shrink-0" aria-hidden />
+                            ) : (
+                              <TrendingDown className="h-3 w-3 shrink-0" aria-hidden />
+                            )}
+                            <span className="truncate">{kpi.trend}</span>
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-muted underline-offset-2 group-hover:text-brand group-hover:underline w-fit transition-colors">
+                      <span>{kpi.linkLabel}</span>
+                      <ArrowUpRight className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden />
+                    </span>
+                  </Card>
+                </ScrollReveal>
+              )
+            })}
+          </div>
+
+          {/* Site-Wise Live Attendance Bar Chart */}
+          <ScrollReveal delay={80} direction="up" className="xl:col-span-4 h-full">
+            <Card className="h-full p-5 flex flex-col justify-between dashboard-card-glow">
+              <div ref={barsRef}>
+                <div className="flex items-center justify-between gap-2 mb-4">
+                  <h3 className="font-display text-base font-bold text-ink">Attendance By Site</h3>
+                  <button
+                    type="button"
+                    onClick={() => setSiteChartMode((m) => (m === 'count' ? 'percent' : 'count'))}
+                    className="inline-flex items-center gap-1 rounded-lg border border-line bg-canvas px-2.5 py-1 text-[11px] font-semibold text-ink hover:border-brand/50 transition-colors"
+                    title="Toggle between Present Count and Attendance %"
+                  >
+                    <Calendar className="h-3 w-3 text-brand" aria-hidden />
+                    <span>{siteChartMode === 'count' ? 'Present Count' : 'Rate %'}</span>
+                  </button>
+                </div>
+
+                <div className="space-y-3">
+                  {siteBars.map((bar, idx) => (
+                    <button
+                      key={bar.id}
+                      type="button"
+                      onClick={() => {
+                        setAttFilterSite(bar.id)
+                        notify({
+                          tone: 'info',
+                          title: bar.fullName,
+                          description: `${bar.present}/${bar.total} attending · ${bar.leave} on leave`,
+                        })
+                      }}
+                      className="w-full grid grid-cols-12 items-center gap-2 text-xs rounded-lg py-0.5 hover:bg-canvas/70 transition-colors text-left group"
+                      title={`${bar.fullName}: ${bar.present}/${bar.total} present, ${bar.leave} on leave`}
+                    >
+                      <span className="col-span-4 text-right font-medium text-muted truncate pr-1 group-hover:text-ink transition-colors">
+                        {bar.label}
+                      </span>
+                      <div className="col-span-8 flex items-center gap-2">
+                        <div className="h-3.5 flex-1 rounded-full bg-canvas overflow-hidden">
+                          <div
+                            className={`h-full rounded-full bg-gradient-to-r from-brand via-[#FF7E3E] to-[#FF9B66] transition-[width] duration-500 ease-out ${barsAnimated ? 'animate-shimmer-sweep' : ''
+                              }`}
+                            style={{
+                              width: barsAnimated ? `${bar.barWidth}%` : '0%',
+                              transitionDelay: `${idx * 45}ms`,
+                            }}
+                          />
+                        </div>
+                        <span className="text-[10px] font-semibold text-ink w-10 text-right shrink-0">
+                          {siteChartMode === 'percent' ? (
+                            <>
+                              <CountUpValue value={bar.percent} />%
+                            </>
+                          ) : (
+                            <CountUpValue value={`${bar.present}/${bar.total}`} />
+                          )}
                         </span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-4 pt-3 border-t border-line/70 flex items-center justify-between gap-2 text-xs text-muted">
+                <div className="flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-sage shrink-0 animate-pulse" aria-hidden />
+                  <span>
+                    <strong className="text-ink">
+                      <CountUpValue value={attendanceStats.presentCount} />
+                    </strong>{' '}
+                    attending across <strong className="text-ink">{sitesList.length}</strong> sites
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAttFilterSite('all')
+                    setAttFilterStatus('all')
+                    setRosterSearch('')
+                  }}
+                  className="font-semibold text-brand hover:underline shrink-0"
+                >
+                  Reset Filter
+                </button>
+              </div>
+            </Card>
+          </ScrollReveal>
+        </section>
+      )}
+
+      {/* Bottom 3-Column Row: Who is On Leave, Attendance Gauge, All Employees Today Roster */}
+      <section id="dash-analytics" className={`scroll-mt-16 grid grid-cols-1 gap-5 ${isMobileShell ? '' : 'lg:grid-cols-3'}`}>
+        {/* Card 1: Leave & Absence Tracker (Who is on Leave) */}
+        <ScrollReveal delay={40} direction="up" className="h-full">
+          <Card className="h-full p-5 flex flex-col justify-between gap-4 dashboard-card-glow">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-display text-base font-bold text-ink">Who is On Leave Today</h3>
+                <Badge tone="gold" dot>
+                  {selectedDate}
+                </Badge>
+              </div>
+
+              <div className="flex items-baseline justify-between">
+                <span className="text-xs font-medium text-muted">Total Employees Tracked</span>
+                <span className="font-display text-xl font-bold text-ink">
+                  <CountUpValue value={attendanceStats.total} />
+                </span>
+              </div>
+
+              {/* Live Stacked Bar */}
+              <div className="flex h-3 w-full overflow-hidden rounded-full bg-canvas gap-0.5">
+                <div
+                  className="h-full bg-[#16A34A] transition-all duration-700"
+                  style={{ width: `${attendanceStats.presentPct}%` }}
+                  title={`Present: ${attendanceStats.presentCount}`}
+                />
+                <div
+                  className="h-full bg-[#F59E0B] transition-all duration-700"
+                  style={{ width: `${attendanceStats.leavePct}%` }}
+                  title={`On Leave: ${attendanceStats.leaveCount}`}
+                />
+                <div
+                  className="h-full bg-[#2563EB] transition-all duration-700"
+                  style={{ width: `${attendanceStats.halfLatePct}%` }}
+                  title={`Half-Day / Late: ${attendanceStats.halfLateCount}`}
+                />
+                <div
+                  className="h-full bg-[#EF4444] transition-all duration-700"
+                  style={{ width: `${attendanceStats.absentPct}%` }}
+                  title={`Absent: ${attendanceStats.absentCount}`}
+                />
+              </div>
+
+              {/* 2x2 Live Counts */}
+              <div className="grid grid-cols-2 border border-line rounded-xl overflow-hidden divide-x divide-y divide-line">
+                <button
+                  type="button"
+                  onClick={() => setAttFilterStatus('present')}
+                  className="p-3 bg-surface text-left transition-colors hover:bg-canvas/70"
+                >
+                  <div className="flex items-center gap-1.5 text-[11px] text-muted">
+                    <span className="h-2 w-2 rounded-sm bg-[#16A34A]" />
+                    <span>Present ({attendanceStats.presentPct}%)</span>
+                  </div>
+                  <p className="mt-1 font-display text-xl font-bold text-sage">
+                    <CountUpValue value={attendanceStats.presentCount} />
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAttFilterStatus('leave')}
+                  className="p-3 bg-surface text-left transition-colors hover:bg-canvas/70"
+                >
+                  <div className="flex items-center gap-1.5 text-[11px] text-muted">
+                    <span className="h-2 w-2 rounded-sm bg-[#F59E0B]" />
+                    <span>On Leave ({attendanceStats.leavePct}%)</span>
+                  </div>
+                  <p className="mt-1 font-display text-xl font-bold text-gold">
+                    <CountUpValue value={attendanceStats.leaveCount} />
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAttFilterStatus('absent')}
+                  className="p-3 bg-surface text-left transition-colors hover:bg-canvas/70"
+                >
+                  <div className="flex items-center gap-1.5 text-[11px] text-muted">
+                    <span className="h-2 w-2 rounded-sm bg-[#EF4444]" />
+                    <span>Absent ({attendanceStats.absentPct}%)</span>
+                  </div>
+                  <p className="mt-1 font-display text-xl font-bold text-danger">
+                    <CountUpValue value={attendanceStats.absentCount} />
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAttFilterStatus('all')}
+                  className="p-3 bg-surface text-left transition-colors hover:bg-canvas/70"
+                >
+                  <div className="flex items-center gap-1.5 text-[11px] text-muted">
+                    <span className="h-2 w-2 rounded-sm bg-[#2563EB]" />
+                    <span>Half-Day / Late</span>
+                  </div>
+                  <p className="mt-1 font-display text-xl font-bold text-ink">
+                    <CountUpValue value={attendanceStats.halfLateCount} />
+                  </p>
+                </button>
+              </div>
+
+              {/* Who is On Leave / Away Today */}
+              <div>
+                <p className="text-xs font-semibold text-ink mb-2">
+                  On Leave / Away List ({attendanceStats.awayList.length})
+                </p>
+                {attendanceStats.awayList.length === 0 ? (
+                  <div className="rounded-xl border border-sage/30 bg-sage/10 p-3 flex items-center gap-2 text-xs text-sage font-medium">
+                    <CheckCircle2 className="h-4 w-4 shrink-0" />
+                    <span>100% attendance — nobody is on leave or absent!</span>
+                  </div>
+                ) : (
+                  <div className="space-y-2 max-h-40 overflow-y-auto">
+                    {attendanceStats.awayList.map((row) => (
+                      <div
+                        key={row.employee.id}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-brand/30 bg-brand-soft/45 p-2.5 transition-transform duration-200 hover:translate-x-0.5"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <Avatar name={row.employee.fullName} size="sm" />
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-ink truncate">
+                              {row.employee.fullName} ({row.employee.employeeCode})
+                            </p>
+                            <p className="text-[11px] text-muted truncate">
+                              {row.siteLabel} · {row.remarks}
+                            </p>
+                          </div>
+                        </div>
+                        <Badge tone={row.status === 'leave' ? 'gold' : 'danger'}>
+                          {STATUS_LABEL[row.status]}
+                        </Badge>
                       </div>
                     ))}
                   </div>
+                )}
+              </div>
+            </div>
 
-                  <div className="rounded-xl border border-line bg-surface p-3 flex items-center justify-between gap-2 text-xs">
-                    <span className="text-muted">Compliance & Invoices</span>
-                    <span className="font-semibold text-ink">
-                      {invoiceList.length} inv · {complianceList.filter((d) => d.status !== 'valid').length} due
+            <button
+              type="button"
+              onClick={() => navigate('/hr/attendance')}
+              className="w-full rounded-xl border border-line bg-canvas/60 py-2 text-xs font-semibold text-ink transition-colors hover:border-brand/40 hover:bg-canvas"
+            >
+              Open Full Leave & Attendance Log
+            </button>
+          </Card>
+        </ScrollReveal>
+
+        {/* Card 2: Attendance Overview Semi-Circle Gauge */}
+        <ScrollReveal delay={80} direction="scale" className="h-full">
+          <Card className="h-full p-5 flex flex-col justify-between gap-4 dashboard-card-glow">
+            <div className="space-y-3" ref={gaugeRef}>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-display text-base font-bold text-ink">Attendance Overview</h3>
+                <Badge tone="sage" dot>
+                  <CountUpValue value={attendanceStats.attendedPercent} />% Attending
+                </Badge>
+              </div>
+
+              {/* Live Semi-Circle Arc Gauge */}
+              <button
+                type="button"
+                onClick={() => navigate('/hr/attendance')}
+                className="relative mx-auto block w-full max-w-[250px] pt-2 cursor-pointer transition-transform duration-300 hover:scale-[1.03]"
+                title="Click to open Attendance module"
+              >
+                <svg viewBox="0 0 260 140" className="w-full overflow-visible" aria-hidden>
+                  <path
+                    d="M 25 130 A 105 105 0 0 1 130 25"
+                    fill="none"
+                    stroke="#16A34A"
+                    strokeWidth="26"
+                    strokeLinecap="round"
+                    pathLength={100}
+                    strokeDasharray={100}
+                    strokeDashoffset={gaugeAnimated ? 0 : 100}
+                    style={{ transition: 'stroke-dashoffset 700ms cubic-bezier(0.22, 1, 0.36, 1) 100ms' }}
+                  />
+                  <path
+                    d="M 144 26 A 105 105 0 0 1 198 52"
+                    fill="none"
+                    stroke="#1B4353"
+                    strokeWidth="26"
+                    strokeLinecap="round"
+                    pathLength={100}
+                    strokeDasharray={100}
+                    strokeDashoffset={gaugeAnimated ? 0 : 100}
+                    style={{ transition: 'stroke-dashoffset 700ms cubic-bezier(0.22, 1, 0.36, 1) 240ms' }}
+                  />
+                  <path
+                    d="M 208 64 A 105 105 0 0 1 230 100"
+                    fill="none"
+                    stroke="#F59E0B"
+                    strokeWidth="26"
+                    strokeLinecap="round"
+                    pathLength={100}
+                    strokeDasharray={100}
+                    strokeDashoffset={gaugeAnimated ? 0 : 100}
+                    style={{ transition: 'stroke-dashoffset 700ms cubic-bezier(0.22, 1, 0.36, 1) 380ms' }}
+                  />
+                  <path
+                    d="M 233 114 A 105 105 0 0 1 235 130"
+                    fill="none"
+                    stroke="#EF4444"
+                    strokeWidth="26"
+                    strokeLinecap="round"
+                    pathLength={100}
+                    strokeDasharray={100}
+                    strokeDashoffset={gaugeAnimated ? 0 : 100}
+                    style={{ transition: 'stroke-dashoffset 700ms cubic-bezier(0.22, 1, 0.36, 1) 520ms' }}
+                  />
+                </svg>
+                <div className="absolute inset-x-0 bottom-2 text-center">
+                  <p className="text-xs text-muted">Attending Today</p>
+                  <p className="font-display text-2xl font-bold text-ink">
+                    <CountUpValue value={`${attendanceStats.presentCount}/${attendanceStats.total}`} />
+                  </p>
+                </div>
+              </button>
+
+              {/* Live Status Breakdown */}
+              <div className="space-y-1 pt-2">
+                <p className="text-xs font-semibold text-ink mb-1">Breakdown ({selectedDate})</p>
+                {[
+                  {
+                    label: 'Present (Attending)',
+                    value: `${attendanceStats.presentCount} (${attendanceStats.presentPct}%)`,
+                    color: '#16A34A',
+                    filter: 'present' as const,
+                  },
+                  {
+                    label: 'On Leave',
+                    value: `${attendanceStats.leaveCount} (${attendanceStats.leavePct}%)`,
+                    color: '#F59E0B',
+                    filter: 'leave' as const,
+                  },
+                  {
+                    label: 'Half-Day / Late',
+                    value: `${attendanceStats.halfLateCount} (${attendanceStats.halfLatePct}%)`,
+                    color: '#1B4353',
+                    filter: 'absent' as const,
+                  },
+                  {
+                    label: 'Absent',
+                    value: `${attendanceStats.absentCount} (${attendanceStats.absentPct}%)`,
+                    color: '#EF4444',
+                    filter: 'absent' as const,
+                  },
+                ].map((row) => (
+                  <button
+                    key={row.label}
+                    type="button"
+                    onClick={() => setAttFilterStatus(row.filter)}
+                    className="w-full flex items-center justify-between text-xs rounded-lg px-2 py-1 hover:bg-canvas transition-colors"
+                  >
+                    <span className="flex items-center gap-2 text-muted">
+                      <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: row.color }} />
+                      {row.label}
                     </span>
+                    <span className="font-semibold text-ink">{row.value}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between pt-3 border-t border-line/70 text-xs">
+              <span className="text-muted">Click any status to filter roster</span>
+              <button
+                type="button"
+                onClick={() => navigate('/hr/attendance')}
+                className="font-semibold text-brand hover:underline"
+              >
+                View Details
+              </button>
+            </div>
+          </Card>
+        </ScrollReveal>
+
+        {/* Card 3: Live All-Employee Today Roster (Present / On Leave / Absent) */}
+        <ScrollReveal delay={120} direction="up" className="h-full">
+          <Card className="h-full p-5 flex flex-col justify-between gap-4 dashboard-card-glow">
+            <div className="space-y-3">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <h3 className="font-display text-base font-bold text-ink">All Employees Today</h3>
+                <div className="grid grid-cols-2 gap-1.5 sm:flex sm:items-center sm:shrink-0">
+                  <Select
+                    value={attFilterSite}
+                    onChange={(e) => setAttFilterSite(e.target.value)}
+                    className="h-8 w-full sm:w-[6.8rem] px-2 text-[11px] font-medium bg-canvas rounded-lg"
+                    aria-label="Filter roster by site"
+                  >
+                    <option value="all">All Sites</option>
+                    {sitesList.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name.split('·')[0].trim()}
+                      </option>
+                    ))}
+                  </Select>
+                  <Select
+                    value={attFilterStatus}
+                    onChange={(e) => setAttFilterStatus(e.target.value as 'all' | 'present' | 'leave' | 'absent')}
+                    className="h-8 w-full sm:w-[5.8rem] px-2 text-[11px] font-medium bg-canvas rounded-lg"
+                    aria-label="Filter roster by status"
+                  >
+                    <option value="all">All</option>
+                    <option value="present">Present</option>
+                    <option value="leave">On Leave</option>
+                    <option value="absent">Absent</option>
+                  </Select>
+                </div>
+              </div>
+
+              {/* Quick search inside Today's Roster */}
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-faint" />
+                <input
+                  type="search"
+                  value={rosterSearch}
+                  onChange={(e) => setRosterSearch(e.target.value)}
+                  placeholder="Check employee present / leave..."
+                  className="h-8 w-full rounded-lg border border-line bg-canvas pl-8 pr-3 text-xs text-ink placeholder-faint/70 focus:outline-none focus:border-brand/60"
+                />
+              </div>
+
+              <div className="space-y-2 max-h-[265px] overflow-y-auto pr-0.5">
+                {filteredAttendanceLog.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-line p-6 text-center text-xs text-muted">
+                    No employees match this filter.
+                  </div>
+                ) : (
+                  filteredAttendanceLog.map((row) => {
+                    const isExpanded = expandedEmpId === row.employee.id
+                    const isPresent = row.status === 'present'
+                    const isLeave = row.status === 'leave'
+                    return (
+                      <div
+                        key={row.employee.id}
+                        className="rounded-xl border border-line bg-surface transition-all duration-200 hover:border-brand/40"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setExpandedEmpId(isExpanded ? null : row.employee.id)}
+                          className="w-full p-2.5 flex items-center justify-between gap-2 text-left"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <Avatar name={row.employee.fullName} size="sm" />
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-ink truncate">
+                                {row.employee.fullName}
+                              </p>
+                              <p className="text-[11px] text-muted truncate">
+                                {row.employee.employeeCode} · {row.siteLabel}
+                              </p>
+                            </div>
+                          </div>
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold shrink-0 ${isPresent
+                              ? 'bg-sage/15 text-sage'
+                              : isLeave
+                                ? 'bg-gold/15 text-gold'
+                                : 'bg-danger/15 text-danger'
+                              }`}
+                          >
+                            <Clock className="h-3 w-3" aria-hidden />
+                            {STATUS_LABEL[row.status]}
+                          </span>
+                        </button>
+
+                        {isExpanded && (
+                          <div className="mx-2.5 mb-2.5 rounded-lg bg-canvas/70 px-2.5 py-2 text-[11px] space-y-1 animate-fade-in">
+                            <div className="flex justify-between gap-2">
+                              <span className="text-faint">Designation:</span>
+                              <span className="font-semibold text-ink truncate">{row.employee.designation || 'Staff'}</span>
+                            </div>
+                            <div className="flex justify-between gap-2">
+                              <span className="text-faint">Note:</span>
+                              <span className="font-medium text-ink truncate">{row.remarks}</span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {canMarkAttendance && (
+                <button
+                  type="button"
+                  onClick={() => setMarkOpen(true)}
+                  className="flex-1 rounded-xl bg-brand py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-deep"
+                >
+                  + Mark / Update
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => navigate('/hr/attendance')}
+                className="flex-1 rounded-xl border border-line bg-canvas/60 py-2 text-xs font-semibold text-ink transition-colors hover:bg-canvas"
+              >
+                Full Log
+              </button>
+            </div>
+          </Card>
+        </ScrollReveal>
+      </section>
+
+      {/* Scroll-Depth Lower Band: Payroll Cycle, Live Action Queues & Compliance Pulse */}
+      <section id="dash-pulse" ref={pulseRef} className={`scroll-mt-16 grid grid-cols-1 gap-5 ${isMobileShell ? '' : 'lg:grid-cols-3'}`}>
+        {/* Payroll Cycle Scroll-Animated Card */}
+        <ScrollReveal delay={40} direction="up" className="h-full">
+          <Card className="h-full p-5 flex flex-col justify-between gap-4 dashboard-card-glow">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                    <Wallet className="h-4 w-4" aria-hidden />
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="font-display text-base font-bold text-ink truncate">Payroll Cycle Pulse</h3>
+                    <p className="text-[11px] text-muted truncate">
+                      {activeCycleRecord ? `${activeCycleRecord.month} ${activeCycleRecord.year}` : 'Current Cycle'}
+                    </p>
                   </div>
                 </div>
+                <Badge tone={salaryProgress >= 90 ? 'sage' : 'brand'} dot>
+                  <CountUpValue value={salaryProgress} />%
+                </Badge>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between text-xs mb-1.5">
+                  <span className="text-muted">Processed Salaries</span>
+                  <span className="font-semibold text-ink">
+                    <CountUpValue
+                      value={`${activeCycleRecord?.processed ?? hr.payroll.processed}/${activeCycleRecord?.total ?? attendanceStats.total}`}
+                    />
+                  </span>
+                </div>
+                <div className="h-3 w-full overflow-hidden rounded-full bg-canvas">
+                  <div
+                    className={`h-full rounded-full bg-gradient-to-r from-brand via-[#FF7E3E] to-[#FF9B66] transition-[width] duration-500 ease-out ${pulseAnimated ? 'animate-shimmer-sweep' : ''
+                      }`}
+                    style={{ width: pulseAnimated ? `${Math.min(100, Math.max(salaryProgress, 6))}%` : '0%' }}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5 text-xs">
+                <div className="rounded-xl border border-line bg-canvas/50 p-3">
+                  <p className="text-[11px] text-muted">Active Cycles</p>
+                  <p className="mt-1 font-display text-lg font-bold text-ink">
+                    <CountUpValue value={payrollCycles.length} />
+                  </p>
+                </div>
+                <div className="rounded-xl border border-line bg-canvas/50 p-3">
+                  <p className="text-[11px] text-muted">Advance Requests</p>
+                  <p className="mt-1 font-display text-lg font-bold text-brand">
+                    <CountUpValue value={pendingAdvancesCount} /> pending
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => navigate(safePath('/hr/payroll/monthly', '/hr/salary-status'))}
+              className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#1B2E3C] py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#13222d]"
+            >
+              <span>{canAccessPath(activeRole.id, '/hr/payroll/monthly') ? 'Manage Monthly Payroll' : 'Check Salary Status'}</span>
+              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+            </button>
+          </Card>
+        </ScrollReveal>
+
+        {/* Operations & Support Action Queue */}
+        <ScrollReveal delay={80} direction="up" className="h-full">
+          <Card className="h-full p-5 flex flex-col justify-between gap-4 dashboard-card-glow">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-display text-base font-bold text-ink">Live Action Queues</h3>
+                <Badge tone="brand" dot>
+                  Workspace
+                </Badge>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => navigate(safePath('/support/advance-salary', '/hr/attendance'))}
+                  className="rounded-xl border border-line bg-canvas/50 p-3 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/45"
+                >
+                  <div className="flex items-center justify-between">
+                    <HandCoins className="h-4 w-4 text-brand" aria-hidden />
+                    <ArrowUpRight className="h-3.5 w-3.5 text-faint" aria-hidden />
+                  </div>
+                  <p className="mt-2 font-display text-lg font-bold text-ink">
+                    <CountUpValue value={pendingAdvancesCount} />
+                  </p>
+                  <p className="text-[11px] text-muted truncate">Pending Advances</p>
+                </button>
 
                 <button
                   type="button"
-                  onClick={() => navigate(safePath('/accounting', '/hr/attendance'))}
-                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand py-2.5 text-xs font-semibold text-white transition-colors hover:bg-brand-deep"
+                  onClick={() => navigate(safePath('/support/bank-details', '/hr/attendance'))}
+                  className="rounded-xl border border-line bg-canvas/50 p-3 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/45"
                 >
-                  <span>
-                    {canAccessPath(activeRole.id, '/accounting') ? 'Open Accounting & Compliance' : 'Open Attendance'}
-                  </span>
-                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
-                </button>
-              </Card>
-            </ScrollReveal>
-          </section>
-
-          {/* Accounting & Statutory Compliance Strip for Management/Accounts */}
-          {activeRole.id === 'management-accounts' && (
-            <ScrollReveal delay={60} direction="up">
-              <Card
-                onClick={() => navigate('/accounting')}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
-                    navigate('/accounting')
-                  }
-                }}
-                className="p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between cursor-pointer dashboard-card-glow hover:-translate-y-0.5"
-              >
-                <div className="flex items-center gap-3">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-soft text-brand">
-                    <FolderCheck className="h-5 w-5" aria-hidden />
-                  </span>
-                  <div>
-                    <p className="text-sm font-semibold text-ink">
-                      Accounting & Statutory Compliance Ready
-                    </p>
-                    <p className="text-xs text-muted">
-                      {invoiceList.length} invoices · {complianceList.filter((d) => d.status !== 'valid').length} compliance docs need renewal
-                    </p>
+                  <div className="flex items-center justify-between">
+                    <Landmark className="h-4 w-4 text-sky" aria-hidden />
+                    <ArrowUpRight className="h-3.5 w-3.5 text-faint" aria-hidden />
                   </div>
+                  <p className="mt-2 font-display text-lg font-bold text-ink">
+                    <CountUpValue value={dashboardData.accounting.pendingBankDetails} />
+                  </p>
+                  <p className="text-[11px] text-muted truncate">Bank Verifications</p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => navigate(safePath('/support/queries', '/hr/attendance'))}
+                  className="rounded-xl border border-line bg-canvas/50 p-3 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/45"
+                >
+                  <div className="flex items-center justify-between">
+                    <CalendarClock className="h-4 w-4 text-gold" aria-hidden />
+                    <ArrowUpRight className="h-3.5 w-3.5 text-faint" aria-hidden />
+                  </div>
+                  <p className="mt-2 font-display text-lg font-bold text-ink">
+                    <CountUpValue value={openQueriesCount} />
+                  </p>
+                  <p className="text-[11px] text-muted truncate">Open Queries</p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => navigate(safePath('/recruitment/candidates', '/hr/employees'))}
+                  className="rounded-xl border border-line bg-canvas/50 p-3 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/45"
+                >
+                  <div className="flex items-center justify-between">
+                    <UserPlus className="h-4 w-4 text-sage" aria-hidden />
+                    <ArrowUpRight className="h-3.5 w-3.5 text-faint" aria-hidden />
+                  </div>
+                  <p className="mt-2 font-display text-lg font-bold text-ink">
+                    <CountUpValue value={dashboardData.recruitment.totalCandidates} />
+                  </p>
+                  <p className="text-[11px] text-muted truncate">Candidates Pool</p>
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => navigate(safePath('/reports', '/hr/attendance'))}
+              className="w-full rounded-xl border border-line bg-canvas/60 py-2 text-xs font-semibold text-ink transition-colors hover:border-brand/40 hover:bg-canvas"
+            >
+              {canAccessPath(activeRole.id, '/reports') ? 'Generate HR & Attendance Reports' : 'View Attendance Log'}
+            </button>
+          </Card>
+        </ScrollReveal>
+
+        {/* Compliance & Work Sites Summary Card */}
+        <ScrollReveal delay={120} direction="up" className="h-full">
+          <Card className="h-full p-5 flex flex-col justify-between gap-4 dashboard-card-glow">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                    <FolderCheck className="h-4 w-4" aria-hidden />
+                  </span>
+                  <h3 className="font-display text-base font-bold text-ink truncate">Sites & Compliance</h3>
                 </div>
-                <span className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink">
-                  <span>Open Accounting</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+                <Badge tone="sage" dot>
+                  <CountUpValue value={sitesList.length} /> Sites
+                </Badge>
+              </div>
+
+              <div className="space-y-2">
+                {siteBars.slice(0, 3).map((site, idx) => (
+                  <div
+                    key={site.id}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-line bg-canvas/50 px-3 py-2 text-xs transition-transform duration-200 hover:translate-x-0.5"
+                    style={{ transitionDelay: `${idx * 45}ms` }}
+                  >
+                    <span className="font-medium text-ink truncate">{site.label}</span>
+                    <span className="shrink-0 font-semibold text-brand">
+                      {site.present}/{site.total} present
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="rounded-xl border border-line bg-surface p-3 flex items-center justify-between gap-2 text-xs">
+                <span className="text-muted">Compliance & Invoices</span>
+                <span className="font-semibold text-ink">
+                  {invoiceList.length} inv · {complianceList.filter((d) => d.status !== 'valid').length} due
                 </span>
-              </Card>
-            </ScrollReveal>
-          )}
-        </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => navigate(safePath('/accounting', '/hr/attendance'))}
+              className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand py-2.5 text-xs font-semibold text-white transition-colors hover:bg-brand-deep"
+            >
+              <span>
+                {canAccessPath(activeRole.id, '/accounting') ? 'Open Accounting & Compliance' : 'Open Attendance'}
+              </span>
+              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+            </button>
+          </Card>
+        </ScrollReveal>
+      </section>
+
+      {/* Accounting & Statutory Compliance Strip for Management/Accounts & Admin */}
+      {(activeRole.id === 'management-accounts' || activeRole.id === 'admin') && (
+        <ScrollReveal delay={60} direction="up">
+          <Card
+            onClick={() => navigate('/accounting')}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                navigate('/accounting')
+              }
+            }}
+            className="p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between cursor-pointer dashboard-card-glow hover:-translate-y-0.5"
+          >
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                <FolderCheck className="h-5 w-5" aria-hidden />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-ink">
+                  Accounting & Statutory Compliance Ready
+                </p>
+                <p className="text-xs text-muted">
+                  {invoiceList.length} invoices · {complianceList.filter((d) => d.status !== 'valid').length} compliance docs need renewal
+                </p>
+              </div>
+            </div>
+            <span className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink">
+              <span>Open Accounting</span>
+              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+            </span>
+          </Card>
+        </ScrollReveal>
+      )}
+    </div>
       )}
 
       {/* Quick Mark Attendance / Leave Modal */}
-      <Modal
-        open={markOpen}
-        onClose={() => setMarkOpen(false)}
-        title="Mark Employee Attendance / Leave"
-        description="Update an employee's Present, On Leave, Absent or Half-Day status — the dashboard updates immediately."
-        size="sm"
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setMarkOpen(false)}>
-              Cancel
-            </Button>
-            <Button variant="primary" onClick={handleSaveAttendance} disabled={!markEmpId}>
-              Save Status
-            </Button>
-          </>
-        }
+<Modal
+  open={markOpen}
+  onClose={() => setMarkOpen(false)}
+  title="Mark Employee Attendance / Leave"
+  description="Update an employee's Present, On Leave, Absent or Half-Day status — the dashboard updates immediately."
+  size="sm"
+  footer={
+    <>
+      <Button variant="secondary" onClick={() => setMarkOpen(false)}>
+        Cancel
+      </Button>
+      <Button variant="primary" onClick={handleSaveAttendance} disabled={!markEmpId}>
+        Save Status
+      </Button>
+    </>
+  }
+>
+  <div className="space-y-3">
+    <div>
+      <label className="text-xs font-medium text-ink mb-1 block">Employee *</label>
+      <Select
+        value={markEmpId}
+        onChange={(e) => setMarkEmpId(e.target.value)}
+        options={employeesList.map((emp) => ({
+          value: emp.id,
+          label: `${emp.fullName} (${emp.employeeCode})`,
+        }))}
+      />
+    </div>
+    <div className="grid grid-cols-2 gap-3">
+      <div>
+        <label className="text-xs font-medium text-ink mb-1 block">Date *</label>
+        <Input type="date" value={markDate} onChange={(e) => setMarkDate(e.target.value)} />
+      </div>
+      <div>
+        <label className="text-xs font-medium text-ink mb-1 block">Status *</label>
+        <Select
+          value={markStatus}
+          onChange={(e) => setMarkStatus(e.target.value as AttendanceStatus)}
+        >
+          <option value="present">Present (Attending)</option>
+          <option value="leave">On Leave</option>
+          <option value="absent">Absent</option>
+          <option value="half-day">Half-Day</option>
+          <option value="late">Late</option>
+        </Select>
+      </div>
+    </div>
+    <div>
+      <label className="text-xs font-medium text-ink mb-1 block">Remarks / Leave Reason</label>
+      <Input
+        placeholder="e.g. Approved medical leave, Shift A..."
+        value={markRemarks}
+        onChange={(e) => setMarkRemarks(e.target.value)}
+      />
+    </div>
+  </div>
+</Modal>
+
+{/* On Leave / Away Today Modal */ }
+<Modal
+  open={leaveListOpen}
+  onClose={() => setLeaveListOpen(false)}
+  title="On Leave / Away Today"
+  description={`Employees marked On Leave, Absent or Half-Day on ${selectedDate}.`}
+  size="sm"
+  footer={
+    <>
+      <Button variant="secondary" onClick={() => setLeaveListOpen(false)}>
+        Close
+      </Button>
+      <Button
+        variant="secondary"
+        onClick={() => {
+          setLeaveListOpen(false)
+          setLeaveModalOpen(true)
+        }}
       >
-        <div className="space-y-3">
-          <div>
-            <label className="text-xs font-medium text-ink mb-1 block">Employee *</label>
-            <Select
-              value={markEmpId}
-              onChange={(e) => setMarkEmpId(e.target.value)}
-              options={employeesList.map((emp) => ({
-                value: emp.id,
-                label: `${emp.fullName} (${emp.employeeCode})`,
-              }))}
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-xs font-medium text-ink mb-1 block">Date *</label>
-              <Input type="date" value={markDate} onChange={(e) => setMarkDate(e.target.value)} />
+        Leave Approvals ({leaveRequests.filter((l) => l.status === 'pending').length})
+      </Button>
+      <Button
+        variant="primary"
+        onClick={() => {
+          setLeaveListOpen(false)
+          navigate('/hr/attendance')
+        }}
+      >
+        Open Attendance
+      </Button>
+    </>
+  }
+>
+  {attendanceStats.awayList.length === 0 ? (
+    <div className="rounded-xl border border-sage/30 bg-sage/10 p-4 flex items-center gap-2.5 text-xs text-sage font-medium">
+      <CheckCircle2 className="h-4 w-4 shrink-0" />
+      <span>100% attendance — nobody is on leave or absent on {selectedDate}.</span>
+    </div>
+  ) : (
+    <div className="space-y-2.5">
+      {attendanceStats.awayList.map((row) => (
+        <div
+          key={row.employee.id}
+          className="flex items-center justify-between gap-2.5 rounded-xl border border-line bg-canvas/60 p-3"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Avatar name={row.employee.fullName} size="sm" />
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-ink truncate">
+                {row.employee.fullName} ({row.employee.employeeCode})
+              </p>
+              <p className="text-[11px] text-muted truncate">
+                {row.siteLabel} · {row.remarks}
+              </p>
             </div>
-            <div>
-              <label className="text-xs font-medium text-ink mb-1 block">Status *</label>
-              <Select
-                value={markStatus}
-                onChange={(e) => setMarkStatus(e.target.value as AttendanceStatus)}
-              >
-                <option value="present">Present (Attending)</option>
-                <option value="leave">On Leave</option>
-                <option value="absent">Absent</option>
-                <option value="half-day">Half-Day</option>
-                <option value="late">Late</option>
-              </Select>
-            </div>
           </div>
-          <div>
-            <label className="text-xs font-medium text-ink mb-1 block">Remarks / Leave Reason</label>
-            <Input
-              placeholder="e.g. Approved medical leave, Shift A..."
-              value={markRemarks}
-              onChange={(e) => setMarkRemarks(e.target.value)}
-            />
-          </div>
+          <Badge tone={row.status === 'leave' ? 'gold' : 'danger'}>
+            {STATUS_LABEL[row.status]}
+          </Badge>
         </div>
-      </Modal>
+      ))}
+    </div>
+  )}
+</Modal>
 
-      {/* On Leave / Away Today Modal */}
-      <Modal
-        open={leaveListOpen}
-        onClose={() => setLeaveListOpen(false)}
-        title="On Leave / Away Today"
-        description={`Employees marked On Leave, Absent or Half-Day on ${selectedDate}.`}
-        size="sm"
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setLeaveListOpen(false)}>
-              Close
-            </Button>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setLeaveListOpen(false)
-                setLeaveModalOpen(true)
-              }}
-            >
-              Leave Approvals ({leaveRequests.filter((l) => l.status === 'pending').length})
-            </Button>
-            <Button
-              variant="primary"
-              onClick={() => {
-                setLeaveListOpen(false)
-                navigate('/hr/attendance')
-              }}
-            >
-              Open Attendance
-            </Button>
-          </>
-        }
-      >
-        {attendanceStats.awayList.length === 0 ? (
-          <div className="rounded-xl border border-sage/30 bg-sage/10 p-4 flex items-center gap-2.5 text-xs text-sage font-medium">
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
-            <span>100% attendance — nobody is on leave or absent on {selectedDate}.</span>
-          </div>
-        ) : (
-          <div className="space-y-2.5">
-            {attendanceStats.awayList.map((row) => (
-              <div
-                key={row.employee.id}
-                className="flex items-center justify-between gap-2.5 rounded-xl border border-line bg-canvas/60 p-3"
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Avatar name={row.employee.fullName} size="sm" />
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-ink truncate">
-                      {row.employee.fullName} ({row.employee.employeeCode})
-                    </p>
-                    <p className="text-[11px] text-muted truncate">
-                      {row.siteLabel} · {row.remarks}
-                    </p>
-                  </div>
-                </div>
-                <Badge tone={row.status === 'leave' ? 'gold' : 'danger'}>
-                  {STATUS_LABEL[row.status]}
-                </Badge>
-              </div>
-            ))}
-          </div>
-        )}
-      </Modal>
-
-      {/* Site Drill-Down Modal */}
-      <Modal
-        open={Boolean(drillSite)}
-        onClose={() => setDrillSiteId(null)}
-        title={drillSite?.name ?? 'Site Attendance'}
-        description={drillSite ? `Site Manager: ${drillSite.siteManager || 'Assigned Lead'} · ${drillSite.address || ''}` : ''}
-        size="sm"
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setDrillSiteId(null)}>
-              Close
-            </Button>
-            {drillSite && canMarkAttendance && (
-              <Button
-                variant="primary"
-                onClick={() => {
-                  handleMarkSiteAllPresent(drillSite.id)
-                  setDrillSiteId(null)
-                }}
-              >
-                Mark All Present
-              </Button>
-            )}
-          </>
-        }
-      >
-        <div className="space-y-2.5">
-          {drillSite && (
-            <div className="flex items-center gap-2 rounded-xl border border-line bg-canvas/50 px-3 py-2 text-xs text-muted">
-              <MapPin className="h-3.5 w-3.5 text-brand shrink-0" />
-              <span className="truncate">{drillSite.address || drillSite.code}</span>
+{/* Site Drill-Down Modal */ }
+<Modal
+  open={Boolean(drillSite)}
+  onClose={() => setDrillSiteId(null)}
+  title={drillSite?.name ?? 'Site Attendance'}
+  description={drillSite ? `Site Manager: ${drillSite.siteManager || 'Assigned Lead'} · ${drillSite.address || ''}` : ''}
+  size="sm"
+  footer={
+    <>
+      <Button variant="secondary" onClick={() => setDrillSiteId(null)}>
+        Close
+      </Button>
+      {drillSite && canMarkAttendance && (
+        <Button
+          variant="primary"
+          onClick={() => {
+            handleMarkSiteAllPresent(drillSite.id)
+            setDrillSiteId(null)
+          }}
+        >
+          Mark All Present
+        </Button>
+      )}
+    </>
+  }
+>
+  <div className="space-y-2.5">
+    {drillSite && (
+      <div className="flex items-center gap-2 rounded-xl border border-line bg-canvas/50 px-3 py-2 text-xs text-muted">
+        <MapPin className="h-3.5 w-3.5 text-brand shrink-0" />
+        <span className="truncate">{drillSite.address || drillSite.code}</span>
+      </div>
+    )}
+    {drillSiteRows.length === 0 ? (
+      <p className="py-4 text-center text-xs text-muted">No employees assigned to this site.</p>
+    ) : (
+      drillSiteRows.map((row) => (
+        <div
+          key={row.employee.id}
+          className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface p-2.5"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Avatar name={row.employee.fullName} size="sm" />
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-ink truncate">{row.employee.fullName}</p>
+              <p className="text-[11px] text-muted truncate">
+                {row.employee.employeeCode} · {row.employee.designation}
+              </p>
             </div>
-          )}
-          {drillSiteRows.length === 0 ? (
-            <p className="py-4 text-center text-xs text-muted">No employees assigned to this site.</p>
-          ) : (
-            drillSiteRows.map((row) => (
-              <div
-                key={row.employee.id}
-                className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface p-2.5"
+          </div>
+          <Badge tone={row.status === 'present' ? 'sage' : row.status === 'leave' ? 'gold' : 'danger'} dot>
+            {STATUS_LABEL[row.status]}
+          </Badge>
+        </div>
+      ))
+    )}
+  </div>
+      </Modal>
+
+      {/* Dashboard System Overview Modal (triggered by Overview pill without cluttering home screen) */}
+      <Modal
+        open={summaryModalOpen}
+        onClose={() => setSummaryModalOpen(false)}
+        title="System Overview"
+        description={`Quick summary for ${selectedDate} · ${activeRole.name}`}
+        size="md"
+        footer={
+          <Button variant="secondary" onClick={() => setSummaryModalOpen(false)}>
+            Close
+          </Button>
+        }
+      >
+        <div className="grid grid-cols-2 gap-2.5">
+          {mobileOverviewCards.map((item) => {
+            const Icon = item.icon
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setSummaryModalOpen(false)
+                  item.onClick()
+                }}
+                className="tap-press flex flex-col justify-between rounded-2xl border border-line bg-surface p-3 text-left shadow-card hover:border-brand/40"
               >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Avatar name={row.employee.fullName} size="sm" />
+                <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-ink truncate">{row.employee.fullName}</p>
-                    <p className="text-[11px] text-muted truncate">
-                      {row.employee.employeeCode} · {row.employee.designation}
-                    </p>
+                    <span className="text-[11px] font-medium text-muted block truncate">{item.title}</span>
+                    <p className="mt-1 font-display text-lg font-bold text-ink tabular-nums">{item.value}</p>
                   </div>
+                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white ${item.iconBg}`}>
+                    <Icon className="h-4 w-4" aria-hidden />
+                  </span>
                 </div>
-                <Badge tone={row.status === 'present' ? 'sage' : row.status === 'leave' ? 'gold' : 'danger'} dot>
-                  {STATUS_LABEL[row.status]}
-                </Badge>
-              </div>
-            ))
-          )}
+                <p className="mt-1.5 text-[10.5px] font-semibold text-brand">{labels.viewDetails} →</p>
+              </button>
+            )
+          })}
         </div>
       </Modal>
     </div>

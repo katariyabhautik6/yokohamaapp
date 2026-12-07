@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CheckCircle2, Plus, Shield, Trash2 } from 'lucide-react'
+import { CheckCircle2, Clock, Plus, Shield, Trash2 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useNavigate } from 'react-router-dom'
 import { readJson, writeJson } from '../lib/storage'
@@ -9,6 +9,7 @@ import { Badge } from '../components/ui/Badge'
 import { Input } from '../components/ui/Input'
 import { Modal } from '../components/ui/Modal'
 import { Select } from '../components/ui/Select'
+import { Toggle } from '../components/ui/Toggle'
 import { PageShell } from '../components/layout/PageShell'
 import { PROJECT_ROLES, type RoleId } from '../data/roles'
 import { getRoleVisualMeta } from '../lib/roleMeta'
@@ -41,6 +42,20 @@ export function RolesPermissionsPage() {
   const [baseRoleId, setBaseRoleId] = useState<RoleId>('supervisor')
   const [approvalLimit, setApprovalLimit] = useState('Site-level approvals up to ₹25,000')
   const [scopeNote, setScopeNote] = useState('Manage daily attendance, shift handovers and worker support queries.')
+  const [securityPolicy, setSecurityPolicy] = useState(() =>
+    readJson('admin.securityPolicy', {
+      officeHoursOnly: false,
+      singleDeviceLock: true,
+      departmentIsolation: true,
+    }),
+  )
+
+  const updatePolicy = (patch: Partial<typeof securityPolicy>) => {
+    const next = { ...securityPolicy, ...patch }
+    setSecurityPolicy(next)
+    writeJson('admin.securityPolicy', next)
+    notify({ tone: 'info', title: 'Security Policy Updated', description: 'Role access policy saved.' })
+  }
 
   const handleCreateRole = () => {
     if (!roleName.trim()) {
@@ -101,10 +116,10 @@ export function RolesPermissionsPage() {
 
       <div className={`grid gap-2.5 mb-5 ${isMobileShell ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4'}`}>
         {[
-          { label: 'Admin Access', scope: 'Full System & Settings', tone: 'sage' as const, roleId: 'management-accounts' as RoleId },
-          { label: 'HR Access', scope: 'Employees, Payroll & Support', tone: 'brand' as const, roleId: 'back-office' as RoleId },
+          { label: 'Admin Access', scope: 'Full System, Users & Security', tone: 'brand' as const, roleId: 'admin' as RoleId },
+          { label: 'HR Access', scope: 'Employees, Payroll & Support', tone: 'gold' as const, roleId: 'back-office' as RoleId },
           { label: 'Recruitment Access', scope: 'Vacancies, Candidates & Calls', tone: 'plum' as const, roleId: 'recruitment-staff' as RoleId },
-          { label: 'Accounting Access', scope: 'Invoices, GST, PF/ESIC & C1–C8', tone: 'sky' as const, roleId: 'management-accounts' as RoleId },
+          { label: 'Accounting Access', scope: 'Invoices, GST, PF/ESIC & C1–C8', tone: 'sage' as const, roleId: 'management-accounts' as RoleId },
         ].map((acc) => (
           <button
             key={acc.label}
@@ -120,6 +135,34 @@ export function RolesPermissionsPage() {
           </button>
         ))}
       </div>
+
+      {/* Security & Shift-Hours Access Policy Controls */}
+      <Card className="p-4 mb-5 space-y-3">
+        <div className="flex items-center gap-2">
+          <Clock className="h-4 w-4 text-brand shrink-0" />
+          <h3 className="font-display text-sm font-bold text-ink">Department Isolation &amp; Shift Access Rules</h3>
+        </div>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <Toggle
+            checked={securityPolicy.departmentIsolation}
+            onChange={(v) => updatePolicy({ departmentIsolation: v })}
+            label="Department Access Lock"
+            description="Restrict Recruitment DB & Accounts from cross-department viewing"
+          />
+          <Toggle
+            checked={securityPolicy.singleDeviceLock}
+            onChange={(v) => updatePolicy({ singleDeviceLock: v })}
+            label="Single-Device Session Binding"
+            description="Prevent ID/PIN sharing across multiple phones"
+          />
+          <Toggle
+            checked={securityPolicy.officeHoursOnly}
+            onChange={(v) => updatePolicy({ officeHoursOnly: v })}
+            label="Working Hours Window (08:30–18:00 IST)"
+            description="Auto-blank sensitive databases after 6:00 PM IST"
+          />
+        </div>
+      </Card>
 
       <div className={`grid ${isMobileShell ? 'grid-cols-1 gap-3.5' : 'grid-cols-1 gap-5 lg:grid-cols-2'}`}>
         {PROJECT_ROLES.map((role) => {

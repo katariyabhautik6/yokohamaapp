@@ -171,7 +171,7 @@ export function PublicReferralPage() {
                   />
                 </div>
 
-                <div className="flex flex-col gap-2 md:col-span-2">
+                <div className="flex flex-col gap-2">
                   <label className="text-xs font-semibold text-faint">Experience</label>
                   <input
                     type="text"
@@ -179,6 +179,17 @@ export function PublicReferralPage() {
                     onChange={(e) => setForm({ ...form, experience: e.target.value })}
                     placeholder="e.g. 2 years, Fresher"
                     className="h-10 rounded-xl border border-line bg-surface px-4 text-sm text-ink focus:outline-none focus:border-brand/60"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <label className="text-xs font-semibold text-faint">Referral Employee Code (Optional)</label>
+                  <input
+                    type="text"
+                    value={form.referralCode}
+                    onChange={(e) => setForm({ ...form, referralCode: e.target.value.toUpperCase() })}
+                    placeholder="e.g. YOK-EMP-108"
+                    className="h-10 rounded-xl border border-line bg-surface px-4 text-sm font-mono text-ink focus:outline-none focus:border-brand/60"
                   />
                 </div>
 
