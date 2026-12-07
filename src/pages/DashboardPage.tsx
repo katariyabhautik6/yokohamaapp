@@ -37,6 +37,7 @@ import {
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
+import { navItems } from '../data/navigation'
 import { canAccessPath } from '../data/roles'
 import type { ComplianceDocRecord, GstRecord, InvoiceRecord, PfEsicRecord } from '../data/seedDemoWorkspace'
 import { useHRDashboard } from '../hooks/useHRDashboard'
@@ -60,7 +61,6 @@ import type {
   ShortlistedCandidate,
   WorkSite,
 } from '../types'
-import { HrGreetingIllustration } from '../components/hr/HrGreetingIllustration'
 import { Avatar } from '../components/ui/Avatar'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
@@ -1453,50 +1453,71 @@ export function DashboardPage() {
 
   return (
     <div className="min-w-0">
-      {/* ==================== MOBILE REFERENCE DASHBOARD (Matched to Photos 1-4) ==================== */}
+      {/* ==================== MOBILE REFERENCE DASHBOARD (Clean Date Bar + Modules Grid + Overview) ==================== */}
       {isMobileShell && (
       <div className="space-y-4">
-        {/* Greeting Hero Card */}
-        <Card className="p-4 overflow-hidden">
-          <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0 flex-1 space-y-1">
-              <p className="text-xs font-medium text-muted">{labels.goodMorning}</p>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <h1 className="font-display text-lg font-bold tracking-tight text-ink leading-tight">
-                  {activeRole.userName} 👋
-                </h1>
-                <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${roleVisual.badgeBg} ${roleVisual.badgeText}`}
-                >
-                  <RoleIcon className="h-3 w-3 shrink-0" aria-hidden />
-                  <span>{activeRole.name}</span>
-                </span>
-              </div>
-              <p className="text-[11px] text-muted">{labels.welcomeBack}</p>
-            </div>
-
-            <div className="shrink-0 w-[86px] h-[72px] -mr-1">
-              <HrGreetingIllustration className="w-full h-full" />
-            </div>
+        {/* Compact Date & Role Workspace Bar (No front profile box) */}
+        <div className="flex items-center justify-between gap-2 rounded-2xl border border-line bg-surface px-3.5 py-2.5 shadow-card">
+          <div className="flex items-center gap-2 min-w-0">
+            <Calendar className="h-4 w-4 text-brand shrink-0" aria-hidden />
+            <span className="text-xs font-semibold text-ink truncate">
+              Today, {formattedSelectedDate} · {activeRole.name}
+            </span>
           </div>
+          {availableDates.length > 0 && (
+            <Select
+              value={selectedDate}
+              onChange={(e) => setSelectedDate(e.target.value)}
+              className="h-7 w-auto px-2 text-[11px] font-semibold bg-canvas rounded-lg border-line shrink-0"
+              aria-label="Select date"
+              options={availableDates.map((d) => ({ value: d, label: d }))}
+            />
+          )}
+        </div>
 
-          {/* Full-width Clean Date Selector Bar */}
-          <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-line bg-canvas/70 px-3 py-2">
-            <div className="flex items-center gap-2 text-xs font-medium text-ink">
-              <Calendar className="h-4 w-4 text-brand shrink-0" aria-hidden />
-              <span>Today, {formattedSelectedDate}</span>
-            </div>
-            {availableDates.length > 0 && (
-              <Select
-                value={selectedDate}
-                onChange={(e) => setSelectedDate(e.target.value)}
-                className="h-7 w-auto px-2 text-[11px] font-semibold bg-surface rounded-lg border-line"
-                aria-label="Select date"
-                options={availableDates.map((d) => ({ value: d, label: d }))}
-              />
-            )}
+        {/* All Modules Clean Centered Icon Grid (Direct access on Home, zero clipping) */}
+        <section aria-label="All HR Modules">
+          <div className="flex items-center justify-between mb-2.5 px-0.5">
+            <h2 className="font-display text-sm font-bold text-ink">HR Modules</h2>
+            <button
+              type="button"
+              onClick={() => navigate('/menu')}
+              className="inline-flex items-center gap-0.5 text-xs font-semibold text-brand hover:underline"
+            >
+              <span>{labels.viewAll}</span>
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
           </div>
-        </Card>
+          <div className="grid grid-cols-3 gap-2.5">
+            {navItems
+              .filter((item) => item.path !== '/dashboard' && canAccessPath(activeRole.id, item.path))
+              .map((item, idx) => {
+                const Icon = item.icon
+                const iconTones = [
+                  'bg-brand-soft text-brand',
+                  'bg-sky-soft text-sky',
+                  'bg-sage-soft text-sage',
+                  'bg-gold-soft text-gold',
+                  'bg-plum/15 text-plum',
+                ]
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => navigate(item.path)}
+                    className="tap-press flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-line bg-surface py-3 px-2 text-center shadow-card hover:border-brand/40"
+                  >
+                    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${iconTones[idx % iconTones.length]}`}>
+                      <Icon className="h-[18px] w-[18px]" aria-hidden />
+                    </span>
+                    <span className="text-[11px] font-semibold text-ink leading-tight break-words w-full">
+                      {item.label}
+                    </span>
+                  </button>
+                )
+              })}
+          </div>
+        </section>
 
         {/* Quick Actions 4-Tile Strip (Matched to Photos 1-4) */}
         <section aria-label="Quick Actions">

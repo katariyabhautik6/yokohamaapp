@@ -147,7 +147,7 @@ export function MenuPage() {
               <h2 className="px-1 mb-2 text-[11px] font-bold uppercase tracking-wider text-faint">
                 {section.label}
               </h2>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-3 gap-2.5">
                 {section.items.map((item, idx) => {
                   const Icon = item.icon
                   const isOverview = item.path === '/recruitment' || item.path === '/accounting'
@@ -166,20 +166,20 @@ export function MenuPage() {
                       key={item.id}
                       type="button"
                       onClick={() => navigate(item.path)}
-                      className={`tap-press flex items-center gap-2.5 rounded-2xl border p-3 text-left transition-all ${
+                      className={`tap-press flex flex-col items-center justify-center gap-1.5 rounded-2xl border p-3 text-center transition-all ${
                         isActive
                           ? 'border-brand bg-brand-soft/50 shadow-sm'
                           : 'border-line bg-surface shadow-card hover:border-brand/40'
                       }`}
                     >
                       <span
-                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
                           isActive ? 'bg-brand text-white' : pastelTones[idx % pastelTones.length]
                         }`}
                       >
                         <Icon className="h-[18px] w-[18px]" aria-hidden />
                       </span>
-                      <span className="text-xs font-semibold text-ink leading-tight line-clamp-2">
+                      <span className="text-[11px] font-semibold text-ink leading-tight break-words w-full">
                         {item.label}
                       </span>
                     </button>
