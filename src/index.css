@@ -10,14 +10,14 @@
 ------------------------------------------------------------------- */
 @layer base {
   :root {
-    /* Main theme colors - Light mode (SmartHR-inspired clean surface + coral brand) */
-    --canvas: 247 248 250;
+    /* Main theme colors - Light mode (Reference-matched crisp mobile surface + coral brand) */
+    --canvas: 244 245 247;
     --surface: 255 255 255;
     --elevated: 255 255 255;
-    --ink: 27 37 51;
-    --muted: 107 114 128;
-    --faint: 125 135 150;
-    --line: 229 231 235;
+    --ink: 24 34 48;
+    --muted: 100 116 139;
+    --faint: 138 148 166;
+    --line: 232 235 239;
 
     /* Brand colors - Coral Orange */
     --brand: 242 101 34;
@@ -41,31 +41,31 @@
   }
 
   .dark {
-    /* Main theme colors - Dark mode */
-    --canvas: 15 23 42;
-    --surface: 30 41 59;
-    --elevated: 30 41 59;
-    --ink: 245 247 250;
-    --muted: 156 163 175;
-    --faint: 148 163 184;
-    --line: 51 65 85;
+    /* Main theme colors - Dark mode (Reference-matched deep charcoal-navy) */
+    --canvas: 13 18 25;
+    --surface: 21 29 40;
+    --elevated: 24 34 48;
+    --ink: 241 245 249;
+    --muted: 148 163 184;
+    --faint: 100 116 139;
+    --line: 36 48 65;
 
     /* Brand colors */
     --brand: 242 101 34;
-    --brand-soft: 67 28 16;
+    --brand-soft: 58 33 23;
     --brand-deep: 251 146 60;
 
     /* Accent colors */
-    --sage: 74 222 128;
-    --sky: 96 165 250;
-    --plum: 192 132 252;
-    --gold: 251 191 36;
-    --danger: 248 113 113;
+    --sage: 34 197 94;
+    --sky: 59 130 246;
+    --plum: 168 85 247;
+    --gold: 245 158 11;
+    --danger: 239 68 68;
     --success: 34 197 94;
     --warning: 245 158 11;
 
-    /* Sidebar - Dark slate */
-    --sidebar: 23 32 51;
+    /* Sidebar - Deep dark slate */
+    --sidebar: 18 25 35;
     --ring: 242 101 34;
 
     color-scheme: dark;
@@ -73,6 +73,7 @@
 
   * {
     border-color: rgb(var(--line));
+    -webkit-tap-highlight-color: transparent;
   }
 
   html {
@@ -83,6 +84,7 @@
     @apply bg-canvas font-sans text-ink antialiased;
     font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
     text-rendering: optimizeLegibility;
+    overscroll-behavior-y: contain;
     transition: background-color 0.25s ease, color 0.25s ease;
   }
 
@@ -187,6 +189,51 @@
     animation: dropdown-up 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
     transform-origin: bottom center;
   }
+
+  .animate-shimmer-sweep {
+    position: relative;
+    overflow: hidden;
+  }
+  .animate-shimmer-sweep::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translate3d(-100%, 0, 0);
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.3) 50%,
+      transparent 100%
+    );
+    animation: shimmer-sweep 1.2s ease-out 0.2s 1 forwards;
+  }
+
+  .smooth-scroll-region {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+  }
+
+  .dashboard-card-glow {
+    transition:
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 220ms ease-out,
+      box-shadow 220ms ease-out;
+  }
+  .dashboard-card-glow:hover {
+    border-color: rgb(var(--brand) / 0.45);
+    box-shadow:
+      0 2px 6px rgba(60, 42, 24, 0.05),
+      0 14px 28px -18px rgb(var(--brand) / 0.28);
+  }
+}
+
+@keyframes shimmer-sweep {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(130%, 0, 0);
+  }
 }
 
 @keyframes dropdown-in {
@@ -214,4 +261,31 @@
 /* Reusable focus ring for custom interactive elements */
 .focus-ring {
   @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas;
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+@keyframes sheet-up {
+  0% {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-sheet-up {
+  animation: sheet-up 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tap-press {
+  @apply transition-transform duration-150 active:scale-[0.97];
 }

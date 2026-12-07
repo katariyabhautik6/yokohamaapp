@@ -40,7 +40,20 @@ export function usePayrollProcessor() {
     const cycleMonth = cycle?.month || new Date().toLocaleString('default', { month: 'short' })
     const cycleYear = cycle?.year || new Date().getFullYear()
 
-    const cycleAttendance = attendance.filter((a) => a.status !== 'pending')
+    const monthNames = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
+    const cycleMonthIdx = monthNames.indexOf(cycleMonth.slice(0, 3).toLowerCase())
+    const monthMatchedAttendance =
+      cycleMonthIdx >= 0
+        ? attendance.filter((a) => {
+            if (a.status === 'pending') return false
+            const parsed = new Date(`${a.date}T00:00:00`)
+            return !Number.isNaN(parsed.getTime()) && parsed.getMonth() === cycleMonthIdx && parsed.getFullYear() === cycleYear
+          })
+        : []
+    const cycleAttendance =
+      monthMatchedAttendance.length > 0
+        ? monthMatchedAttendance
+        : attendance.filter((a) => a.status !== 'pending')
 
     return activeEmployees.map((emp) => {
       // Find salary structure
@@ -54,15 +67,21 @@ export function usePayrollProcessor() {
       const basicSalary = salaryStruct?.basicSalary || perDayRate * 26
 
       // Calculate attendance
-      const empAttendance = cycleAttendance.filter((a) => a.employeeId === emp.id)
+      const empAttendance = cycleAttendance.filter((a) => a.employeeId === emp.id || a.employeeCode === emp.employeeCode)
       const presentDays = empAttendance.filter((a) => a.status === 'present').length
       const absentDays = empAttendance.filter((a) => a.status === 'absent').length
-      const halfDays = empAttendance.filter((a) => a.status === 'half-day').length
+      const halfDays = empAttendance.filter((a) => a.status === 'half-day' || a.status === 'late').length
       const leaveDays = empAttendance.filter((a) => a.status === 'leave').length
       const workingDays = 26 // Standard calendar
 
-      // Calculate earnings
-      const attendanceBasedSalary = presentDays * perDayRate
+      // Calculate earnings without double-counting basic salary
+      const effectivePaidDays = empAttendance.length > 0
+        ? Math.min(workingDays, presentDays + halfDays * 0.5 + leaveDays)
+        : workingDays
+      const attendanceBasedSalary =
+        perDayRate > 0
+          ? Math.round(effectivePaidDays * perDayRate)
+          : Math.round((basicSalary / workingDays) * effectivePaidDays)
       const totalAllowances = salaryStruct
         ? Object.values(salaryStruct.otherAllowances || {}).reduce((sum, v) => sum + (v || 0), 0)
         : 0
@@ -103,9 +122,9 @@ export function usePayrollProcessor() {
         })
       })
 
-      const totalEarnings = attendanceBasedSalary + basicSalary + totalAllowances
+      const totalEarnings = attendanceBasedSalary + totalAllowances
       const totalDeductions = pfDeduction + rationDeduction + otherDeductions + totalAdvanceDeduction
-      const netPayable = totalEarnings - totalDeductions
+      const netPayable = Math.max(0, totalEarnings - totalDeductions)
 
       return {
         id: crypto.randomUUID(),

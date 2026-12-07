@@ -16,7 +16,7 @@ const formatINR = (amount: number) =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount)
 
 export function GSTRecordsPage() {
-  const { notify } = useApp()
+  const { notify, isMobileShell } = useApp()
   const navigate = useNavigate()
   const [records, setRecords] = useState<GstRecord[]>(
     () => readJson<GstRecord[]>('accounting.gst', [], (v): v is GstRecord[] => Array.isArray(v)) || [],
@@ -69,6 +69,44 @@ export function GSTRecordsPage() {
         <Button onClick={() => navigate('/accounting')}>Back to Overview</Button>
       </div>
 
+      {isMobileShell ? (
+        <div className="space-y-2.5">
+          {records.map((rec) => (
+            <Card key={rec.id} className="p-3.5 space-y-2">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-semibold text-ink">{rec.period}</p>
+                    <Badge tone="brand">{rec.returnType}</Badge>
+                  </div>
+                  <p className="text-xs text-muted truncate mt-0.5">{rec.company}</p>
+                </div>
+                <Badge tone={rec.status === 'filed' ? 'sage' : rec.status === 'draft' ? 'neutral' : 'gold'} dot>
+                  {rec.status}
+                </Badge>
+              </div>
+              <div className="grid grid-cols-2 gap-2 rounded-xl border border-line bg-canvas/50 p-2.5 text-xs">
+                <div>
+                  <span className="text-[10px] text-muted block">Taxable</span>
+                  <span className="font-semibold text-ink">{formatINR(rec.taxableValue)}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] text-muted block">GST (18%)</span>
+                  <span className="font-bold text-brand">{formatINR(rec.gstAmount)}</span>
+                </div>
+              </div>
+              <div className="flex items-center justify-between text-[11px] text-muted">
+                <span>Due {rec.dueDate}</span>
+                {rec.status !== 'filed' && (
+                  <Button size="sm" variant="primary" onClick={() => { markFiled(rec.id); notify({ tone: 'success', title: 'GST marked filed' }) }}>
+                    Mark Filed
+                  </Button>
+                )}
+              </div>
+            </Card>
+          ))}
+        </div>
+      ) : (
       <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="table-shell">
@@ -111,6 +149,7 @@ export function GSTRecordsPage() {
           </table>
         </div>
       </Card>
+      )}
 
       <Modal
         open={open}

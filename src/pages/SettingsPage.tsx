@@ -1,13 +1,19 @@
-import { Settings, Moon, Sun, RefreshCw, AlertTriangle, CheckCircle2 } from 'lucide-react'
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Settings, Moon, Sun, RefreshCw, AlertTriangle, CheckCircle2, Building2, MapPin, UserCheck, Lock, LogOut, Languages, KeyRound } from 'lucide-react'
 import { useApp } from '../context/AppContext'
+import { canAccessPath } from '../data/roles'
 import { Button } from '../components/ui/Button'
 import { Card, SectionCard } from '../components/ui/Card'
+import { Input } from '../components/ui/Input'
 import { Toggle } from '../components/ui/Toggle'
 import { Badge } from '../components/ui/Badge'
 import { PageShell } from '../components/layout/PageShell'
 
 export function SettingsPage() {
+  const navigate = useNavigate()
   const {
+    activeRole,
     theme,
     setTheme,
     sidebarCollapsed,
@@ -15,7 +21,35 @@ export function SettingsPage() {
     preferences,
     updatePreferences,
     resetDemoData,
+    language,
+    setLanguage,
+    changePin,
+    logout,
+    setPinLoginOpen,
+    notify,
   } = useApp()
+
+  const [currentPin, setCurrentPin] = useState('')
+  const [newPin, setNewPin] = useState('')
+  const [confirmPin, setConfirmPin] = useState('')
+  const [pinError, setPinError] = useState('')
+
+  const handlePinUpdate = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (newPin !== confirmPin) {
+      setPinError('New PIN and Confirm PIN do not match.')
+      return
+    }
+    const res = changePin(currentPin, newPin)
+    if (!res.ok) {
+      setPinError(res.message)
+      return
+    }
+    setPinError('')
+    setCurrentPin('')
+    setNewPin('')
+    setConfirmPin('')
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -33,9 +67,9 @@ export function SettingsPage() {
           icon={<Settings className="h-5 w-5" />}
         >
           <div className="space-y-4">
-            <div className="flex items-center justify-between p-4 rounded-xl border border-line bg-surface">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between p-4 rounded-xl border border-line bg-surface">
               <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-soft text-brand-deep">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-deep">
                   <Settings className="h-5 w-5" />
                 </div>
                 <div>
@@ -43,7 +77,7 @@ export function SettingsPage() {
                   <p className="text-xs text-muted">Light, dark or follow system preference</p>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
                   variant={theme === 'light' ? 'primary' : 'secondary'}
                   size="sm"
@@ -101,6 +135,141 @@ export function SettingsPage() {
           </div>
         </SectionCard>
 
+        {/* Profile, Language, Company & Site Settings */}
+        <SectionCard
+          title="Profile, Company & Site Settings"
+          subtitle="Simple interface language, quick Company/Site links and account security"
+          icon={<UserCheck className="h-5 w-5" />}
+        >
+          <div className="space-y-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between p-4 rounded-xl border border-line bg-surface">
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-deep">
+                  <Languages className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-ink">App Language / भाषा</p>
+                  <p className="text-xs text-muted">Simple English or Easy Hindi + English labels for field workers</p>
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  variant={language === 'en' ? 'primary' : 'secondary'}
+                  onClick={() => {
+                    setLanguage('en')
+                    notify({ tone: 'info', title: 'Language set to English' })
+                  }}
+                >
+                  English
+                </Button>
+                <Button
+                  size="sm"
+                  variant={language === 'simple-hi' ? 'primary' : 'secondary'}
+                  onClick={() => {
+                    setLanguage('simple-hi')
+                    notify({ tone: 'info', title: 'सरल हिंदी (Easy Mode) सक्रिय' })
+                  }}
+                >
+                  सरल हिंदी
+                </Button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => navigate(canAccessPath(activeRole.id, '/admin/sites') ? '/admin/sites' : '/hr/salary-status')}
+                className="flex items-center justify-between rounded-xl border border-line bg-surface p-4 text-left hover:border-brand/50"
+              >
+                <div className="flex items-center gap-3">
+                  <Building2 className="h-5 w-5 text-brand" />
+                  <div>
+                    <p className="text-sm font-semibold text-ink">Company Settings</p>
+                    <p className="text-xs text-muted truncate">{activeRole.profile.company}</p>
+                  </div>
+                </div>
+                <Badge tone="brand">Manage</Badge>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigate(canAccessPath(activeRole.id, '/admin/sites') ? '/admin/sites' : '/hr/attendance')}
+                className="flex items-center justify-between rounded-xl border border-line bg-surface p-4 text-left hover:border-brand/50"
+              >
+                <div className="flex items-center gap-3">
+                  <MapPin className="h-5 w-5 text-sage" />
+                  <div>
+                    <p className="text-sm font-semibold text-ink">Site Settings</p>
+                    <p className="text-xs text-muted truncate">{activeRole.profile.workSite}</p>
+                  </div>
+                </div>
+                <Badge tone="sage">Sites</Badge>
+              </button>
+            </div>
+          </div>
+        </SectionCard>
+
+        {/* Change Password / 4-Digit PIN & Logout */}
+        <SectionCard
+          title="Change PIN / Password & Account"
+          subtitle={`Signed in as ${activeRole.userName} (${activeRole.profile.employeeCode})`}
+          icon={<Lock className="h-5 w-5" />}
+        >
+          <form onSubmit={handlePinUpdate} className="space-y-3 mb-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div>
+                <label className="block text-xs font-semibold text-ink mb-1">Current 4-Digit PIN</label>
+                <Input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={currentPin}
+                  onChange={(e) => setCurrentPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                  placeholder="Default 1234/4567"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-ink mb-1">New 4-Digit PIN</label>
+                <Input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={newPin}
+                  onChange={(e) => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                  placeholder="4 digits"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-ink mb-1">Confirm New PIN</label>
+                <Input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={confirmPin}
+                  onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                  placeholder="Repeat 4 digits"
+                  required
+                />
+              </div>
+            </div>
+            {pinError && <p className="text-xs font-medium text-danger">{pinError}</p>}
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <Button type="submit" variant="primary" size="sm">
+                <KeyRound className="h-4 w-4 mr-1.5" /> Update PIN / Password
+              </Button>
+              <Button type="button" variant="secondary" size="sm" onClick={() => setPinLoginOpen(true)}>
+                Switch Account by Employee ID &amp; PIN
+              </Button>
+              <Button type="button" variant="danger" size="sm" onClick={logout}>
+                <LogOut className="h-4 w-4 mr-1.5" /> Logout
+              </Button>
+            </div>
+          </form>
+        </SectionCard>
+
         {/* Demo Data */}
         <SectionCard
           title="Demo Data"
@@ -123,7 +292,7 @@ export function SettingsPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pt-4">
               <div>
                 <p className="text-sm font-semibold text-ink">Reset all demo data</p>
                 <p className="text-xs text-muted">
@@ -132,6 +301,7 @@ export function SettingsPage() {
               </div>
               <Button
                 variant="danger"
+                className="w-full sm:w-auto shrink-0"
                 onClick={() => {
                   if (window.confirm('Reset all demo data? This will restore sample values and clear quick captures.')) {
                     resetDemoData()

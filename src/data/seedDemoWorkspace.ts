@@ -9,6 +9,7 @@ import type {
   EmployeeQuery,
   FollowUp,
   JobRequirement,
+  LeaveRequest,
   PayrollCycle,
   Referral,
   SalaryStructure,
@@ -1090,10 +1091,45 @@ export function seedDemoWorkspace(force = false): void {
     },
   ]
 
+  const leaveRequests: LeaveRequest[] = [
+    {
+      id: 'lv-1',
+      employeeId: 'emp-6',
+      employeeCode: 'YOK-EMP-112',
+      employeeName: 'Suresh Yadav',
+      workSite: 'site-bahadurgarh-a',
+      leaveType: 'sick',
+      fromDate: '2026-12-02',
+      toDate: '2026-12-02',
+      days: 1,
+      reason: 'Approved medical leave (fever & rest)',
+      status: 'approved',
+      appliedAt: '2026-12-01T17:15:00.000Z',
+      reviewedBy: 'Priya Sharma',
+      reviewedAt: '2026-12-01T18:10:00.000Z',
+      reviewNote: 'Approved for 1 day medical leave',
+    },
+    {
+      id: 'lv-2',
+      employeeId: 'emp-1',
+      employeeCode: 'YOK-EMP-108',
+      employeeName: 'Ramesh Kumar',
+      workSite: 'site-bahadurgarh-line2',
+      leaveType: 'casual',
+      fromDate: '2026-12-04',
+      toDate: '2026-12-05',
+      days: 2,
+      reason: 'Family function in Jhajjar',
+      status: 'pending',
+      appliedAt: '2026-12-02T08:30:00.000Z',
+    },
+  ]
+
   seedIfMissing('hr.companies', companies, force)
   seedIfMissing('hr.sites', sites, force)
   seedIfMissing('hr.employees', employees, force)
   seedIfMissing('hr.attendance', attendance, force)
+  seedIfMissing('hr.leaveRequests', leaveRequests, force)
   seedIfMissing('hr.salaryStructures', salaryStructures, force)
   seedIfMissing('hr.payrollCycles', payrollCycles, force)
   seedIfMissing('hr.advanceRequests', advanceRequests, force)

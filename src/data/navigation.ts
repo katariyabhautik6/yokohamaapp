@@ -11,6 +11,7 @@ import {
   HandCoins,
   Landmark,
   LayoutDashboard,
+  Megaphone,
   MessageSquare,
   Percent,
   Receipt,
@@ -228,6 +229,13 @@ export const navSections: NavSection[] = [
         path: '/admin/sites',
         icon: Building2,
         description: 'Companies, work sites and their operating details.',
+      },
+      {
+        id: 'notifications',
+        label: 'Notifications',
+        path: '/notifications',
+        icon: Megaphone,
+        description: 'SMS, in-app & slip notification templates and dispatch history.',
       },
       {
         id: 'settings',

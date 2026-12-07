@@ -11,6 +11,7 @@ import { useState, useMemo } from 'react'
 import { useApp } from '../context/AppContext'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '../components/ui/Button'
+import { Card } from '../components/ui/Card'
 import { Select } from '../components/ui/Select'
 import { PageShell } from '../components/layout/PageShell'
 import { EmptyState } from '../components/ui/EmptyState'
@@ -24,7 +25,7 @@ import {
 } from '../components/recruitment/recruitmentUtils'
 
 export function ShortlistedCandidatesPage() {
-  const { addQuickEntry, notify } = useApp()
+  const { addQuickEntry, notify, isMobileShell } = useApp()
   const {
     shortlisted,
     addToShortlist,
@@ -88,11 +89,15 @@ export function ShortlistedCandidatesPage() {
 
   const handleSave = (data: any) => {
     if (editMode && editingEntry) {
-      updateShortlistInterviewStatus(editingEntry.id, data.interviewStatus)
-      notify({ tone: 'success', title: 'Shortlist Updated', description: 'Interview status has been updated.' })
+      updateShortlistInterviewStatus(editingEntry.id, data.interviewStatus, {
+        interviewDate: data.interviewDate,
+        interviewer: data.interviewer,
+        interviewVenue: data.interviewVenue,
+      })
+      notify({ tone: 'success', title: 'Shortlist Updated', description: 'Interview status & schedule updated.' })
     } else {
       addToShortlist(data)
-      notify({ tone: 'success', title: 'Added to Shortlist', description: 'Candidate added to shortlist.' })
+      notify({ tone: 'success', title: 'Added to Shortlist', description: 'Candidate added & interview scheduled.' })
     }
     setShowForm(false)
     setEditMode(false)
@@ -115,13 +120,13 @@ export function ShortlistedCandidatesPage() {
       icon={<ClipboardList className="h-6 w-6" />}
     >
       <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="primary" onClick={handleAdd} leadingIcon={<Plus className="h-4 w-4" />}>
             Add to Shortlist
           </Button>
           <Button onClick={() => navigate('/recruitment')}>Back to Overview</Button>
         </div>
-        <div className="relative hidden lg:block flex-1 max-w-md">
+        <div className="relative w-full lg:flex-1 lg:max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-faint" />
           <input
             type="search"
@@ -133,20 +138,44 @@ export function ShortlistedCandidatesPage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 mt-4">
-        <label className="text-xs font-semibold text-faint">Interview Status</label>
-        <Select
-          value={interviewStatusFilter}
-          onChange={(e) => setInterviewStatusFilter(e.target.value)}
-          className="h-9 w-40"
-        >
-          <option value="">All Status</option>
-          {statusOptions.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </Select>
+      <div className="flex flex-wrap gap-1.5 mt-3">
+        {[
+          { value: '', label: `All (${shortlisted.length})` },
+          { value: 'scheduled', label: `Scheduled (${shortlisted.filter((s) => s.interviewStatus === 'scheduled').length})` },
+          { value: 'passed', label: `Selected / Passed (${shortlisted.filter((s) => s.interviewStatus === 'passed').length})` },
+          { value: 'failed', label: `Rejected (${shortlisted.filter((s) => s.interviewStatus === 'failed').length})` },
+        ].map((pill) => (
+          <button
+            key={pill.value || 'all'}
+            type="button"
+            onClick={() => setInterviewStatusFilter(pill.value)}
+            className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+              interviewStatusFilter === pill.value
+                ? 'bg-brand text-white shadow-sm'
+                : 'border border-line bg-surface text-muted hover:text-ink'
+            }`}
+          >
+            {pill.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3 mt-3">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
+          <label className="text-xs font-semibold text-faint">Interview Status</label>
+          <Select
+            value={interviewStatusFilter}
+            onChange={(e) => setInterviewStatusFilter(e.target.value)}
+            className="h-9 w-full sm:w-40"
+          >
+            <option value="">All Status</option>
+            {statusOptions.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </Select>
+        </div>
         <Button variant="secondary" size="sm" onClick={() => {
           setSearch('')
           setInterviewStatusFilter('')
@@ -166,8 +195,56 @@ export function ShortlistedCandidatesPage() {
             icon: <Plus className="h-4 w-4" />,
           }}
         />
+      ) : isMobileShell ? (
+        <div className="mt-4 space-y-2.5">
+          {filtered.map((s) => (
+            <Card key={s.id} className="p-3.5 space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-ink truncate">{s.candidateName}</p>
+                  <p className="text-xs text-muted truncate">{s.jobTitle} · {s.assignedStaff}</p>
+                </div>
+                <StatusBadge status={s.interviewStatus} config={INTERVIEW_STATUS_CONFIG} />
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
+                {s.qualification && <span className="rounded-lg bg-canvas px-2 py-0.5 border border-line">{s.qualification}</span>}
+                {s.interviewDate && <span className="rounded-lg bg-brand-soft px-2 py-0.5 text-brand font-medium">{formatDate(s.interviewDate)}</span>}
+                {s.interviewer && <span className="rounded-lg bg-canvas px-2 py-0.5 border border-line">{s.interviewer}</span>}
+                <span className="ml-auto">{formatDate(s.shortlistDate)}</span>
+              </div>
+              <div className="flex flex-wrap items-center justify-end gap-1.5 pt-1 border-t border-line/70">
+                <Button
+                  variant="soft"
+                  size="sm"
+                  onClick={() => {
+                    updateShortlistInterviewStatus(s.id, 'passed')
+                    notify({ tone: 'success', title: 'Candidate Selected', description: `${s.candidateName} marked Selected.` })
+                  }}
+                >
+                  Select
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    updateShortlistInterviewStatus(s.id, 'failed')
+                    notify({ tone: 'info', title: 'Marked Rejected', description: `${s.candidateName} marked Rejected.` })
+                  }}
+                >
+                  Reject
+                </Button>
+                <Button variant="secondary" size="sm" onClick={() => handleEdit(s.id)}>
+                  <Edit2 className="h-3.5 w-3.5 mr-1" /> Schedule
+                </Button>
+                <Button variant="ghost" size="sm" className="text-danger hover:text-danger" onClick={() => handleDelete(s.id)}>
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            </Card>
+          ))}
+        </div>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto mt-4">
           <table className="w-full text-left text-sm border-collapse">
             <thead>
               <tr className="border-b border-line bg-canvas/60">

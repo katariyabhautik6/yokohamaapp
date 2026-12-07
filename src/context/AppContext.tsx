@@ -9,9 +9,9 @@ import {
   type ReactNode,
 } from 'react'
 import { demoDashboard, demoNotifications, demoPreferences } from '../data/demoData'
-import { DEFAULT_ROLE_ID, getRoleById, isProjectRoleId, type ProjectRole, type RoleId } from '../data/roles'
+import { DEFAULT_ROLE_ID, getRoleById, isProjectRoleId, PROJECT_ROLES, type ProjectRole, type RoleId } from '../data/roles'
 import { seedDemoWorkspace } from '../data/seedDemoWorkspace'
-import { isBoolean, isDashboardShape, isNotificationsShape, isPreferencesShape, isThemeMode } from '../lib/storage'
+import { isBoolean, isDashboardShape, isNotificationsShape, isPreferencesShape, isThemeMode, readJson, writeJson } from '../lib/storage'
 import { makeId } from '../lib/utils'
 import { usePersistentState } from '../hooks/usePersistentState'
 import type {
@@ -19,6 +19,7 @@ import type {
   ActivityKind,
   AppNotification,
   DashboardData,
+  NotificationKind,
   QuickCaptureEntry,
   ThemeMode,
   ToastMessage,
@@ -41,14 +42,30 @@ interface AppContextValue {
   toggleSidebar: () => void
   mobileNavOpen: boolean
   setMobileNavOpen: (value: boolean) => void
+  mobilePreview: boolean
+  setMobilePreview: (value: boolean) => void
+  toggleMobilePreview: () => void
+  isNarrowViewport: boolean
+  isMobileShell: boolean
+  leaveModalOpen: boolean
+  setLeaveModalOpen: (value: boolean) => void
   searchOpen: boolean
   setSearchOpen: (value: boolean) => void
+  language: 'en' | 'simple-hi'
+  setLanguage: (lang: 'en' | 'simple-hi') => void
+  isLoggedOut: boolean
+  pinLoginOpen: boolean
+  setPinLoginOpen: (open: boolean) => void
+  loginWithPin: (employeeCode: string, pin: string) => { ok: boolean; message: string }
+  changePin: (currentPin: string, newPin: string) => { ok: boolean; message: string }
+  logout: () => void
   activeRoleId: RoleId
   activeRole: ProjectRole
   setActiveRoleId: (roleId: RoleId) => void
   dashboard: DashboardData
   notifications: AppNotification[]
   unreadCount: number
+  addNotification: (item: { title: string; body: string; kind?: NotificationKind; path?: string }) => void
   markNotificationRead: (id: string) => void
   markAllNotificationsRead: () => void
   preferences: UserPreferences
@@ -121,8 +138,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
     isQuickEntries,
   )
 
+  const [mobilePreview, setMobilePreview] = usePersistentState<boolean>(
+    'mobile-preview',
+    true,
+    isBoolean,
+  )
+  const [language, setLanguageState] = usePersistentState<'en' | 'simple-hi'>(
+    'app.language',
+    'en',
+    (v): v is 'en' | 'simple-hi' => v === 'en' || v === 'simple-hi',
+  )
+  const [isLoggedOut, setIsLoggedOut] = usePersistentState<boolean>(
+    'auth.loggedOut',
+    false,
+    isBoolean,
+  )
+  const [pinLoginOpen, setPinLoginOpen] = useState(false)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const [leaveModalOpen, setLeaveModalOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
+  const [isNarrowViewport, setIsNarrowViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 1023px)').matches : false,
+  )
   const [toasts, setToasts] = useState<ToastMessage[]>([])
   const [comingSoon, setComingSoon] = useState<ComingSoonState>({
     open: false,
@@ -143,6 +180,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => media.removeEventListener('change', handler)
   }, [])
 
+  useEffect(() => {
+    const vp = window.matchMedia('(max-width: 1023px)')
+    const handler = (event: MediaQueryListEvent) => setIsNarrowViewport(event.matches)
+    vp.addEventListener('change', handler)
+    return () => vp.removeEventListener('change', handler)
+  }, [])
+
+  const toggleMobilePreview = useCallback(() => {
+    setMobilePreview((current) => !current)
+  }, [setMobilePreview])
+
+  const isMobileShell = isNarrowViewport || mobilePreview
+
   const resolvedTheme: 'light' | 'dark' =
     theme === 'system' ? (systemDark ? 'dark' : 'light') : theme
 
@@ -150,6 +200,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const root = document.documentElement
     root.classList.toggle('dark', resolvedTheme === 'dark')
     root.style.colorScheme = resolvedTheme
+    const metaTheme = document.querySelector('meta[name="theme-color"]')
+    if (metaTheme) {
+      metaTheme.setAttribute('content', resolvedTheme === 'dark' ? '#0D1219' : '#F4F5F7')
+    }
   }, [resolvedTheme])
 
   useEffect(() => {
@@ -187,6 +241,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const toggleSidebar = useCallback(() => {
     setSidebarCollapsed((current) => !current)
   }, [setSidebarCollapsed])
+
+  const addNotification = useCallback(
+    (item: { title: string; body: string; kind?: NotificationKind; path?: string }) => {
+      const next: AppNotification = {
+        id: makeId('notif'),
+        title: item.title,
+        body: item.body,
+        time: 'Just now',
+        read: false,
+        kind: item.kind ?? 'employee',
+        path: item.path,
+      }
+      setNotifications((current) => [next, ...current].slice(0, 30))
+    },
+    [setNotifications],
+  )
 
   const markNotificationRead = useCallback(
     (id: string) => {
@@ -283,6 +353,79 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const activeRole = useMemo(() => getRoleById(activeRoleId), [activeRoleId])
 
+  const setLanguage = useCallback(
+    (lang: 'en' | 'simple-hi') => {
+      setLanguageState(lang)
+    },
+    [setLanguageState],
+  )
+
+  const DEFAULT_PINS: Record<string, string> = {
+    'YOK-EMP-108': '1234',
+    'YOK-SUP-042': '2345',
+    'YOK-REC-028': '3456',
+    'YOK-BO-014': '4567',
+    'YOK-MGT-003': '5678',
+  }
+
+  const loginWithPin = useCallback(
+    (employeeCode: string, pin: string) => {
+      const code = employeeCode.trim().toUpperCase()
+      const cleanPin = pin.trim()
+      const role = PROJECT_ROLES.find((r) => r.profile.employeeCode.toUpperCase() === code)
+      if (!role) {
+        return { ok: false, message: 'Employee ID not found. Try YOK-EMP-108, YOK-SUP-042, or YOK-BO-014.' }
+      }
+      const savedPins = readJson<Record<string, string>>('auth.pins', DEFAULT_PINS)
+      const expected = savedPins[code] ?? DEFAULT_PINS[code] ?? '1234'
+      if (cleanPin !== expected) {
+        return { ok: false, message: 'Incorrect 4-digit PIN. Please check and try again.' }
+      }
+      setActiveRoleId(role.id)
+      setIsLoggedOut(false)
+      setPinLoginOpen(false)
+      notify({
+        tone: 'success',
+        title: `Welcome, ${role.userName}`,
+        description: `Signed in as ${role.name} (${role.profile.employeeCode})`,
+      })
+      return { ok: true, message: 'Signed in' }
+    },
+    [notify, setActiveRoleId, setIsLoggedOut],
+  )
+
+  const changePin = useCallback(
+    (currentPin: string, newPin: string) => {
+      const code = activeRole.profile.employeeCode.toUpperCase()
+      const savedPins = readJson<Record<string, string>>('auth.pins', DEFAULT_PINS)
+      const expected = savedPins[code] ?? DEFAULT_PINS[code] ?? '1234'
+      if (currentPin.trim() !== expected) {
+        return { ok: false, message: 'Current PIN does not match.' }
+      }
+      if (!/^\d{4}$/.test(newPin.trim())) {
+        return { ok: false, message: 'New PIN / Password must be 4 digits (e.g. 4321).' }
+      }
+      writeJson('auth.pins', { ...DEFAULT_PINS, ...savedPins, [code]: newPin.trim() })
+      notify({
+        tone: 'success',
+        title: 'PIN updated',
+        description: `Login PIN changed for ${code}.`,
+      })
+      return { ok: true, message: 'PIN updated' }
+    },
+    [activeRole.profile.employeeCode, notify],
+  )
+
+  const logout = useCallback(() => {
+    setIsLoggedOut(true)
+    setPinLoginOpen(true)
+    notify({
+      tone: 'info',
+      title: 'Signed out safely',
+      description: 'Enter your Employee ID & 4-digit PIN anytime to sign back in.',
+    })
+  }, [notify, setIsLoggedOut])
+
   const unreadCount = useMemo(
     () => notifications.filter((item) => !item.read).length,
     [notifications],
@@ -298,14 +441,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
     toggleSidebar,
     mobileNavOpen,
     setMobileNavOpen,
+    mobilePreview,
+    setMobilePreview,
+    toggleMobilePreview,
+    isNarrowViewport,
+    isMobileShell,
+    leaveModalOpen,
+    setLeaveModalOpen,
     searchOpen,
     setSearchOpen,
+    language,
+    setLanguage,
+    isLoggedOut,
+    pinLoginOpen,
+    setPinLoginOpen,
+    loginWithPin,
+    changePin,
+    logout,
     activeRoleId,
     activeRole,
     setActiveRoleId,
     dashboard,
     notifications,
     unreadCount,
+    addNotification,
     markNotificationRead,
     markAllNotificationsRead,
     preferences,

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { CalendarDays, Upload, AlertCircle } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useAttendanceImport } from '../hooks/useAttendanceImport'
@@ -47,6 +47,7 @@ const parseCSV = (content: string): { employeeCode: string; date: string; status
 
 export function AttendanceImportPage() {
   const navigate = useNavigate()
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const { importedRows, isProcessing, processImport, saveAttendance, setImportedRows } = useAttendanceImport()
 
   // File upload state
@@ -117,17 +118,16 @@ export function AttendanceImportPage() {
           </p>
 
           <input
+            ref={fileInputRef}
             type="file"
             accept=".csv,.xlsx,.xls"
             onChange={handleFileUpload}
             className="hidden"
             id="attendance-file-upload"
           />
-          <label htmlFor="attendance-file-upload">
-            <Button>
-              <span>Choose File</span>
-            </Button>
-          </label>
+          <Button type="button" variant="primary" onClick={() => fileInputRef.current?.click()}>
+            <Upload className="h-4 w-4 mr-2" /> Choose File
+          </Button>
         </div>
 
         {/* Preview Section */}

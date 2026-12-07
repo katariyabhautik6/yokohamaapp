@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { FolderCheck, Plus } from 'lucide-react'
+import { Download, FolderCheck, Plus, ShieldCheck } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import type { ComplianceDocRecord } from '../data/seedDemoWorkspace'
@@ -13,17 +13,47 @@ import { Select } from '../components/ui/Select'
 import { PageShell } from '../components/layout/PageShell'
 
 export function ComplianceDocumentsPage() {
-  const { notify } = useApp()
+  const { notify, isMobileShell } = useApp()
   const navigate = useNavigate()
   const [docs, setDocs] = useState<ComplianceDocRecord[]>(
     () => readJson<ComplianceDocRecord[]>('accounting.compliance', [], (v): v is ComplianceDocRecord[] => Array.isArray(v)) || [],
   )
+  const [cCodeFilter, setCCodeFilter] = useState<'all' | string>('all')
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState('')
   const [category, setCategory] = useState<ComplianceDocRecord['category']>('Labour Licence')
   const [company, setCompany] = useState('Yokohama India Pvt. Ltd.')
   const [workSite, setWorkSite] = useState('Bahadurgarh Plant · Site A')
   const [expiryDate, setExpiryDate] = useState('2027-12-31')
+
+  const getCCode = (cat: string, idx: number) => {
+    const map: Record<string, string> = {
+      'Labour Licence': 'C1',
+      'PF Registration': 'C2',
+      'ESIC Registration': 'C3',
+      'Factory Safety': 'C4',
+      Contract: 'C5',
+    }
+    return map[cat] ?? `C${(idx % 8) + 1}`
+  }
+
+  const filteredDocs = docs.filter((d, idx) => cCodeFilter === 'all' || getCCode(d.category, idx) === cCodeFilter)
+
+  const handleExportComplianceCsv = () => {
+    const rows = [
+      ['Code', 'Document Title', 'Category', 'Company', 'Work Site', 'Expiry Date', 'Status'],
+      ...filteredDocs.map((d, idx) => [getCCode(d.category, idx), d.title, d.category, d.company, d.workSite, d.expiryDate, d.status]),
+    ]
+    const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `yokohama-compliance-c1-c8.csv`
+    link.click()
+    URL.revokeObjectURL(url)
+    notify({ tone: 'success', title: 'Compliance Report Exported', description: `${filteredDocs.length} records downloaded.` })
+  }
 
   const handleAdd = () => {
     if (!title.trim()) return
@@ -57,13 +87,69 @@ export function ComplianceDocumentsPage() {
       crumbs={[{ label: 'Accounting & Compliance' }, { label: 'Compliance Documents' }]}
       icon={<FolderCheck className="h-6 w-6" />}
     >
-      <div className="flex flex-wrap items-center gap-2 mb-5">
+      <div className="flex flex-wrap items-center gap-2 mb-4">
         <Button variant="primary" onClick={() => setOpen(true)}>
           <Plus className="h-4 w-4 mr-2" /> Add Document
+        </Button>
+        <Button variant="secondary" onClick={() => navigate('/accounting/pf-esic')}>
+          <ShieldCheck className="h-4 w-4 mr-1.5" /> PF / ESIC Challans
+        </Button>
+        <Button variant="secondary" onClick={handleExportComplianceCsv}>
+          <Download className="h-4 w-4 mr-1.5" /> Compliance Report CSV
         </Button>
         <Button onClick={() => navigate('/accounting')}>Back to Overview</Button>
       </div>
 
+      {/* C1 – C8 Statutory Compliance Category Pills */}
+      <div className="flex flex-wrap items-center gap-1.5 mb-4">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-faint mr-1">Category Code:</span>
+        {['all', 'C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8'].map((code) => (
+          <button
+            key={code}
+            type="button"
+            onClick={() => setCCodeFilter(code)}
+            className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+              cCodeFilter === code
+                ? 'bg-brand text-white shadow-sm'
+                : 'border border-line bg-surface text-muted hover:text-ink'
+            }`}
+          >
+            {code === 'all' ? 'All (C1–C8)' : code}
+          </button>
+        ))}
+      </div>
+
+      {isMobileShell ? (
+        <div className="space-y-2.5">
+          {filteredDocs.map((doc, idx) => (
+            <Card key={doc.id} className="p-3.5 space-y-2">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-ink truncate">
+                    <span className="text-brand font-mono mr-1.5">{getCCode(doc.category, idx)}</span>
+                    {doc.title}
+                  </p>
+                  <p className="text-xs text-muted truncate">{doc.company} · {doc.workSite}</p>
+                </div>
+                <Badge tone={doc.status === 'valid' ? 'sage' : doc.status === 'expiring-soon' ? 'gold' : 'danger'} dot>
+                  {doc.status}
+                </Badge>
+              </div>
+              <div className="flex items-center justify-between text-xs pt-1">
+                <Badge tone="neutral">{doc.category}</Badge>
+                <span className="text-muted">Exp: {doc.expiryDate}</span>
+              </div>
+              {doc.status !== 'valid' && (
+                <div className="pt-1.5 border-t border-line/70 flex justify-end">
+                  <Button size="sm" variant="primary" onClick={() => { markRenewed(doc.id); notify({ tone: 'success', title: 'Document marked renewed' }) }}>
+                    Mark Renewed
+                  </Button>
+                </div>
+              )}
+            </Card>
+          ))}
+        </div>
+      ) : (
       <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="table-shell">
@@ -78,9 +164,12 @@ export function ComplianceDocumentsPage() {
               </tr>
             </thead>
             <tbody>
-              {docs.map((doc) => (
+              {filteredDocs.map((doc, idx) => (
                 <tr key={doc.id}>
-                  <td className="font-semibold text-ink">{doc.title}</td>
+                  <td className="font-semibold text-ink">
+                    <Badge tone="brand" className="mr-2 font-mono">{getCCode(doc.category, idx)}</Badge>
+                    {doc.title}
+                  </td>
                   <td><Badge tone="neutral">{doc.category}</Badge></td>
                   <td>
                     <div className="text-sm text-ink">{doc.company}</div>
@@ -105,6 +194,7 @@ export function ComplianceDocumentsPage() {
           </table>
         </div>
       </Card>
+      )}
 
       <Modal
         open={open}

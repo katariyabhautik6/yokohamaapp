@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { Layout } from './components/layout/Layout'
 import { ComingSoonDialog } from './components/ui/ComingSoonDialog'
 import { ToastViewport } from './components/ui/ToastViewport'
+import { PinLoginModal } from './components/auth/PinLoginModal'
 
 // Page imports
 import { DashboardPage } from './pages/DashboardPage'
@@ -35,7 +36,9 @@ import { UserManagementPage } from './pages/UserManagementPage'
 import { RolesPermissionsPage } from './pages/RolesPermissionsPage'
 import { SitesCompaniesPage } from './pages/SitesCompaniesPage'
 import { SettingsPage } from './pages/SettingsPage'
+import { NotificationsPage } from './pages/NotificationsPage'
 import { ReportsPage } from './pages/ReportsPage'
+import { MenuPage } from './pages/MenuPage'
 
 function App() {
   return (
@@ -43,6 +46,7 @@ function App() {
       <ComingSoonDialog />
       <ToastViewport />
       <BrowserRouter>
+        <PinLoginModal />
         <Routes>
           {/* Public referral page - outside main layout */}
           <Route path="public-referral" element={<PublicReferralPage />} />
@@ -80,6 +84,8 @@ function App() {
             <Route path="admin/users" element={<UserManagementPage />} />
             <Route path="admin/roles" element={<RolesPermissionsPage />} />
             <Route path="admin/sites" element={<SitesCompaniesPage />} />
+            <Route path="notifications" element={<NotificationsPage />} />
+            <Route path="menu" element={<MenuPage />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
         </Routes>

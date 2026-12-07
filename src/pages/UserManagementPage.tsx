@@ -29,7 +29,7 @@ const ROLE_TONES: Record<AppUserRecord['role'], 'sky' | 'gold' | 'plum' | 'brand
 }
 
 export function UserManagementPage() {
-  const { notify } = useApp()
+  const { notify, isMobileShell } = useApp()
   const navigate = useNavigate()
   const [users, setUsers] = useState<AppUserRecord[]>(
     () => readJson<AppUserRecord[]>('hr.users', [], (v): v is AppUserRecord[] => Array.isArray(v)) || [],
@@ -105,7 +105,7 @@ export function UserManagementPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 mb-5">
+      <div className={`grid gap-3 mb-4 ${isMobileShell ? 'grid-cols-3' : 'grid-cols-1 sm:grid-cols-3 gap-4 mb-5'}`}>
         <Card className="p-4">
           <p className="text-xs text-muted mb-1">Total Users</p>
           <p className="font-display text-2xl font-bold text-ink">{users.length}</p>
@@ -150,7 +150,34 @@ export function UserManagementPage() {
         </div>
       </Card>
 
-      {/* Users Table */}
+      {/* Users List / Table */}
+      {isMobileShell ? (
+        <div className="space-y-2.5">
+          {filtered.map((user) => (
+            <Card key={user.id} className="p-3.5 space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-ink truncate">{user.name}</p>
+                  <p className="text-xs text-muted truncate">{user.email}</p>
+                </div>
+                <Badge tone={user.status === 'active' ? 'sage' : user.status === 'invited' ? 'sky' : 'neutral'}>
+                  {user.status}
+                </Badge>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <Badge tone={ROLE_TONES[user.role]} dot>{user.role}</Badge>
+                <span className="text-muted truncate">{user.workSite}</span>
+              </div>
+              <div className="flex items-center justify-between pt-1.5 border-t border-line/70 text-[11px] text-muted">
+                <span>Active: {user.lastActive}</span>
+                <Button size="sm" variant="secondary" onClick={() => toggleStatus(user.id)}>
+                  {user.status === 'active' ? 'Deactivate' : 'Activate'}
+                </Button>
+              </div>
+            </Card>
+          ))}
+        </div>
+      ) : (
       <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="table-shell">
@@ -197,6 +224,7 @@ export function UserManagementPage() {
           </table>
         </div>
       </Card>
+      )}
 
       <Modal
         open={inviteOpen}

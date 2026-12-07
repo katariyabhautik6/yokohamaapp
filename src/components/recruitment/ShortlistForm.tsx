@@ -18,6 +18,9 @@ export function ShortlistForm({ initialData, candidates, jobs, onSave, onClose, 
     candidateId: initialData?.candidateId || '',
     jobRequirementId: initialData?.jobRequirementId || '',
     interviewStatus: initialData?.interviewStatus || 'scheduled',
+    interviewDate: initialData?.interviewDate || new Date(Date.now() + 86400000).toISOString().slice(0, 16),
+    interviewer: initialData?.interviewer || 'HR Panel / Site Lead',
+    interviewVenue: initialData?.interviewVenue || 'Plant HR Office / Gate 1',
   })
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [submitting, setSubmitting] = useState(false)
@@ -107,6 +110,38 @@ export function ShortlistForm({ initialData, candidates, jobs, onSave, onClose, 
               ))}
             </Select>
             {errors.interviewStatus && <p className="text-xs text-danger">{errors.interviewStatus}</p>}
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <label className="text-xs font-semibold text-faint">Interview Date &amp; Time</label>
+            <input
+              type="datetime-local"
+              value={form.interviewDate}
+              onChange={(e) => setForm({ ...form, interviewDate: e.target.value })}
+              className="h-9 rounded-xl border border-line bg-surface px-3 text-sm text-ink focus:outline-none focus:border-brand/60"
+            />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <label className="text-xs font-semibold text-faint">Interviewer Name</label>
+            <input
+              type="text"
+              value={form.interviewer}
+              onChange={(e) => setForm({ ...form, interviewer: e.target.value })}
+              placeholder="Interviewer / Site Manager"
+              className="h-9 rounded-xl border border-line bg-surface px-3 text-sm text-ink focus:outline-none focus:border-brand/60"
+            />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <label className="text-xs font-semibold text-faint">Venue / Mode</label>
+            <input
+              type="text"
+              value={form.interviewVenue}
+              onChange={(e) => setForm({ ...form, interviewVenue: e.target.value })}
+              placeholder="Site Office / Phone Interview"
+              className="h-9 rounded-xl border border-line bg-surface px-3 text-sm text-ink focus:outline-none focus:border-brand/60"
+            />
           </div>
         </div>
 

@@ -1,6 +1,7 @@
 import { X } from 'lucide-react'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useApp } from '../../context/AppContext'
 import { cn } from '../../lib/utils'
 
 const sizes = {
@@ -28,6 +29,7 @@ export function Modal({
   size?: keyof typeof sizes
   icon?: ReactNode
 }) {
+  const { isMobileShell } = useApp()
   const panelRef = useRef<HTMLDivElement>(null)
   const previouslyFocused = useRef<HTMLElement | null>(null)
   const closeRef = useRef(onClose)
@@ -101,11 +103,14 @@ export function Modal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[90] flex items-end justify-center p-0 sm:items-center sm:p-6"
+      className={cn(
+        'fixed inset-0 z-[90] flex justify-center',
+        isMobileShell ? 'items-end p-0' : 'items-end p-0 sm:items-center sm:p-6',
+      )}
       role="presentation"
     >
       <div
-        className="absolute inset-0 animate-fade-in bg-[rgb(28_20_14_/_0.5)] backdrop-blur-[3px]"
+        className="absolute inset-0 animate-fade-in bg-[rgb(15_23_42_/_0.55)] backdrop-blur-[3px]"
         onClick={onClose}
         aria-hidden
       />
@@ -117,11 +122,18 @@ export function Modal({
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
         className={cn(
-          'relative z-10 flex max-h-[92vh] w-full animate-scale-in flex-col overflow-hidden rounded-t-3xl border border-line bg-surface shadow-pop sm:rounded-3xl',
-          sizes[size],
+          'relative z-10 flex max-h-[90vh] w-full flex-col overflow-hidden border border-line bg-surface shadow-pop',
+          isMobileShell
+            ? 'max-w-[420px] animate-sheet-up rounded-t-3xl rounded-b-none pb-safe'
+            : cn('animate-scale-in rounded-t-3xl sm:rounded-3xl', sizes[size]),
         )}
       >
-        <header className="flex items-start gap-3 border-b border-line/80 px-5 py-4 sm:px-6">
+        {isMobileShell && (
+          <div className="flex justify-center pt-2.5 pb-0.5 shrink-0" aria-hidden>
+            <span className="h-1 w-10 rounded-full bg-line" />
+          </div>
+        )}
+        <header className="flex items-start gap-3 border-b border-line/80 px-5 py-3.5 sm:px-6">
           {icon}
           <div className="min-w-0 flex-1">
             <h2 id={titleId} className="font-display text-lg font-semibold tracking-[-0.02em] text-ink">

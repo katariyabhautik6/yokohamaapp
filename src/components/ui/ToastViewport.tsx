@@ -9,11 +9,13 @@ const toneStyles = {
 } as const
 
 export function ToastViewport() {
-  const { toasts, dismissToast } = useApp()
+  const { toasts, dismissToast, isMobileShell } = useApp()
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-3 bottom-3 z-[100] flex flex-col items-center gap-2 sm:inset-x-auto sm:bottom-5 sm:right-5 sm:items-end"
+      className={`pointer-events-none fixed inset-x-3 z-[100] flex flex-col items-center gap-2 ${
+        isMobileShell ? 'bottom-20 sm:bottom-24' : 'sm:inset-x-auto sm:bottom-5 sm:right-5 sm:items-end bottom-20'
+      }`}
       aria-live="polite"
       aria-atomic="false"
     >

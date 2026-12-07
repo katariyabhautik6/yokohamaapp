@@ -1,20 +1,36 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowUpRight,
+  Briefcase,
+  Building2,
   Calendar,
+  CalendarCheck2,
   CalendarClock,
   CalendarOff,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  ClipboardCheck,
   Clock,
   Download,
+  FileText,
   FolderCheck,
   HandCoins,
   Home,
+  IndianRupee,
+  Landmark,
+  LogIn,
+  LogOut,
+  MapPin,
   Plus,
+  Receipt,
   Search,
+  ShieldAlert,
+  Sparkles,
   TrendingDown,
   TrendingUp,
   UserCheck,
+  UserPlus,
   UserX,
   Users,
   Wallet,
@@ -22,25 +38,39 @@ import {
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { canAccessPath } from '../data/roles'
-import type { ComplianceDocRecord, InvoiceRecord } from '../data/seedDemoWorkspace'
+import type { ComplianceDocRecord, GstRecord, InvoiceRecord, PfEsicRecord } from '../data/seedDemoWorkspace'
 import { useHRDashboard } from '../hooks/useHRDashboard'
+import { evaluateAttendanceTiming, generateHrInsights, SHIFTS } from '../lib/hrEngine'
+import { getRoleVisualMeta } from '../lib/roleMeta'
 import { readJson, writeJson } from '../lib/storage'
 import type {
   AdvanceSalaryEntry,
   Attendance,
   AttendanceStatus,
+  Candidate,
   Employee,
   EmployeeQuery,
+  FollowUp,
+  JobRequirement,
+  LeaveRequest,
   PayrollCycle,
+  Referral,
+  ShiftId,
+  ShortlistedCandidate,
   WorkSite,
 } from '../types'
+import { HrGreetingIllustration } from '../components/hr/HrGreetingIllustration'
 import { Avatar } from '../components/ui/Avatar'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Input } from '../components/ui/Input'
 import { Modal } from '../components/ui/Modal'
-import { ScrollReveal } from '../components/ui/ScrollReveal'
+import {
+  CountUpValue,
+  ScrollParallax,
+  ScrollReveal,
+} from '../components/ui/ScrollReveal'
 import { Select } from '../components/ui/Select'
 
 interface KpiCardItem {
@@ -65,22 +95,74 @@ const STATUS_LABEL: Record<AttendanceStatus, string> = {
 }
 
 export function DashboardPage() {
-  const { activeRole, notify } = useApp()
+  const { activeRole, notify, isMobileShell, setLeaveModalOpen, addQuickEntry, dashboard } = useApp()
   const navigate = useNavigate()
   const dashboardData = useHRDashboard()
   const { hr } = dashboardData
 
-  // Live LocalStorage workspace data
-  const employeesList = readJson<Employee[]>('hr.employees', [], (v): v is Employee[] => Array.isArray(v)) || []
-  const sitesList = readJson<WorkSite[]>('hr.sites', [], (v): v is WorkSite[] => Array.isArray(v)) || []
+  // Live LocalStorage workspace data (memoized so filters/scroll never re-parse JSON)
+  const employeesList = useMemo(
+    () => readJson<Employee[]>('hr.employees', [], (v): v is Employee[] => Array.isArray(v)) || [],
+    [],
+  )
+  const sitesList = useMemo(
+    () => readJson<WorkSite[]>('hr.sites', [], (v): v is WorkSite[] => Array.isArray(v)) || [],
+    [],
+  )
   const [attendanceList, setAttendanceList] = useState<Attendance[]>(
     () => readJson<Attendance[]>('hr.attendance', [], (v): v is Attendance[] => Array.isArray(v)) || [],
   )
-  const payrollCycles = readJson<PayrollCycle[]>('hr.payrollCycles', [], (v): v is PayrollCycle[] => Array.isArray(v)) || []
-  const advanceList = readJson<AdvanceSalaryEntry[]>('hr.advanceRequests', [], (v): v is AdvanceSalaryEntry[] => Array.isArray(v)) || []
-  const queryList = readJson<EmployeeQuery[]>('hr.employeeQueries', [], (v): v is EmployeeQuery[] => Array.isArray(v)) || []
-  const invoiceList = readJson<InvoiceRecord[]>('accounting.invoices', [], (v): v is InvoiceRecord[] => Array.isArray(v)) || []
-  const complianceList = readJson<ComplianceDocRecord[]>('accounting.compliance', [], (v): v is ComplianceDocRecord[] => Array.isArray(v)) || []
+  const [leaveRequests, setLeaveRequests] = useState<LeaveRequest[]>(
+    () => readJson<LeaveRequest[]>('hr.leaveRequests', [], (v): v is LeaveRequest[] => Array.isArray(v)) || [],
+  )
+  const payrollCycles = useMemo(
+    () => readJson<PayrollCycle[]>('hr.payrollCycles', [], (v): v is PayrollCycle[] => Array.isArray(v)) || [],
+    [],
+  )
+  const advanceList = useMemo(
+    () => readJson<AdvanceSalaryEntry[]>('hr.advanceRequests', [], (v): v is AdvanceSalaryEntry[] => Array.isArray(v)) || [],
+    [],
+  )
+  const queryList = useMemo(
+    () => readJson<EmployeeQuery[]>('hr.employeeQueries', [], (v): v is EmployeeQuery[] => Array.isArray(v)) || [],
+    [],
+  )
+  const invoiceList = useMemo(
+    () => readJson<InvoiceRecord[]>('accounting.invoices', [], (v): v is InvoiceRecord[] => Array.isArray(v)) || [],
+    [],
+  )
+  const complianceList = useMemo(
+    () => readJson<ComplianceDocRecord[]>('accounting.compliance', [], (v): v is ComplianceDocRecord[] => Array.isArray(v)) || [],
+    [],
+  )
+  const gstList = useMemo(
+    () => readJson<GstRecord[]>('accounting.gst', [], (v): v is GstRecord[] => Array.isArray(v)) || [],
+    [],
+  )
+  const pfEsicList = useMemo(
+    () => readJson<PfEsicRecord[]>('accounting.pfEsic', [], (v): v is PfEsicRecord[] => Array.isArray(v)) || [],
+    [],
+  )
+  const candidatesList = useMemo(
+    () => readJson<Candidate[]>('candidates', [], (v): v is Candidate[] => Array.isArray(v)) || [],
+    [],
+  )
+  const jobRequirementsList = useMemo(
+    () => readJson<JobRequirement[]>('job-requirements', [], (v): v is JobRequirement[] => Array.isArray(v)) || [],
+    [],
+  )
+  const referralsList = useMemo(
+    () => readJson<Referral[]>('referrals', [], (v): v is Referral[] => Array.isArray(v)) || [],
+    [],
+  )
+  const followUpsList = useMemo(
+    () => readJson<FollowUp[]>('follow-ups', [], (v): v is FollowUp[] => Array.isArray(v)) || [],
+    [],
+  )
+  const shortlistedList = useMemo(
+    () => readJson<ShortlistedCandidate[]>('shortlisted', [], (v): v is ShortlistedCandidate[] => Array.isArray(v)) || [],
+    [],
+  )
 
   // Available dates in attendance logs
   const availableDates = useMemo(() => {
@@ -97,18 +179,41 @@ export function DashboardPage() {
   const [rosterSearch, setRosterSearch] = useState('')
   const [expandedEmpId, setExpandedEmpId] = useState<string | null>(employeesList[0]?.id ?? null)
 
-  // Quick Mark Attendance Modal state
+  // Quick Mark Attendance & Drilldown Modal state
   const [markOpen, setMarkOpen] = useState(false)
+  const [leaveListOpen, setLeaveListOpen] = useState(false)
+  const [drillSiteId, setDrillSiteId] = useState<string | null>(null)
+  const [activeShift, setActiveShift] = useState<ShiftId>('general')
   const [markEmpId, setMarkEmpId] = useState(employeesList[0]?.id ?? '')
   const [markDate, setMarkDate] = useState(availableDates[0] ?? '2026-12-02')
   const [markStatus, setMarkStatus] = useState<AttendanceStatus>('present')
   const [markRemarks, setMarkRemarks] = useState('')
 
+  // Sync live attendance & leave changes across workspace
+  useEffect(() => {
+    const syncAttendance = () => {
+      const latest = readJson<Attendance[]>('hr.attendance', [], (v): v is Attendance[] => Array.isArray(v)) || []
+      setAttendanceList(latest)
+    }
+    const syncLeaves = () => {
+      const latest = readJson<LeaveRequest[]>('hr.leaveRequests', [], (v): v is LeaveRequest[] => Array.isArray(v)) || []
+      setLeaveRequests(latest)
+    }
+    window.addEventListener('yokohama:attendance-updated', syncAttendance)
+    window.addEventListener('yokohama:leave-updated', syncLeaves)
+    return () => {
+      window.removeEventListener('yokohama:attendance-updated', syncAttendance)
+      window.removeEventListener('yokohama:leave-updated', syncLeaves)
+    }
+  }, [])
+
   // Scroll animation states
   const [barsAnimated, setBarsAnimated] = useState(false)
   const [gaugeAnimated, setGaugeAnimated] = useState(false)
+  const [pulseAnimated, setPulseAnimated] = useState(false)
   const barsRef = useRef<HTMLDivElement>(null)
   const gaugeRef = useRef<HTMLDivElement>(null)
+  const pulseRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const observeOnce = (el: HTMLElement | null, onEnter: () => void) => {
@@ -131,9 +236,11 @@ export function DashboardPage() {
 
     const stopBars = observeOnce(barsRef.current, () => setBarsAnimated(true))
     const stopGauge = observeOnce(gaugeRef.current, () => setGaugeAnimated(true))
+    const stopPulse = observeOnce(pulseRef.current, () => setPulseAnimated(true))
     return () => {
       stopBars()
       stopGauge()
+      stopPulse()
     }
   }, [])
 
@@ -238,16 +345,120 @@ export function DashboardPage() {
   const pendingAdvancesCount = advanceList.filter((a) => a.status === 'pending').length
   const openQueriesCount = queryList.filter((q) => q.status !== 'resolved' && q.status !== 'rejected').length
 
+  const roleVisual = getRoleVisualMeta(activeRole.id)
+  const RoleIcon = roleVisual.icon
+
+  // Active user's shift record for live Punch-In / Punch-Out & role cards
+  const selfEmployee = useMemo(
+    () => employeesList.find((e) => e.employeeCode === activeRole.profile.employeeCode) ?? employeesList[0],
+    [employeesList, activeRole.profile.employeeCode],
+  )
+  const selfTodayRecord = useMemo(
+    () =>
+      selfEmployee
+        ? attendanceList.find(
+            (a) =>
+              (a.employeeId === selfEmployee.id || a.employeeCode === selfEmployee.employeeCode) &&
+              a.date === selectedDate,
+          )
+        : undefined,
+    [attendanceList, selfEmployee, selectedDate],
+  )
+
   const roleTitle =
-    activeRole.id === 'management-accounts' ? 'Admin Dashboard' : `${activeRole.name} Dashboard`
+    activeRole.id === 'management-accounts' ? 'Admin & Accounts Dashboard' : `${activeRole.name} Dashboard`
 
   const leaveNamesPreview =
     attendanceStats.leaveList.length > 0
       ? attendanceStats.leaveList.map((r) => r.employee.fullName).join(', ')
       : 'None'
 
-  // Company-wide 8 KPI cards for all roles (Attendance + Leave + Workforce Overview)
-  const kpiCards: KpiCardItem[] = [
+  // Role-scoped metrics computed from persisted workspace stores
+  const supervisorSite = useMemo(() => {
+    const profileSiteKey = activeRole.profile.workSite.split('·')[0].trim().toLowerCase()
+    return (
+      sitesList.find(
+        (s) =>
+          s.name.toLowerCase().includes(profileSiteKey) ||
+          s.id.toLowerCase().includes(profileSiteKey),
+      ) ?? sitesList[0]
+    )
+  }, [sitesList, activeRole.profile.workSite])
+
+  const supervisorTeamStats = useMemo(() => {
+    const rows = supervisorSite
+      ? employeeAttendanceRows.filter((r) => r.employee.workSite === supervisorSite.id)
+      : employeeAttendanceRows
+    const total = rows.length
+    const present = rows.filter((r) => r.status === 'present').length
+    const leave = rows.filter((r) => r.status === 'leave').length
+    const absent = rows.filter((r) => r.status === 'absent').length
+    const halfLate = rows.filter((r) => r.status === 'half-day' || r.status === 'late').length
+    const rate = total > 0 ? Math.round(((present + halfLate * 0.5) / total) * 100) : 0
+    return { rows, total, present, leave, absent, halfLate, rate }
+  }, [employeeAttendanceRows, supervisorSite])
+
+  const empMyAdvances = useMemo(
+    () => advanceList.filter((a) => a.employeeCode === activeRole.profile.employeeCode),
+    [advanceList, activeRole.profile.employeeCode],
+  )
+  const empMyQueries = useMemo(
+    () => queryList.filter((q) => q.employeeCode === activeRole.profile.employeeCode),
+    [queryList, activeRole.profile.employeeCode],
+  )
+  const empMyLeaves = useMemo(
+    () => leaveRequests.filter((l) => l.employeeCode === activeRole.profile.employeeCode),
+    [leaveRequests, activeRole.profile.employeeCode],
+  )
+  const pendingLeavesCount = leaveRequests.filter((l) => l.status === 'pending').length
+
+  const recruitmentStats = useMemo(() => {
+    const totalCandidates = candidatesList.length
+    const openJobs = jobRequirementsList.filter((j) => j.status === 'open').length
+    const totalJobs = jobRequirementsList.length
+    const shortlisted = shortlistedList.length
+    const scheduledInterviews = shortlistedList.filter((s) => s.interviewStatus === 'scheduled').length
+    const pendingFollowUps = followUpsList.filter(
+      (f) => f.callStatus === 'not-contacted' || f.callStatus === 'interested',
+    ).length
+    const referrals = referralsList.length
+    const shortlistRate = totalCandidates > 0 ? Math.round((shortlisted / totalCandidates) * 100) : 0
+    return {
+      totalCandidates,
+      openJobs,
+      totalJobs,
+      shortlisted,
+      scheduledInterviews,
+      pendingFollowUps,
+      referrals,
+      shortlistRate,
+    }
+  }, [candidatesList, jobRequirementsList, shortlistedList, followUpsList, referralsList])
+
+  const accountingStats = useMemo(() => {
+    const pendingInvoices = invoiceList.filter((i) => i.status !== 'paid')
+    const pendingAmount = pendingInvoices.reduce((sum, i) => sum + (i.amount || 0), 0)
+    const dueGst = gstList.filter((g) => g.status !== 'filed').length
+    const pendingPf = pfEsicList.filter((p) => p.status !== 'filed').length
+    const complianceAlerts = complianceList.filter((c) => c.status !== 'valid').length
+    return {
+      pendingInvoicesCount: pendingInvoices.length,
+      totalInvoicesCount: invoiceList.length,
+      pendingAmount,
+      dueGst,
+      pendingPf,
+      complianceAlerts,
+      totalCompliance: complianceList.length,
+    }
+  }, [invoiceList, gstList, pfEsicList, complianceList])
+
+  const orderedSiteBars = useMemo(() => {
+    if (activeRole.id !== 'supervisor' || !supervisorSite) return siteBars
+    return [...siteBars].sort((a, b) => (a.id === supervisorSite.id ? -1 : b.id === supervisorSite.id ? 1 : 0))
+  }, [siteBars, activeRole.id, supervisorSite])
+
+  // Role-adapted 8 Desktop KPI cards
+  const baseCompanyKpiCards: KpiCardItem[] = [
     {
       id: 'att-present',
       label: 'Employees Present Today',
@@ -341,6 +552,263 @@ export function DashboardPage() {
     },
   ]
 
+  const kpiCards: KpiCardItem[] = (() => {
+    if (activeRole.id === 'employee') {
+      return [
+        {
+          id: 'emp-present',
+          label: 'My Present Days',
+          value: `${activeRole.attendance.presentDays}/${activeRole.attendance.workingDays}`,
+          trend: `${activeRole.attendance.recordedPercent}% monthly`,
+          trendUp: true,
+          linkLabel: 'My Attendance',
+          onClick: () => navigate('/hr/attendance'),
+          iconBg: 'bg-[#16A34A]',
+          icon: UserCheck,
+        },
+        {
+          id: 'emp-salary',
+          label: 'Net Salary Payable',
+          value: `₹${activeRole.salary.netPayable.toLocaleString('en-IN')}`,
+          trend: activeRole.salary.paymentStatus,
+          trendUp: true,
+          linkLabel: 'Salary Breakdown',
+          onClick: () => navigate('/hr/salary-status'),
+          iconBg: 'bg-[#F26522]',
+          icon: IndianRupee,
+        },
+        {
+          id: 'emp-leaves',
+          label: 'Leave Applications',
+          value: `${empMyLeaves.length}`,
+          trend: `${activeRole.attendance.leaveDays} used this mo.`,
+          trendUp: true,
+          linkLabel: 'Apply Leave',
+          onClick: () => setLeaveModalOpen(true),
+          iconBg: 'bg-[#F59E0B]',
+          icon: CalendarOff,
+        },
+        {
+          id: 'emp-half',
+          label: 'Half Days / Absent',
+          value: `${activeRole.attendance.halfDays} / ${activeRole.attendance.absentDays}`,
+          trend: activeRole.attendance.month,
+          trendUp: activeRole.attendance.absentDays === 0,
+          linkLabel: 'Attendance Log',
+          onClick: () => navigate('/hr/attendance'),
+          iconBg: 'bg-[#2563EB]',
+          icon: Clock,
+        },
+        {
+          id: 'emp-payslips',
+          label: 'Monthly Payslips',
+          value: '2 Ready',
+          trend: activeRole.salary.payCycle,
+          trendUp: true,
+          linkLabel: 'Download Payslip',
+          onClick: () => navigate('/hr/payslips'),
+          iconBg: 'bg-[#0F766E]',
+          icon: FileText,
+        },
+        {
+          id: 'emp-advances',
+          label: 'My Advance Requests',
+          value: `${empMyAdvances.length}`,
+          trend: `₹${activeRole.salary.advanceDeduction.toLocaleString('en-IN')}/mo EMI`,
+          trendUp: true,
+          linkLabel: 'Advance Salary',
+          onClick: () => navigate('/support/advance-salary'),
+          iconBg: 'bg-[#9333EA]',
+          icon: HandCoins,
+        },
+        {
+          id: 'emp-bank',
+          label: 'Bank Verification',
+          value: activeRole.bank.status,
+          trend: activeRole.bank.bankName,
+          trendUp: activeRole.bank.status === 'Verified',
+          linkLabel: 'Bank Details',
+          onClick: () => navigate('/support/bank-details'),
+          iconBg: 'bg-[#1B2E3C]',
+          icon: Landmark,
+        },
+        {
+          id: 'emp-queries',
+          label: 'My HR Queries',
+          value: `${empMyQueries.length}`,
+          trend: `Supervisor: ${activeRole.profile.supervisor.split('(')[0].trim()}`,
+          trendUp: empMyQueries.length === 0,
+          linkLabel: 'Raise Query',
+          onClick: () => navigate('/support/queries'),
+          iconBg: 'bg-[#374151]',
+          icon: Sparkles,
+        },
+      ]
+    }
+    if (activeRole.id === 'supervisor') {
+      const siteShort = supervisorSite?.name.split('·')[0].trim() ?? 'My Site'
+      return [
+        {
+          id: 'sup-present',
+          label: `${siteShort} Present`,
+          value: `${supervisorTeamStats.present}/${supervisorTeamStats.total}`,
+          trend: `${supervisorTeamStats.rate}% site rate`,
+          trendUp: true,
+          linkLabel: 'Inspect Site',
+          onClick: () => supervisorSite && setDrillSiteId(supervisorSite.id),
+          iconBg: 'bg-[#16A34A]',
+          icon: ClipboardCheck,
+        },
+        ...baseCompanyKpiCards.slice(1, 5),
+        {
+          id: 'sup-pending-leaves',
+          label: 'Pending Leave Approvals',
+          value: `${pendingLeavesCount}`,
+          trend: 'Awaiting review',
+          trendUp: pendingLeavesCount === 0,
+          linkLabel: 'Review Leaves',
+          onClick: () => setLeaveListOpen(true),
+          iconBg: 'bg-[#1B2E3C]',
+          icon: CalendarCheck2,
+        },
+        baseCompanyKpiCards[6],
+        {
+          id: 'sup-jobs',
+          label: 'Open Site Roles',
+          value: `${recruitmentStats.openJobs}`,
+          trend: `${recruitmentStats.totalCandidates} candidates`,
+          trendUp: true,
+          linkLabel: 'Job Requirements',
+          onClick: () => navigate('/recruitment/job-requirements'),
+          iconBg: 'bg-[#0F766E]',
+          icon: Briefcase,
+        },
+      ]
+    }
+    if (activeRole.id === 'recruitment-staff') {
+      return [
+        {
+          id: 'rec-cand',
+          label: 'Total Candidates',
+          value: `${recruitmentStats.totalCandidates}`,
+          trend: `${recruitmentStats.shortlistRate}% shortlisted`,
+          trendUp: true,
+          linkLabel: 'Candidate Pool',
+          onClick: () => navigate('/recruitment/candidates'),
+          iconBg: 'bg-[#7C3AED]',
+          icon: Users,
+        },
+        {
+          id: 'rec-jobs',
+          label: 'Open Job Roles',
+          value: `${recruitmentStats.openJobs}/${recruitmentStats.totalJobs}`,
+          trend: 'Active requisitions',
+          trendUp: true,
+          linkLabel: 'Job Requirements',
+          onClick: () => navigate('/recruitment/job-requirements'),
+          iconBg: 'bg-[#F26522]',
+          icon: Briefcase,
+        },
+        {
+          id: 'rec-short',
+          label: 'Shortlisted & Interviews',
+          value: `${recruitmentStats.shortlisted}`,
+          trend: `${recruitmentStats.scheduledInterviews} scheduled`,
+          trendUp: true,
+          linkLabel: 'Interview Board',
+          onClick: () => navigate('/recruitment/shortlisted'),
+          iconBg: 'bg-[#16A34A]',
+          icon: UserCheck,
+        },
+        {
+          id: 'rec-follow',
+          label: 'Pending Follow-Ups',
+          value: `${recruitmentStats.pendingFollowUps}`,
+          trend: `${followUpsList.length} total logs`,
+          trendUp: recruitmentStats.pendingFollowUps === 0,
+          linkLabel: 'Open Follow-Ups',
+          onClick: () => navigate('/recruitment/follow-ups'),
+          iconBg: 'bg-[#F59E0B]',
+          icon: Clock,
+        },
+        {
+          id: 'rec-ref',
+          label: 'Employee Referrals',
+          value: `${recruitmentStats.referrals}`,
+          trend: 'Bonus pipeline',
+          trendUp: true,
+          linkLabel: 'View Referrals',
+          onClick: () => navigate('/recruitment/referrals'),
+          iconBg: 'bg-[#2563EB]',
+          icon: UserPlus,
+        },
+        baseCompanyKpiCards[0],
+        {
+          id: 'rec-salary',
+          label: 'My Net Salary',
+          value: `₹${activeRole.salary.netPayable.toLocaleString('en-IN')}`,
+          trend: activeRole.salary.paymentStatus,
+          trendUp: true,
+          linkLabel: 'Salary Status',
+          onClick: () => navigate('/hr/salary-status'),
+          iconBg: 'bg-[#1B2E3C]',
+          icon: IndianRupee,
+        },
+        baseCompanyKpiCards[1],
+      ]
+    }
+    if (activeRole.id === 'management-accounts') {
+      return [
+        ...baseCompanyKpiCards.slice(0, 4),
+        {
+          id: 'mgt-payroll',
+          label: 'Payroll Cycle Progress',
+          value: `${salaryProgress}%`,
+          trend: activeCycleRecord ? `${activeCycleRecord.month} ${activeCycleRecord.year}` : 'Nov 2026',
+          trendUp: salaryProgress >= 70,
+          linkLabel: 'Run Payroll',
+          onClick: () => navigate('/hr/payroll'),
+          iconBg: 'bg-[#F26522]',
+          icon: Wallet,
+        },
+        {
+          id: 'mgt-inv',
+          label: 'Client Billing Due',
+          value: `${accountingStats.pendingInvoicesCount}/${accountingStats.totalInvoicesCount}`,
+          trend: `₹${Math.round(accountingStats.pendingAmount / 1000)}k pending`,
+          trendUp: accountingStats.pendingInvoicesCount === 0,
+          linkLabel: 'Client Invoices',
+          onClick: () => navigate('/accounting/invoices'),
+          iconBg: 'bg-[#2563EB]',
+          icon: Receipt,
+        },
+        {
+          id: 'mgt-gst-pf',
+          label: 'GST & PF/ESIC Due',
+          value: `${accountingStats.dueGst} / ${accountingStats.pendingPf}`,
+          trend: 'Statutory filings',
+          trendUp: accountingStats.dueGst + accountingStats.pendingPf === 0,
+          linkLabel: 'GST & PF Filings',
+          onClick: () => navigate('/accounting/gst'),
+          iconBg: 'bg-[#7C3AED]',
+          icon: Landmark,
+        },
+        {
+          id: 'mgt-comp',
+          label: 'Compliance Alerts',
+          value: `${accountingStats.complianceAlerts}/${accountingStats.totalCompliance}`,
+          trend: accountingStats.complianceAlerts > 0 ? 'Renewal due' : 'All valid',
+          trendUp: accountingStats.complianceAlerts === 0,
+          linkLabel: 'Compliance Tracker',
+          onClick: () => navigate('/accounting/compliance'),
+          iconBg: 'bg-[#DC2626]',
+          icon: ShieldAlert,
+        },
+      ]
+    }
+    return baseCompanyKpiCards
+  })()
+
   // Filtered live attendance log for Today's Roster
   const filteredAttendanceLog = useMemo(() => {
     const q = rosterSearch.trim().toLowerCase()
@@ -428,138 +896,1434 @@ export function DashboardPage() {
     })
   }
 
+  const formattedSelectedDate = useMemo(() => {
+    const parsed = new Date(`${selectedDate}T00:00:00`)
+    if (Number.isNaN(parsed.getTime())) return selectedDate
+    return parsed.toLocaleDateString('en-GB', {
+      weekday: 'long',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    })
+  }, [selectedDate])
+
+  const shortSelectedDate = useMemo(() => {
+    const parsed = new Date(`${selectedDate}T00:00:00`)
+    if (Number.isNaN(parsed.getTime())) return selectedDate
+    return parsed.toLocaleDateString('en-GB', {
+      day: '2-digit',
+      month: 'short',
+    })
+  }, [selectedDate])
+
+  interface MobileHeroStat {
+    id: string
+    value: string | number
+    label: string
+    toneClass: string
+    onClick: () => void
+  }
+
+  interface MobileOverviewCard {
+    id: string
+    title: string
+    value: string
+    sub: string
+    subTone: string
+    dotColor?: string
+    iconBg: string
+    icon: typeof Users
+    onClick: () => void
+  }
+
+  const heroStats: MobileHeroStat[] = (() => {
+    if (activeRole.id === 'employee') {
+      return [
+        {
+          id: 'h-emp-pres',
+          value: activeRole.attendance.presentDays,
+          label: 'My Present',
+          toneClass: 'text-sage',
+          onClick: () => navigate('/hr/attendance'),
+        },
+        {
+          id: 'h-emp-leave',
+          value: activeRole.attendance.leaveDays,
+          label: 'My Leaves',
+          toneClass: 'text-brand',
+          onClick: () => setLeaveModalOpen(true),
+        },
+        {
+          id: 'h-emp-abs',
+          value: activeRole.attendance.absentDays,
+          label: 'Absent',
+          toneClass: 'text-danger',
+          onClick: () => navigate('/hr/attendance'),
+        },
+        {
+          id: 'h-emp-rate',
+          value: `${activeRole.attendance.recordedPercent}%`,
+          label: 'Att. Rate',
+          toneClass: 'text-sky',
+          onClick: () => navigate('/hr/salary-status'),
+        },
+      ]
+    }
+    if (activeRole.id === 'supervisor') {
+      return [
+        {
+          id: 'h-sup-pres',
+          value: supervisorTeamStats.present,
+          label: 'Site Present',
+          toneClass: 'text-sage',
+          onClick: () => supervisorSite && setDrillSiteId(supervisorSite.id),
+        },
+        {
+          id: 'h-sup-leave',
+          value: supervisorTeamStats.leave,
+          label: 'Site Leave',
+          toneClass: 'text-brand',
+          onClick: () => setLeaveListOpen(true),
+        },
+        {
+          id: 'h-sup-pend',
+          value: pendingLeavesCount,
+          label: 'Approvals',
+          toneClass: 'text-danger',
+          onClick: () => setLeaveListOpen(true),
+        },
+        {
+          id: 'h-sup-rate',
+          value: `${supervisorTeamStats.rate}%`,
+          label: 'Site Rate',
+          toneClass: 'text-sky',
+          onClick: () => navigate('/hr/attendance'),
+        },
+      ]
+    }
+    if (activeRole.id === 'recruitment-staff') {
+      return [
+        {
+          id: 'h-rec-cand',
+          value: recruitmentStats.totalCandidates,
+          label: 'Candidates',
+          toneClass: 'text-sage',
+          onClick: () => navigate('/recruitment/candidates'),
+        },
+        {
+          id: 'h-rec-jobs',
+          value: recruitmentStats.openJobs,
+          label: 'Open Jobs',
+          toneClass: 'text-brand',
+          onClick: () => navigate('/recruitment/job-requirements'),
+        },
+        {
+          id: 'h-rec-short',
+          value: recruitmentStats.shortlisted,
+          label: 'Shortlisted',
+          toneClass: 'text-sky',
+          onClick: () => navigate('/recruitment/shortlisted'),
+        },
+        {
+          id: 'h-rec-follow',
+          value: recruitmentStats.pendingFollowUps,
+          label: 'Follow-Ups',
+          toneClass: 'text-danger',
+          onClick: () => navigate('/recruitment/follow-ups'),
+        },
+      ]
+    }
+    return [
+      {
+        id: 'h-present',
+        value: attendanceStats.presentCount,
+        label: 'Present',
+        toneClass: 'text-sage',
+        onClick: () => {
+          setAttFilterStatus('present')
+          document.getElementById('dash-analytics')?.scrollIntoView({ behavior: 'smooth' })
+        },
+      },
+      {
+        id: 'h-leave',
+        value: attendanceStats.leaveCount,
+        label: 'On Leave',
+        toneClass: 'text-brand',
+        onClick: () => setLeaveListOpen(true),
+      },
+      {
+        id: 'h-absent',
+        value: attendanceStats.absentCount,
+        label: 'Absent',
+        toneClass: 'text-danger',
+        onClick: () => {
+          setAttFilterStatus('absent')
+          document.getElementById('dash-analytics')?.scrollIntoView({ behavior: 'smooth' })
+        },
+      },
+      {
+        id: 'h-half',
+        value: attendanceStats.halfLateCount,
+        label: 'Half Day',
+        toneClass: 'text-sky',
+        onClick: () => navigate('/hr/attendance'),
+      },
+    ]
+  })()
+
+  const defaultOverviewCards: MobileOverviewCard[] = [
+    {
+      id: 'm-present',
+      title: 'Employees Present',
+      value: `${attendanceStats.presentCount}/${attendanceStats.total}`,
+      sub: `↑ ${attendanceStats.presentPct}%`,
+      subTone: 'text-sage',
+      iconBg: 'bg-[#16A34A]',
+      icon: UserCheck,
+      onClick: () => {
+        setAttFilterStatus('present')
+        document.getElementById('dash-analytics')?.scrollIntoView({ behavior: 'smooth' })
+      },
+    },
+    {
+      id: 'm-leave',
+      title: 'On Leave Today',
+      value: `${attendanceStats.leaveCount}`,
+      sub: attendanceStats.leaveList[0]?.employee.fullName || 'None away',
+      subTone: attendanceStats.leaveCount > 0 ? 'text-danger' : 'text-sage',
+      dotColor: attendanceStats.leaveCount > 0 ? 'bg-danger' : 'bg-sage',
+      iconBg: 'bg-[#F26522]',
+      icon: CalendarOff,
+      onClick: () => setLeaveListOpen(true),
+    },
+    {
+      id: 'm-absent',
+      title: 'Absent Today',
+      value: `${attendanceStats.absentCount}`,
+      sub: `${attendanceStats.absentPct}% Absent`,
+      subTone: attendanceStats.absentCount === 0 ? 'text-sage' : 'text-danger',
+      dotColor: attendanceStats.absentCount === 0 ? 'bg-sage' : 'bg-danger',
+      iconBg: 'bg-[#EF4444]',
+      icon: UserX,
+      onClick: () => {
+        setAttFilterStatus('absent')
+        document.getElementById('dash-analytics')?.scrollIntoView({ behavior: 'smooth' })
+      },
+    },
+    {
+      id: 'm-rate',
+      title: 'Attendance Rate',
+      value: `${attendanceStats.attendedPercent}%`,
+      sub: `↑ from ${shortSelectedDate}`,
+      subTone: 'text-sage',
+      iconBg: 'bg-[#2563EB]',
+      icon: Clock,
+      onClick: () => navigate('/hr/attendance'),
+    },
+    {
+      id: 'm-total',
+      title: 'Total Employees',
+      value: `${attendanceStats.total}`,
+      sub: `${sitesList.length} Work Sites`,
+      subTone: 'text-sage',
+      dotColor: 'bg-sage',
+      iconBg: 'bg-[#7C3AED]',
+      icon: Users,
+      onClick: () => navigate(safePath('/hr/employees', '/hr/attendance')),
+    },
+    {
+      id: 'm-half',
+      title: 'Half-Day / Late',
+      value: `${attendanceStats.halfLateCount}`,
+      sub: `${attendanceStats.halfLatePct}% of team`,
+      subTone: 'text-sage',
+      dotColor: 'bg-sage',
+      iconBg: 'bg-[#0F766E]',
+      icon: Building2,
+      onClick: () => navigate('/hr/attendance'),
+    },
+    {
+      id: 'm-adv',
+      title: 'Advance Requests',
+      value: `${advanceList.length}`,
+      sub: `${pendingAdvancesCount} Pending`,
+      subTone: 'text-muted',
+      iconBg: 'bg-[#9333EA]',
+      icon: HandCoins,
+      onClick: () => navigate(safePath('/support/advance-salary', '/hr/attendance')),
+    },
+    {
+      id: 'm-pay',
+      title: 'Payroll & Queries',
+      value: `${salaryProgress}% / ${openQueriesCount}`,
+      sub: activeCycleRecord ? `${activeCycleRecord.month} ${activeCycleRecord.year}` : 'Nov 2026',
+      subTone: 'text-muted',
+      iconBg: 'bg-[#D97706]',
+      icon: Wallet,
+      onClick: () => navigate(safePath('/hr/payroll', '/support/queries')),
+    },
+    {
+      id: 'm-list',
+      title: 'On Leave List',
+      value: `${attendanceStats.awayList.length}`,
+      sub: 'View List',
+      subTone: 'text-sage',
+      iconBg: 'bg-[#16A34A]',
+      icon: CalendarCheck2,
+      onClick: () => setLeaveListOpen(true),
+    },
+  ]
+
+  const mobileOverviewCards: MobileOverviewCard[] = (() => {
+    if (activeRole.id === 'employee') {
+      const todayLabel = selfTodayRecord?.status ? STATUS_LABEL[selfTodayRecord.status] : 'Present'
+      return [
+        {
+          id: 'me-today',
+          title: "Today's Shift",
+          value: todayLabel,
+          sub: selfTodayRecord?.checkInTime ? `In ${selfTodayRecord.checkInTime}` : SHIFTS[activeShift].shortLabel,
+          subTone: 'text-sage',
+          dotColor: 'bg-sage',
+          iconBg: 'bg-[#16A34A]',
+          icon: UserCheck,
+          onClick: () => navigate('/hr/attendance'),
+        },
+        {
+          id: 'me-netpay',
+          title: 'Net Payable',
+          value: `₹${(activeRole.salary.netPayable / 1000).toFixed(1)}k`,
+          sub: activeRole.salary.paymentStatus,
+          subTone: 'text-sage',
+          dotColor: 'bg-sage',
+          iconBg: 'bg-[#F26522]',
+          icon: IndianRupee,
+          onClick: () => navigate('/hr/salary-status'),
+        },
+        {
+          id: 'me-rate',
+          title: 'Monthly Att.',
+          value: `${activeRole.attendance.recordedPercent}%`,
+          sub: `${activeRole.attendance.presentDays}/${activeRole.attendance.workingDays} Days`,
+          subTone: 'text-sage',
+          iconBg: 'bg-[#2563EB]',
+          icon: Clock,
+          onClick: () => navigate('/hr/attendance'),
+        },
+        {
+          id: 'me-payslips',
+          title: 'My Payslips',
+          value: '2 Ready',
+          sub: activeRole.salary.payCycle,
+          subTone: 'text-muted',
+          iconBg: 'bg-[#0F766E]',
+          icon: FileText,
+          onClick: () => navigate('/hr/payslips'),
+        },
+        {
+          id: 'me-leave',
+          title: 'My Leaves',
+          value: `${empMyLeaves.length}`,
+          sub: 'Apply Leave',
+          subTone: 'text-brand',
+          dotColor: 'bg-brand',
+          iconBg: 'bg-[#D97706]',
+          icon: CalendarOff,
+          onClick: () => setLeaveModalOpen(true),
+        },
+        {
+          id: 'me-adv',
+          title: 'My Advances',
+          value: `${empMyAdvances.length}`,
+          sub: `₹${activeRole.salary.advanceDeduction}/mo EMI`,
+          subTone: 'text-muted',
+          iconBg: 'bg-[#9333EA]',
+          icon: HandCoins,
+          onClick: () => navigate('/support/advance-salary'),
+        },
+        {
+          id: 'me-bank',
+          title: 'Bank KYC',
+          value: activeRole.bank.status,
+          sub: activeRole.bank.bankName.split(' ')[0],
+          subTone: activeRole.bank.status === 'Verified' ? 'text-sage' : 'text-gold',
+          dotColor: activeRole.bank.status === 'Verified' ? 'bg-sage' : 'bg-gold',
+          iconBg: 'bg-[#1B2E3C]',
+          icon: Landmark,
+          onClick: () => navigate('/support/bank-details'),
+        },
+        {
+          id: 'me-query',
+          title: 'HR Queries',
+          value: `${empMyQueries.length}`,
+          sub: 'Raise Support',
+          subTone: 'text-muted',
+          iconBg: 'bg-[#7C3AED]',
+          icon: Sparkles,
+          onClick: () => navigate('/support/queries'),
+        },
+        {
+          id: 'me-site',
+          title: 'Work Site',
+          value: activeRole.profile.city,
+          sub: activeRole.profile.workSite.split('·')[0].trim(),
+          subTone: 'text-muted',
+          iconBg: 'bg-[#16A34A]',
+          icon: MapPin,
+          onClick: () => navigate('/hr/salary-status'),
+        },
+      ]
+    }
+    if (activeRole.id === 'supervisor') {
+      const siteShort = supervisorSite?.name.split('·')[0].trim() ?? 'My Site'
+      return [
+        {
+          id: 'ms-present',
+          title: `${siteShort} Team`,
+          value: `${supervisorTeamStats.present}/${supervisorTeamStats.total}`,
+          sub: `${supervisorTeamStats.rate}% Present`,
+          subTone: 'text-sage',
+          dotColor: 'bg-sage',
+          iconBg: 'bg-[#16A34A]',
+          icon: ClipboardCheck,
+          onClick: () => supervisorSite && setDrillSiteId(supervisorSite.id),
+        },
+        defaultOverviewCards[1],
+        {
+          id: 'ms-leaves',
+          title: 'Leave Requests',
+          value: `${pendingLeavesCount}`,
+          sub: 'Needs Approval',
+          subTone: pendingLeavesCount > 0 ? 'text-brand' : 'text-sage',
+          dotColor: pendingLeavesCount > 0 ? 'bg-brand' : 'bg-sage',
+          iconBg: 'bg-[#F26522]',
+          icon: CalendarCheck2,
+          onClick: () => setLeaveListOpen(true),
+        },
+        defaultOverviewCards[3],
+        defaultOverviewCards[4],
+        defaultOverviewCards[5],
+        defaultOverviewCards[6],
+        {
+          id: 'ms-queries',
+          title: 'Site Queries',
+          value: `${openQueriesCount}`,
+          sub: 'Open Tickets',
+          subTone: openQueriesCount > 0 ? 'text-brand' : 'text-sage',
+          iconBg: 'bg-[#D97706]',
+          icon: Sparkles,
+          onClick: () => navigate('/support/queries'),
+        },
+        {
+          id: 'ms-jobs',
+          title: 'Open Site Jobs',
+          value: `${recruitmentStats.openJobs}`,
+          sub: 'Hiring Active',
+          subTone: 'text-sage',
+          iconBg: 'bg-[#0F766E]',
+          icon: Briefcase,
+          onClick: () => navigate('/recruitment/job-requirements'),
+        },
+      ]
+    }
+    if (activeRole.id === 'recruitment-staff') {
+      return [
+        {
+          id: 'mr-cand',
+          title: 'Candidates',
+          value: `${recruitmentStats.totalCandidates}`,
+          sub: 'Active Pool',
+          subTone: 'text-sage',
+          dotColor: 'bg-sage',
+          iconBg: 'bg-[#7C3AED]',
+          icon: Users,
+          onClick: () => navigate('/recruitment/candidates'),
+        },
+        {
+          id: 'mr-jobs',
+          title: 'Open Jobs',
+          value: `${recruitmentStats.openJobs}/${recruitmentStats.totalJobs}`,
+          sub: 'Requirements',
+          subTone: 'text-brand',
+          dotColor: 'bg-brand',
+          iconBg: 'bg-[#F26522]',
+          icon: Briefcase,
+          onClick: () => navigate('/recruitment/job-requirements'),
+        },
+        {
+          id: 'mr-short',
+          title: 'Shortlisted',
+          value: `${recruitmentStats.shortlisted}`,
+          sub: `${recruitmentStats.scheduledInterviews} Interviews`,
+          subTone: 'text-sage',
+          iconBg: 'bg-[#16A34A]',
+          icon: UserCheck,
+          onClick: () => navigate('/recruitment/shortlisted'),
+        },
+        {
+          id: 'mr-follow',
+          title: 'Follow-Ups',
+          value: `${recruitmentStats.pendingFollowUps}`,
+          sub: 'Pending Calls',
+          subTone: recruitmentStats.pendingFollowUps > 0 ? 'text-danger' : 'text-sage',
+          dotColor: recruitmentStats.pendingFollowUps > 0 ? 'bg-danger' : 'bg-sage',
+          iconBg: 'bg-[#D97706]',
+          icon: Clock,
+          onClick: () => navigate('/recruitment/follow-ups'),
+        },
+        {
+          id: 'mr-ref',
+          title: 'Referrals',
+          value: `${recruitmentStats.referrals}`,
+          sub: 'Staff Referred',
+          subTone: 'text-muted',
+          iconBg: 'bg-[#2563EB]',
+          icon: UserPlus,
+          onClick: () => navigate('/recruitment/referrals'),
+        },
+        {
+          id: 'mr-rate',
+          title: 'Conversion',
+          value: `${recruitmentStats.shortlistRate}%`,
+          sub: 'Shortlist Rate',
+          subTone: 'text-sage',
+          iconBg: 'bg-[#0F766E]',
+          icon: TrendingUp,
+          onClick: () => navigate('/recruitment'),
+        },
+        defaultOverviewCards[0],
+        {
+          id: 'mr-pay',
+          title: 'My Net Pay',
+          value: `₹${(activeRole.salary.netPayable / 1000).toFixed(1)}k`,
+          sub: activeRole.salary.paymentStatus,
+          subTone: 'text-sage',
+          iconBg: 'bg-[#1B2E3C]',
+          icon: Wallet,
+          onClick: () => navigate('/hr/salary-status'),
+        },
+        defaultOverviewCards[8],
+      ]
+    }
+    if (activeRole.id === 'management-accounts') {
+      return [
+        defaultOverviewCards[0],
+        defaultOverviewCards[1],
+        defaultOverviewCards[3],
+        {
+          id: 'mm-pay',
+          title: 'Payroll Run',
+          value: `${salaryProgress}%`,
+          sub: activeCycleRecord ? `${activeCycleRecord.month} ${activeCycleRecord.year}` : 'Nov 2026',
+          subTone: 'text-sage',
+          iconBg: 'bg-[#F26522]',
+          icon: Wallet,
+          onClick: () => navigate('/hr/payroll'),
+        },
+        {
+          id: 'mm-inv',
+          title: 'Invoices Due',
+          value: `${accountingStats.pendingInvoicesCount}`,
+          sub: `₹${Math.round(accountingStats.pendingAmount / 1000)}k Pending`,
+          subTone: accountingStats.pendingInvoicesCount > 0 ? 'text-brand' : 'text-sage',
+          dotColor: accountingStats.pendingInvoicesCount > 0 ? 'bg-brand' : 'bg-sage',
+          iconBg: 'bg-[#2563EB]',
+          icon: Receipt,
+          onClick: () => navigate('/accounting/invoices'),
+        },
+        {
+          id: 'mm-gst',
+          title: 'GST Returns',
+          value: `${accountingStats.dueGst}`,
+          sub: 'Due / Draft',
+          subTone: accountingStats.dueGst > 0 ? 'text-danger' : 'text-sage',
+          iconBg: 'bg-[#7C3AED]',
+          icon: Landmark,
+          onClick: () => navigate('/accounting/gst'),
+        },
+        {
+          id: 'mm-pf',
+          title: 'PF / ESIC',
+          value: `${accountingStats.pendingPf}`,
+          sub: 'Pending Challan',
+          subTone: accountingStats.pendingPf > 0 ? 'text-brand' : 'text-sage',
+          iconBg: 'bg-[#0F766E]',
+          icon: FolderCheck,
+          onClick: () => navigate('/accounting/pf-esic'),
+        },
+        {
+          id: 'mm-comp',
+          title: 'Compliance',
+          value: `${accountingStats.complianceAlerts}`,
+          sub: `${accountingStats.totalCompliance} Total Docs`,
+          subTone: accountingStats.complianceAlerts > 0 ? 'text-danger' : 'text-sage',
+          dotColor: accountingStats.complianceAlerts > 0 ? 'bg-danger' : 'bg-sage',
+          iconBg: 'bg-[#DC2626]',
+          icon: ShieldAlert,
+          onClick: () => navigate('/accounting/compliance'),
+        },
+        defaultOverviewCards[6],
+      ]
+    }
+    return defaultOverviewCards
+  })()
+
+  const handleSelfPunch = () => {
+    if (!selfEmployee) return
+    const nowTime = new Date()
+    const hhmm = `${String(nowTime.getHours()).padStart(2, '0')}:${String(nowTime.getMinutes()).padStart(2, '0')}`
+    const nowIso = nowTime.toISOString()
+
+    // If already checked in without checkout -> Punch Out
+    if (selfTodayRecord?.checkInTime && !selfTodayRecord.checkOutTime) {
+      const evalResult = evaluateAttendanceTiming(
+        selfTodayRecord.shift ?? activeShift,
+        selfTodayRecord.checkInTime,
+        hhmm,
+      )
+      const updatedRecord: Attendance = {
+        ...selfTodayRecord,
+        checkOutTime: hhmm,
+        workedHours: evalResult.workedHours,
+        overtimeHours: evalResult.overtimeHours,
+        status: evalResult.recommendedStatus,
+        remarks: evalResult.summary,
+        updatedAt: nowIso,
+      }
+      const next = [updatedRecord, ...attendanceList.filter((a) => a.id !== selfTodayRecord.id)]
+      setAttendanceList(next)
+      writeJson('hr.attendance', next)
+      window.dispatchEvent(new CustomEvent('yokohama:attendance-updated', { detail: { date: selectedDate } }))
+      addQuickEntry('Shift Punched Out', `${selfEmployee.fullName} checked out at ${hhmm}`, 'employee')
+      notify({
+        tone: 'success',
+        title: `Punched Out at ${hhmm}`,
+        description: `${evalResult.summary} · Status: ${STATUS_LABEL[evalResult.recommendedStatus]}`,
+      })
+      return
+    }
+
+    // Punch In
+    const evalResult = evaluateAttendanceTiming(activeShift, hhmm)
+    const remaining = attendanceList.filter(
+      (a) => !(a.employeeId === selfEmployee.id && a.date === selectedDate),
+    )
+    const nextRecord: Attendance = {
+      id: `att-${Date.now().toString(36)}`,
+      employeeId: selfEmployee.id,
+      employeeCode: selfEmployee.employeeCode,
+      employeeName: selfEmployee.fullName,
+      company: selfEmployee.company,
+      workSite: selfEmployee.workSite,
+      date: selectedDate,
+      status: evalResult.recommendedStatus,
+      source: 'manual',
+      shift: activeShift,
+      checkInTime: hhmm,
+      lateMinutes: evalResult.lateMinutes,
+      remarks: evalResult.summary,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    }
+    const next = [nextRecord, ...remaining]
+    setAttendanceList(next)
+    writeJson('hr.attendance', next)
+    window.dispatchEvent(new CustomEvent('yokohama:attendance-updated', { detail: { date: selectedDate } }))
+    addQuickEntry('Shift Punched In', `${selfEmployee.fullName} checked in at ${hhmm}`, 'employee')
+    notify({
+      tone: evalResult.lateMinutes > 0 ? 'warning' : 'success',
+      title: `Punched In at ${hhmm}`,
+      description:
+        evalResult.lateMinutes > 0
+          ? `Marked Late (+${evalResult.lateMinutes}m after ${SHIFTS[activeShift].shortLabel} grace window)`
+          : `On time for ${SHIFTS[activeShift].label}`,
+    })
+  }
+
+  const handleMarkSiteAllPresent = (siteId: string) => {
+    const siteEmployees = employeesList.filter((e) => e.workSite === siteId)
+    const nowIso = new Date().toISOString()
+    let updated = [...attendanceList]
+    siteEmployees.forEach((emp) => {
+      updated = updated.filter((a) => !(a.employeeId === emp.id && a.date === selectedDate))
+      updated.unshift({
+        id: `att-${Date.now().toString(36)}-${emp.id}`,
+        employeeId: emp.id,
+        employeeCode: emp.employeeCode,
+        employeeName: emp.fullName,
+        company: emp.company,
+        workSite: emp.workSite,
+        date: selectedDate,
+        status: 'present',
+        source: 'manual',
+        shift: 'general',
+        checkInTime: '09:00',
+        remarks: `Bulk marked present for ${siteName(siteId)}`,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      })
+    })
+    setAttendanceList(updated)
+    writeJson('hr.attendance', updated)
+    window.dispatchEvent(new CustomEvent('yokohama:attendance-updated', { detail: { date: selectedDate } }))
+    notify({
+      tone: 'success',
+      title: 'Site attendance updated',
+      description: `All ${siteEmployees.length} employees at ${siteName(siteId)} marked Present.`,
+    })
+  }
+
+  const hrInsights = useMemo(
+    () =>
+      generateHrInsights({
+        leaveRequests,
+        advances: advanceList,
+        queries: queryList,
+        complianceDocs: complianceList,
+        absentCount: attendanceStats.absentCount,
+        lateCount: attendanceStats.halfLateCount,
+      }),
+    [leaveRequests, advanceList, queryList, complianceList, attendanceStats.absentCount, attendanceStats.halfLateCount],
+  )
+
+  const drillSite = sitesList.find((s) => s.id === drillSiteId)
+  const drillSiteRows = useMemo(
+    () => (drillSiteId ? employeeAttendanceRows.filter((r) => r.employee.workSite === drillSiteId) : []),
+    [drillSiteId, employeeAttendanceRows],
+  )
+
   return (
     <div className="min-w-0">
-      <div className="max-w-7xl mx-auto space-y-5">
-        {/* Top Title + Breadcrumb + Export / Attendance Date Selector */}
-        <ScrollReveal delay={0}>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h1 className="font-display text-2xl font-bold tracking-[-0.02em] text-ink">
-                {roleTitle}
-              </h1>
-              <div className="mt-1 flex items-center gap-1.5 text-xs text-muted">
-                <button
-                  type="button"
-                  onClick={() => navigate('/dashboard')}
-                  className="hover:text-brand inline-flex items-center"
-                  aria-label="Dashboard Home"
+      {/* ==================== MOBILE REFERENCE DASHBOARD ==================== */}
+      {isMobileShell && (
+      <div className="space-y-4">
+        {/* Greeting Hero Card */}
+        <Card className="p-4 overflow-hidden">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0 flex-1 space-y-1">
+              <p className="text-xs font-medium text-muted">Good Morning,</p>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <h1 className="font-display text-lg font-bold tracking-tight text-ink leading-tight">
+                  {activeRole.userName}
+                </h1>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${roleVisual.badgeBg} ${roleVisual.badgeText}`}
                 >
-                  <Home className="h-3.5 w-3.5 text-faint" aria-hidden />
-                </button>
-                <span>/</span>
-                <span>Dashboard</span>
-                <span>/</span>
-                <span className="font-medium text-ink">Today&apos;s Attendance & Leave</span>
+                  <RoleIcon className="h-3 w-3 shrink-0" aria-hidden />
+                  <span>{activeRole.name}</span>
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 pt-0.5">
+                <p className="text-[11px] font-medium text-muted">{formattedSelectedDate}</p>
+                {availableDates.length > 1 && (
+                  <Select
+                    value={selectedDate}
+                    onChange={(e) => setSelectedDate(e.target.value)}
+                    className="h-6 w-auto px-1.5 text-[10px] font-semibold bg-canvas rounded-md"
+                    aria-label="Select date"
+                    options={availableDates.map((d) => ({ value: d, label: d }))}
+                  />
+                )}
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={handleExportSummary}
-                className="focus-ring inline-flex h-9 items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition-colors hover:bg-canvas"
-              >
-                <Download className="h-3.5 w-3.5 text-muted" aria-hidden />
-                <span>Export Attendance</span>
-              </button>
-              <div className="inline-flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5 text-brand shrink-0" aria-hidden />
-                <Select
-                  value={selectedDate}
-                  onChange={(e) => setSelectedDate(e.target.value)}
-                  className="h-9 w-auto min-w-[9.5rem] text-xs font-semibold shadow-sm"
-                  aria-label="Select attendance date"
-                  options={availableDates.map((d) => ({ value: d, label: `Date: ${d}` }))}
-                />
-              </div>
+            <div className="shrink-0 w-[96px] h-[80px] -mr-1">
+              <HrGreetingIllustration className="w-full h-full" />
             </div>
           </div>
-        </ScrollReveal>
 
-        {/* Daily Workforce Attendance & Leave Banner */}
-        <ScrollReveal delay={60}>
-          <Card className="p-4 sm:p-5 transition-shadow duration-300 hover:shadow-lift">
-            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-              <div className="flex items-center gap-3.5 min-w-0">
+          <div className="mt-3 pt-3 border-t border-line/70 grid grid-cols-4 divide-x divide-line/70 text-center">
+            {heroStats.map((stat) => (
+              <button
+                key={stat.id}
+                type="button"
+                onClick={stat.onClick}
+                className="tap-press px-1 py-0.5"
+              >
+                <p className={`font-display text-lg font-bold tabular-nums leading-tight ${stat.toneClass}`}>
+                  {stat.value}
+                </p>
+                <p className="text-[10px] font-medium text-muted mt-0.5 truncate">{stat.label}</p>
+              </button>
+            ))}
+          </div>
+        </Card>
+
+        {/* Quick Overview 3x3 Grid */}
+        <section aria-label="Quick Overview">
+          <div className="flex items-center justify-between mb-2.5 px-0.5">
+            <h2 className="font-display text-sm font-bold text-ink">Quick Overview</h2>
+            <button
+              type="button"
+              onClick={() => navigate(safePath('/reports', '/hr/attendance'))}
+              className="inline-flex items-center gap-0.5 text-xs font-semibold text-brand hover:underline"
+            >
+              <span>View All</span>
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2.5">
+            {mobileOverviewCards.map((item) => {
+              const Icon = item.icon
+              return (
                 <button
+                  key={item.id}
                   type="button"
-                  onClick={() => navigate('/hr/salary-status')}
-                  className="shrink-0 rounded-full transition-transform hover:scale-105"
-                  title="View Salary & Profile Status"
+                  onClick={item.onClick}
+                  className="tap-press flex flex-col justify-between rounded-2xl border border-line bg-surface p-2.5 text-left shadow-card transition-colors hover:border-brand/40"
                 >
-                  <Avatar name={activeRole.userName} label={activeRole.avatarCode} size="lg" />
-                </button>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="font-display text-lg font-bold text-ink truncate">
-                      Welcome Back, {activeRole.userName}
-                    </h2>
-                    <Badge tone={activeRole.tone} dot>
-                      {activeRole.name}
-                    </Badge>
+                  <div className="flex items-start gap-1.5">
+                    <span
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white ${item.iconBg}`}
+                    >
+                      <Icon className="h-3.5 w-3.5" aria-hidden />
+                    </span>
+                    <span className="text-[10.5px] font-medium leading-[1.2] text-muted line-clamp-2">
+                      {item.title}
+                    </span>
                   </div>
-                  <p className="mt-1 text-xs sm:text-sm text-muted">
-                    On <strong className="text-ink">{selectedDate}</strong>:{' '}
-                    <button
-                      type="button"
-                      onClick={() => setAttFilterStatus('present')}
-                      className="font-semibold text-sage underline decoration-sage/40 underline-offset-2"
-                    >
-                      {attendanceStats.presentCount} of {attendanceStats.total} Employees Present
-                    </button>{' '}
-                    ·{' '}
-                    <button
-                      type="button"
-                      onClick={() => setAttFilterStatus('leave')}
-                      className="font-semibold text-brand underline decoration-brand/40 underline-offset-2"
-                    >
-                      {attendanceStats.leaveCount} On Leave ({leaveNamesPreview})
-                    </button>{' '}
-                    ·{' '}
-                    <button
-                      type="button"
-                      onClick={() => setAttFilterStatus('absent')}
-                      className="font-semibold text-danger underline decoration-danger/40 underline-offset-2"
-                    >
-                      {attendanceStats.absentCount} Absent
-                    </button>
+                  <p className="mt-2 font-display text-[17px] font-bold tracking-tight text-ink tabular-nums leading-none">
+                    {item.value}
                   </p>
+                  <div className={`mt-1.5 flex items-center gap-1 text-[10px] font-semibold truncate ${item.subTone}`}>
+                    {item.dotColor && <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${item.dotColor}`} />}
+                    <span className="truncate">{item.sub}</span>
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+        </section>
+
+        {/* Role-Contextual Focus Card (Employee: Site & Salary · Recruitment: Pipeline · Admin/Sup/BO: Site Attendance) */}
+        {activeRole.id === 'employee' ? (
+          <Card className="p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className={`flex h-8 w-8 items-center justify-center rounded-xl ${roleVisual.badgeBg} ${roleVisual.badgeText}`}>
+                  <MapPin className="h-4 w-4" aria-hidden />
+                </span>
+                <div>
+                  <h2 className="font-display text-sm font-bold text-ink">My Work Site &amp; Pay</h2>
+                  <p className="text-[11px] text-muted truncate">{activeRole.profile.workSite}</p>
                 </div>
               </div>
-
-              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                {canMarkAttendance && (
-                  <button
-                    type="button"
-                    onClick={() => setMarkOpen(true)}
-                    className="focus-ring inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#1B2E3C] px-4 text-xs font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#13222d]"
-                  >
-                    <Plus className="h-3.5 w-3.5" aria-hidden />
-                    <span>Mark Attendance / Leave</span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => navigate('/hr/attendance')}
-                  className="focus-ring inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand px-4 text-xs font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-deep"
-                >
-                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
-                  <span>Full Attendance Log</span>
-                </button>
+              <button
+                type="button"
+                onClick={() => navigate('/hr/salary-status')}
+                className="text-[11px] font-semibold text-brand hover:underline"
+              >
+                Full Details
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="rounded-xl border border-line bg-canvas/60 px-3 py-2">
+                <p className="text-[10px] font-medium text-muted">Reporting To</p>
+                <p className="font-semibold text-ink truncate">{activeRole.profile.supervisor}</p>
+              </div>
+              <div className="rounded-xl border border-line bg-canvas/60 px-3 py-2">
+                <p className="text-[10px] font-medium text-muted">Monthly Gross / Net</p>
+                <p className="font-semibold text-sage tabular-nums">
+                  ₹{activeRole.salary.monthlyGross.toLocaleString('en-IN')} / ₹{activeRole.salary.netPayable.toLocaleString('en-IN')}
+                </p>
               </div>
             </div>
           </Card>
-        </ScrollReveal>
+        ) : activeRole.id === 'recruitment-staff' ? (
+          <Card className="p-4">
+            <div className="flex items-center justify-between gap-2 mb-3.5">
+              <h2 className="font-display text-sm font-bold text-ink">Hiring Pipeline Overview</h2>
+              <button
+                type="button"
+                onClick={() => navigate('/recruitment')}
+                className="inline-flex items-center gap-1 rounded-lg border border-line bg-canvas px-2.5 py-1 text-[11px] font-semibold text-brand hover:underline"
+              >
+                <span>Open Board</span>
+                <ChevronRight className="h-3 w-3" />
+              </button>
+            </div>
+            <div className="space-y-3">
+              {[
+                { label: 'Candidate Pool', count: recruitmentStats.totalCandidates, max: Math.max(recruitmentStats.totalCandidates, 10), path: '/recruitment/candidates' },
+                { label: 'Open Requisitions', count: recruitmentStats.openJobs, max: Math.max(recruitmentStats.totalJobs, 5), path: '/recruitment/job-requirements' },
+                { label: 'Shortlisted', count: recruitmentStats.shortlisted, max: Math.max(recruitmentStats.totalCandidates, 5), path: '/recruitment/shortlisted' },
+                { label: 'Pending Follow-Ups', count: recruitmentStats.pendingFollowUps, max: Math.max(followUpsList.length, 5), path: '/recruitment/follow-ups' },
+                { label: 'Referrals', count: recruitmentStats.referrals, max: Math.max(recruitmentStats.totalCandidates, 5), path: '/recruitment/referrals' },
+              ].map((stage) => (
+                <button
+                  key={stage.label}
+                  type="button"
+                  onClick={() => navigate(stage.path)}
+                  className="w-full grid grid-cols-12 items-center gap-2 text-left group"
+                >
+                  <span className="col-span-5 text-[11px] font-medium text-muted truncate group-hover:text-ink">
+                    {stage.label}
+                  </span>
+                  <div className="col-span-5 h-2 rounded-full bg-canvas overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[#7C3AED] to-[#F26522] transition-[width] duration-500 ease-out"
+                      style={{ width: `${Math.max(12, Math.min(100, Math.round((stage.count / stage.max) * 100)))}%` }}
+                    />
+                  </div>
+                  <span className="col-span-2 text-right text-[11px] font-semibold text-ink tabular-nums">
+                    {stage.count}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </Card>
+        ) : (
+          <Card className="p-4">
+            <div className="flex items-center justify-between gap-2 mb-3.5">
+              <div className="flex items-center gap-2">
+                <h2 className="font-display text-sm font-bold text-ink">Attendance By Site</h2>
+                {activeRole.id === 'supervisor' && supervisorSite && (
+                  <span className="rounded-full bg-gold-soft px-2 py-0.5 text-[10px] font-semibold text-gold">
+                    My Site First
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setSiteChartMode((m) => (m === 'count' ? 'percent' : 'count'))}
+                className="inline-flex items-center gap-1 rounded-lg border border-line bg-canvas px-2.5 py-1 text-[11px] font-semibold text-muted hover:text-ink transition-colors"
+              >
+                <span>{siteChartMode === 'count' ? 'Present Count' : 'Rate %'}</span>
+                <ChevronDown className="h-3 w-3" />
+              </button>
+            </div>
 
-        {/* Middle Split Row: 8 KPI Cards (left 8 cols) + Site-Wise Attendance Chart (right 4 cols) */}
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+            <div className="space-y-3">
+              {orderedSiteBars.map((bar) => (
+                <button
+                  key={bar.id}
+                  type="button"
+                  onClick={() => setDrillSiteId(bar.id)}
+                  className="w-full grid grid-cols-12 items-center gap-2 text-left group"
+                >
+                  <span className="col-span-4 text-[11px] font-medium text-muted truncate group-hover:text-ink inline-flex items-center gap-1">
+                    <span className="truncate">{bar.label}</span>
+                    {activeRole.id === 'supervisor' && supervisorSite?.id === bar.id && (
+                      <span className="h-1.5 w-1.5 rounded-full bg-gold shrink-0" title="Assigned Site" />
+                    )}
+                  </span>
+                  <div className="col-span-6 h-2 rounded-full bg-canvas overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[#F26522] to-[#FF8A4C] transition-[width] duration-500 ease-out"
+                      style={{ width: `${bar.barWidth}%` }}
+                    />
+                  </div>
+                  <span className="col-span-2 text-right text-[11px] font-semibold text-ink tabular-nums">
+                    {siteChartMode === 'percent' ? `${bar.percent}%` : `${bar.present}/${bar.total}`}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </Card>
+        )}
+
+        {/* Live Shift Punch-In / Out Card */}
+        {selfEmployee && (
+          <Card className="p-4">
+            <div className="flex items-center justify-between gap-2 mb-2.5">
+              <div>
+                <h2 className="font-display text-sm font-bold text-ink">Smart Shift Punch</h2>
+                <p className="text-[11px] text-muted">
+                  {selfTodayRecord?.checkInTime
+                    ? selfTodayRecord.checkOutTime
+                      ? `In ${selfTodayRecord.checkInTime} · Out ${selfTodayRecord.checkOutTime} (${selfTodayRecord.workedHours ?? 8}h)`
+                      : `Checked in at ${selfTodayRecord.checkInTime}${selfTodayRecord.lateMinutes ? ` · Late +${selfTodayRecord.lateMinutes}m` : ' · On time'}`
+                    : `Auto-detects late arrival (>15m grace) & overtime`}
+                </p>
+              </div>
+              <Select
+                value={activeShift}
+                onChange={(e) => setActiveShift(e.target.value as ShiftId)}
+                className="h-8 w-auto px-2 text-[11px] font-semibold bg-canvas rounded-lg"
+                aria-label="Select shift"
+              >
+                <option value="shift-a">Shift A</option>
+                <option value="general">General</option>
+                <option value="shift-b">Shift B</option>
+              </Select>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleSelfPunch}
+              className={`tap-press flex h-11 w-full items-center justify-center gap-2 rounded-xl text-xs font-semibold text-white shadow-sm transition-colors ${
+                selfTodayRecord?.checkInTime && !selfTodayRecord.checkOutTime
+                  ? 'bg-[#1B2E3C] hover:bg-[#13222d]'
+                  : 'bg-brand hover:bg-brand-deep'
+              }`}
+            >
+              {selfTodayRecord?.checkInTime && !selfTodayRecord.checkOutTime ? (
+                <>
+                  <LogOut className="h-4 w-4" />
+                  <span>Punch Out ({selfEmployee.employeeCode})</span>
+                </>
+              ) : (
+                <>
+                  <LogIn className="h-4 w-4" />
+                  <span>
+                    {selfTodayRecord?.checkOutTime ? 'Re-Punch In' : 'Punch In Now'} ({SHIFTS[activeShift].shortLabel})
+                  </span>
+                </>
+              )}
+            </button>
+          </Card>
+        )}
+
+        {/* Smart HR Insights Strip */}
+        {hrInsights.length > 0 && (
+          <Card className="p-4">
+            <div className="flex items-center justify-between gap-2 mb-2.5">
+              <div className="flex items-center gap-1.5">
+                <Sparkles className="h-4 w-4 text-brand" />
+                <h2 className="font-display text-sm font-bold text-ink">Smart Action Queue</h2>
+              </div>
+              <Badge tone="brand">{hrInsights.length} active</Badge>
+            </div>
+            <div className="space-y-2">
+              {hrInsights.map((insight) => (
+                <div
+                  key={insight.id}
+                  className="flex items-center justify-between gap-2.5 rounded-xl border border-line bg-canvas/50 px-3 py-2.5"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-ink truncate">{insight.title}</p>
+                    <p className="text-[11px] text-muted truncate">{insight.detail}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (insight.actionType === 'leave-modal') {
+                        setLeaveModalOpen(true)
+                      } else if (insight.path) {
+                        navigate(safePath(insight.path, '/hr/attendance'))
+                      }
+                    }}
+                    className="shrink-0 rounded-lg bg-brand-soft px-2.5 py-1 text-[11px] font-semibold text-brand hover:bg-brand hover:text-white transition-colors"
+                  >
+                    {insight.ctaLabel}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </Card>
+        )}
+
+        {/* Role-Contextual 2-col Summary Strip */}
+        {activeRole.id === 'employee' ? (
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => navigate('/hr/payslips')}
+              className="tap-press rounded-2xl border border-line bg-surface p-3.5 text-left shadow-card hover:border-brand/40"
+            >
+              <div className="flex items-center justify-between">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                  <FileText className="h-4 w-4" />
+                </span>
+                <span className="text-[11px] font-bold text-sage">{activeRole.salary.paymentStatus}</span>
+              </div>
+              <p className="mt-2 font-display text-sm font-bold text-ink">My Payslips</p>
+              <p className="text-[11px] text-muted truncate">
+                Net ₹{activeRole.salary.netPayable.toLocaleString('en-IN')} · {activeRole.salary.payCycle}
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('/support/advance-salary')}
+              className="tap-press rounded-2xl border border-line bg-surface p-3.5 text-left shadow-card hover:border-brand/40"
+            >
+              <div className="flex items-center justify-between">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-plum/15 text-plum">
+                  <HandCoins className="h-4 w-4" />
+                </span>
+                <span className="text-[11px] font-bold text-brand">{empMyAdvances.length} active</span>
+              </div>
+              <p className="mt-2 font-display text-sm font-bold text-ink">Advance &amp; Loans</p>
+              <p className="text-[11px] text-muted truncate">
+                Deduction ₹{activeRole.salary.advanceDeduction.toLocaleString('en-IN')}/mo
+              </p>
+            </button>
+          </div>
+        ) : activeRole.id === 'management-accounts' ? (
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => navigate('/accounting/invoices')}
+              className="tap-press rounded-2xl border border-line bg-surface p-3.5 text-left shadow-card hover:border-brand/40"
+            >
+              <div className="flex items-center justify-between">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-soft text-sky">
+                  <Receipt className="h-4 w-4" />
+                </span>
+                <span className="text-[11px] font-bold text-brand">
+                  {accountingStats.pendingInvoicesCount} due
+                </span>
+              </div>
+              <p className="mt-2 font-display text-sm font-bold text-ink">Client Billing</p>
+              <p className="text-[11px] text-muted truncate">
+                ₹{Math.round(accountingStats.pendingAmount / 1000)}k pending · {accountingStats.totalInvoicesCount} inv
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('/accounting/compliance')}
+              className="tap-press rounded-2xl border border-line bg-surface p-3.5 text-left shadow-card hover:border-brand/40"
+            >
+              <div className="flex items-center justify-between">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sage-soft text-sage">
+                  <ShieldAlert className="h-4 w-4" />
+                </span>
+                <span className="text-[11px] font-bold text-danger">
+                  {accountingStats.dueGst + accountingStats.complianceAlerts} alerts
+                </span>
+              </div>
+              <p className="mt-2 font-display text-sm font-bold text-ink">Tax &amp; Compliance</p>
+              <p className="text-[11px] text-muted truncate">
+                {accountingStats.dueGst} GST · {accountingStats.pendingPf} PF/ESIC
+              </p>
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => navigate(safePath('/hr/payroll', '/hr/salary-status'))}
+              className="tap-press rounded-2xl border border-line bg-surface p-3.5 text-left shadow-card hover:border-brand/40"
+            >
+              <div className="flex items-center justify-between">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                  <Wallet className="h-4 w-4" />
+                </span>
+                <span className="text-[11px] font-bold text-sage">{salaryProgress}%</span>
+              </div>
+              <p className="mt-2 font-display text-sm font-bold text-ink">Payroll Cycle</p>
+              <p className="text-[11px] text-muted truncate">
+                {activeCycleRecord ? `${activeCycleRecord.month} ${activeCycleRecord.year}` : 'Nov 2026'} · {activeCycleRecord?.processed ?? hr.payroll.processed}/{activeCycleRecord?.total ?? attendanceStats.total}
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate(safePath('/support/advance-salary', '/hr/attendance'))}
+              className="tap-press rounded-2xl border border-line bg-surface p-3.5 text-left shadow-card hover:border-brand/40"
+            >
+              <div className="flex items-center justify-between">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-plum/15 text-plum">
+                  <HandCoins className="h-4 w-4" />
+                </span>
+                <span className="text-[11px] font-bold text-brand">{pendingAdvancesCount} pending</span>
+              </div>
+              <p className="mt-2 font-display text-sm font-bold text-ink">Advance Salary</p>
+              <p className="text-[11px] text-muted truncate">{advanceList.length} total requests</p>
+            </button>
+          </div>
+        )}
+
+        {/* Recent HR Activities */}
+        <Card className="p-4">
+          <div className="flex items-center justify-between gap-2 mb-2.5">
+            <h2 className="font-display text-sm font-bold text-ink">Recent HR Activity</h2>
+            <button
+              type="button"
+              onClick={() => navigate('/menu')}
+              className="text-[11px] font-semibold text-brand hover:underline"
+            >
+              All Modules
+            </button>
+          </div>
+          <div className="divide-y divide-line/60">
+            {dashboard.activity.slice(0, 4).map((act) => (
+              <div key={act.id} className="py-2 flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-ink truncate">{act.title}</p>
+                  <p className="text-[11px] text-muted truncate">{act.detail}</p>
+                </div>
+                <span className="text-[10px] text-faint shrink-0">{act.time}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        {/* Quick Action Shortcuts (role-aware) */}
+        <div className="grid grid-cols-4 gap-2">
+          {activeRole.id === 'employee' ? (
+            <>
+              <button
+                type="button"
+                onClick={() => navigate('/hr/salary-status')}
+                className="tap-press flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface py-3 px-1 shadow-card"
+              >
+                <IndianRupee className="h-4 w-4 text-brand" />
+                <span className="text-[10px] font-semibold text-ink">Salary</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/hr/payslips')}
+                className="tap-press flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface py-3 px-1 shadow-card"
+              >
+                <FileText className="h-4 w-4 text-sky" />
+                <span className="text-[10px] font-semibold text-ink">Payslips</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setLeaveModalOpen(true)}
+                className="tap-press flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface py-3 px-1 shadow-card"
+              >
+                <CalendarOff className="h-4 w-4 text-gold" />
+                <span className="text-[10px] font-semibold text-ink">Leaves</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/support/queries')}
+                className="tap-press flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface py-3 px-1 shadow-card"
+              >
+                <Sparkles className="h-4 w-4 text-sage" />
+                <span className="text-[10px] font-semibold text-ink">Queries</span>
+              </button>
+            </>
+          ) : activeRole.id === 'recruitment-staff' ? (
+            <>
+              <button
+                type="button"
+                onClick={() => navigate('/recruitment/candidates')}
+                className="tap-press flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface py-3 px-1 shadow-card"
+              >
+                <Users className="h-4 w-4 text-brand" />
+                <span className="text-[10px] font-semibold text-ink">Candidates</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/recruitment/job-requirements')}
+                className="tap-press flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface py-3 px-1 shadow-card"
+              >
+                <Briefcase className="h-4 w-4 text-sky" />
+                <span className="text-[10px] font-semibold text-ink">Jobs</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/recruitment/shortlisted')}
+                className="tap-press flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface py-3 px-1 shadow-card"
+              >
+                <UserCheck className="h-4 w-4 text-gold" />
+                <span className="text-[10px] font-semibold text-ink">Shortlist</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/recruitment/follow-ups')}
+                className="tap-press flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface py-3 px-1 shadow-card"
+              >
+                <Clock className="h-4 w-4 text-sage" />
+                <span className="text-[10px] font-semibold text-ink">Follow-Up</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => navigate(safePath('/hr/payroll', '/hr/salary-status'))}
+                className="tap-press flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface py-3 px-1 shadow-card"
+              >
+                <Wallet className="h-4 w-4 text-brand" />
+                <span className="text-[10px] font-semibold text-ink">Payroll</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate(safePath('/hr/employees', '/hr/salary-status'))}
+                className="tap-press flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface py-3 px-1 shadow-card"
+              >
+                <Users className="h-4 w-4 text-sky" />
+                <span className="text-[10px] font-semibold text-ink">Team</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setLeaveModalOpen(true)}
+                className="tap-press flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface py-3 px-1 shadow-card"
+              >
+                <CalendarOff className="h-4 w-4 text-gold" />
+                <span className="text-[10px] font-semibold text-ink">Leaves</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleExportSummary}
+                className="tap-press flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface py-3 px-1 shadow-card"
+              >
+                <Download className="h-4 w-4 text-sage" />
+                <span className="text-[10px] font-semibold text-ink">Export</span>
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+      )}
+
+      {/* ==================== DESKTOP HEADER + SHARED LOWER SECTIONS ==================== */}
+      {!isMobileShell && (
+      <div className="max-w-7xl mx-auto space-y-5 mt-0">
+        {/* Top Title + Breadcrumb + Export / Attendance Date Selector (Desktop) */}
+        {!isMobileShell && (
+        <section id="dash-hero" className="scroll-mt-6 space-y-5">
+          <ScrollReveal direction="down" delay={0}>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h1 className="font-display text-2xl font-bold tracking-[-0.02em] text-ink">
+                  {roleTitle}
+                </h1>
+                <div className="mt-1 flex items-center gap-1.5 text-xs text-muted">
+                  <button
+                    type="button"
+                    onClick={() => navigate('/dashboard')}
+                    className="hover:text-brand inline-flex items-center"
+                    aria-label="Dashboard Home"
+                  >
+                    <Home className="h-3.5 w-3.5 text-faint" aria-hidden />
+                  </button>
+                  <span>/</span>
+                  <span>Dashboard</span>
+                  <span>/</span>
+                  <span className="font-medium text-ink">Today&apos;s Attendance & Leave</span>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleExportSummary}
+                  className="focus-ring inline-flex h-9 items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition-all duration-200 hover:border-brand/40 hover:bg-canvas"
+                >
+                  <Download className="h-3.5 w-3.5 text-muted" aria-hidden />
+                  <span>Export Attendance</span>
+                </button>
+                <div className="inline-flex items-center gap-1.5">
+                  <Calendar className="h-3.5 w-3.5 text-brand shrink-0" aria-hidden />
+                  <Select
+                    value={selectedDate}
+                    onChange={(e) => setSelectedDate(e.target.value)}
+                    className="h-9 w-auto min-w-[9.5rem] text-xs font-semibold shadow-sm"
+                    aria-label="Select attendance date"
+                    options={availableDates.map((d) => ({ value: d, label: `Date: ${d}` }))}
+                  />
+                </div>
+              </div>
+            </div>
+          </ScrollReveal>
+
+          {/* Daily Workforce Attendance & Leave Banner with Zero-Blur Radial Parallax Glow */}
+          <ScrollReveal direction="scale" delay={30}>
+            <Card className="relative overflow-hidden p-4 sm:p-5 dashboard-card-glow bg-gradient-to-br from-brand/[0.05] via-surface to-surface">
+              {/* Top Coral Brand Hairline */}
+              <div
+                className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-brand via-[#FF8A4C] to-[#1B2E3C]"
+                aria-hidden
+              />
+              {/* Scroll-Linked Parallax Coral Orb (radial-gradient avoids GPU blur repaint) */}
+              <ScrollParallax
+                speed={-0.14}
+                className="pointer-events-none absolute -right-12 -top-14 h-48 w-48 rounded-full"
+                style={{
+                  background: 'radial-gradient(circle, rgb(var(--brand) / 0.16) 0%, transparent 70%)',
+                }}
+              />
+              <ScrollParallax
+                speed={0.1}
+                className="pointer-events-none absolute right-20 -bottom-12 h-32 w-32 rounded-full"
+                style={{
+                  background: 'radial-gradient(circle, rgb(var(--sky) / 0.12) 0%, transparent 70%)',
+                }}
+              />
+
+              <div className="relative flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => navigate('/hr/salary-status')}
+                    className="shrink-0 rounded-full ring-2 ring-brand/20 transition-transform duration-300 hover:scale-105"
+                    title="View Salary & Profile Status"
+                  >
+                    <Avatar name={activeRole.userName} label={activeRole.avatarCode} size="lg" />
+                  </button>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="font-display text-lg font-bold text-ink truncate">
+                        Welcome Back, {activeRole.userName}
+                      </h2>
+                      <Badge tone={activeRole.tone}>
+                        <RoleIcon className="h-3 w-3 shrink-0" aria-hidden />
+                        <span>{activeRole.name}</span>
+                      </Badge>
+                    </div>
+                    <p className="mt-1 text-xs sm:text-sm text-muted">
+                      On <strong className="text-ink">{selectedDate}</strong>:{' '}
+                      <button
+                        type="button"
+                        onClick={() => setAttFilterStatus('present')}
+                        className="font-semibold text-sage underline decoration-sage/40 underline-offset-2"
+                      >
+                        <CountUpValue value={attendanceStats.presentCount} /> of{' '}
+                        <CountUpValue value={attendanceStats.total} /> Employees Present
+                      </button>{' '}
+                      ·{' '}
+                      <button
+                        type="button"
+                        onClick={() => setAttFilterStatus('leave')}
+                        className="font-semibold text-brand underline decoration-brand/40 underline-offset-2"
+                      >
+                        <CountUpValue value={attendanceStats.leaveCount} /> On Leave ({leaveNamesPreview})
+                      </button>{' '}
+                      ·{' '}
+                      <button
+                        type="button"
+                        onClick={() => setAttFilterStatus('absent')}
+                        className="font-semibold text-danger underline decoration-danger/40 underline-offset-2"
+                      >
+                        <CountUpValue value={attendanceStats.absentCount} /> Absent
+                      </button>
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                  {canMarkAttendance && (
+                    <button
+                      type="button"
+                      onClick={() => setMarkOpen(true)}
+                      className="focus-ring inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#1B2E3C] px-4 text-xs font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#13222d]"
+                    >
+                      <Plus className="h-3.5 w-3.5" aria-hidden />
+                      <span>Mark Attendance / Leave</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => navigate('/hr/attendance')}
+                    className="focus-ring inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand px-4 text-xs font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-deep"
+                  >
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+                    <span>Full Attendance Log</span>
+                  </button>
+                </div>
+              </div>
+            </Card>
+          </ScrollReveal>
+        </section>
+        )}
+
+        {/* Middle Split Row: 8 KPI Cards (left 8 cols) + Site-Wise Attendance Chart (right 4 cols) - Desktop */}
+        {!isMobileShell && (
+        <section id="dash-kpis" className="scroll-mt-16 grid grid-cols-1 gap-5 xl:grid-cols-12">
           {/* 2x4 Clickable KPI Grid */}
           <div className="xl:col-span-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {kpiCards.map((kpi, idx) => {
               const Icon = kpi.icon
               return (
-                <ScrollReveal key={kpi.id} delay={80 + idx * 40} direction="scale" className="h-full">
+                <ScrollReveal key={kpi.id} delay={Math.min(idx, 5) * 30} direction="scale" className="h-full">
                   <Card
                     onClick={kpi.onClick}
                     role="button"
@@ -570,18 +2334,24 @@ export function DashboardPage() {
                         kpi.onClick()
                       }
                     }}
-                    className="group h-full p-4 flex flex-col justify-between gap-3 cursor-pointer transition-all duration-300 hover:-translate-y-1 hover:shadow-lift hover:border-brand/40 focus-ring"
+                    className="group relative overflow-hidden h-full p-4 flex flex-col justify-between gap-3 cursor-pointer dashboard-card-glow hover:-translate-y-1 focus-ring"
                   >
+                    <span
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 origin-left scale-x-0 bg-gradient-to-r from-brand via-[#FF8A4C] to-brand-deep transition-transform duration-300 group-hover:scale-x-100"
+                      aria-hidden
+                    />
                     <div className="space-y-2.5">
                       <div
-                        className={`inline-flex h-10 w-10 items-center justify-center rounded-full text-white shadow-sm transition-transform duration-300 group-hover:scale-110 ${kpi.iconBg}`}
+                        className={`inline-flex h-10 w-10 items-center justify-center rounded-full text-white shadow-sm transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3 ${kpi.iconBg}`}
                       >
                         <Icon className="h-[18px] w-[18px]" aria-hidden />
                       </div>
                       <div>
                         <p className="text-xs font-medium text-muted truncate">{kpi.label}</p>
                         <div className="mt-1 flex flex-wrap items-baseline gap-1.5">
-                          <span className="font-display text-lg font-bold text-ink">{kpi.value}</span>
+                          <span className="font-display text-lg font-bold text-ink">
+                            <CountUpValue value={kpi.value} />
+                          </span>
                           <span
                             className={`inline-flex items-center gap-0.5 text-[11px] font-semibold truncate max-w-[7rem] ${
                               kpi.trendUp ? 'text-sage' : 'text-danger'
@@ -608,8 +2378,8 @@ export function DashboardPage() {
           </div>
 
           {/* Site-Wise Live Attendance Bar Chart */}
-          <ScrollReveal delay={160} direction="right" className="xl:col-span-4 h-full">
-            <Card className="h-full p-5 flex flex-col justify-between">
+          <ScrollReveal delay={80} direction="up" className="xl:col-span-4 h-full">
+            <Card className="h-full p-5 flex flex-col justify-between dashboard-card-glow">
               <div ref={barsRef}>
                 <div className="flex items-center justify-between gap-2 mb-4">
                   <h3 className="font-display text-base font-bold text-ink">Attendance By Site</h3>
@@ -646,15 +2416,23 @@ export function DashboardPage() {
                       <div className="col-span-8 flex items-center gap-2">
                         <div className="h-3.5 flex-1 rounded-full bg-canvas overflow-hidden">
                           <div
-                            className="h-full rounded-full bg-brand transition-all duration-700 ease-out"
+                            className={`h-full rounded-full bg-gradient-to-r from-brand via-[#FF7E3E] to-[#FF9B66] transition-[width] duration-500 ease-out ${
+                              barsAnimated ? 'animate-shimmer-sweep' : ''
+                            }`}
                             style={{
                               width: barsAnimated ? `${bar.barWidth}%` : '0%',
-                              transitionDelay: `${idx * 70}ms`,
+                              transitionDelay: `${idx * 45}ms`,
                             }}
                           />
                         </div>
                         <span className="text-[10px] font-semibold text-ink w-10 text-right shrink-0">
-                          {siteChartMode === 'percent' ? `${bar.percent}%` : `${bar.present}/${bar.total}`}
+                          {siteChartMode === 'percent' ? (
+                            <>
+                              <CountUpValue value={bar.percent} />%
+                            </>
+                          ) : (
+                            <CountUpValue value={`${bar.present}/${bar.total}`} />
+                          )}
                         </span>
                       </div>
                     </button>
@@ -666,8 +2444,10 @@ export function DashboardPage() {
                 <div className="flex items-center gap-2">
                   <span className="h-2 w-2 rounded-full bg-sage shrink-0 animate-pulse" aria-hidden />
                   <span>
-                    <strong className="text-ink">{attendanceStats.presentCount}</strong> attending across{' '}
-                    <strong className="text-ink">{sitesList.length}</strong> sites
+                    <strong className="text-ink">
+                      <CountUpValue value={attendanceStats.presentCount} />
+                    </strong>{' '}
+                    attending across <strong className="text-ink">{sitesList.length}</strong> sites
                   </span>
                 </div>
                 <button
@@ -684,13 +2464,14 @@ export function DashboardPage() {
               </div>
             </Card>
           </ScrollReveal>
-        </div>
+        </section>
+        )}
 
         {/* Bottom 3-Column Row: Who is On Leave, Attendance Gauge, All Employees Today Roster */}
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        <section id="dash-analytics" className={`scroll-mt-16 grid grid-cols-1 gap-5 ${isMobileShell ? '' : 'lg:grid-cols-3'}`}>
           {/* Card 1: Leave & Absence Tracker (Who is on Leave) */}
-          <ScrollReveal delay={60} className="h-full">
-            <Card className="h-full p-5 flex flex-col justify-between gap-4 transition-shadow duration-300 hover:shadow-lift">
+          <ScrollReveal delay={40} direction="up" className="h-full">
+            <Card className="h-full p-5 flex flex-col justify-between gap-4 dashboard-card-glow">
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="font-display text-base font-bold text-ink">Who is On Leave Today</h3>
@@ -701,7 +2482,9 @@ export function DashboardPage() {
 
                 <div className="flex items-baseline justify-between">
                   <span className="text-xs font-medium text-muted">Total Employees Tracked</span>
-                  <span className="font-display text-xl font-bold text-ink">{attendanceStats.total}</span>
+                  <span className="font-display text-xl font-bold text-ink">
+                    <CountUpValue value={attendanceStats.total} />
+                  </span>
                 </div>
 
                 {/* Live Stacked Bar */}
@@ -739,7 +2522,9 @@ export function DashboardPage() {
                       <span className="h-2 w-2 rounded-sm bg-[#16A34A]" />
                       <span>Present ({attendanceStats.presentPct}%)</span>
                     </div>
-                    <p className="mt-1 font-display text-xl font-bold text-sage">{attendanceStats.presentCount}</p>
+                    <p className="mt-1 font-display text-xl font-bold text-sage">
+                      <CountUpValue value={attendanceStats.presentCount} />
+                    </p>
                   </button>
                   <button
                     type="button"
@@ -750,7 +2535,9 @@ export function DashboardPage() {
                       <span className="h-2 w-2 rounded-sm bg-[#F59E0B]" />
                       <span>On Leave ({attendanceStats.leavePct}%)</span>
                     </div>
-                    <p className="mt-1 font-display text-xl font-bold text-gold">{attendanceStats.leaveCount}</p>
+                    <p className="mt-1 font-display text-xl font-bold text-gold">
+                      <CountUpValue value={attendanceStats.leaveCount} />
+                    </p>
                   </button>
                   <button
                     type="button"
@@ -761,7 +2548,9 @@ export function DashboardPage() {
                       <span className="h-2 w-2 rounded-sm bg-[#EF4444]" />
                       <span>Absent ({attendanceStats.absentPct}%)</span>
                     </div>
-                    <p className="mt-1 font-display text-xl font-bold text-danger">{attendanceStats.absentCount}</p>
+                    <p className="mt-1 font-display text-xl font-bold text-danger">
+                      <CountUpValue value={attendanceStats.absentCount} />
+                    </p>
                   </button>
                   <button
                     type="button"
@@ -772,7 +2561,9 @@ export function DashboardPage() {
                       <span className="h-2 w-2 rounded-sm bg-[#2563EB]" />
                       <span>Half-Day / Late</span>
                     </div>
-                    <p className="mt-1 font-display text-xl font-bold text-ink">{attendanceStats.halfLateCount}</p>
+                    <p className="mt-1 font-display text-xl font-bold text-ink">
+                      <CountUpValue value={attendanceStats.halfLateCount} />
+                    </p>
                   </button>
                 </div>
 
@@ -791,7 +2582,7 @@ export function DashboardPage() {
                       {attendanceStats.awayList.map((row) => (
                         <div
                           key={row.employee.id}
-                          className="flex items-center justify-between gap-2 rounded-xl border border-brand/30 bg-brand-soft/45 p-2.5"
+                          className="flex items-center justify-between gap-2 rounded-xl border border-brand/30 bg-brand-soft/45 p-2.5 transition-transform duration-200 hover:translate-x-0.5"
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
                             <Avatar name={row.employee.fullName} size="sm" />
@@ -817,7 +2608,7 @@ export function DashboardPage() {
               <button
                 type="button"
                 onClick={() => navigate('/hr/attendance')}
-                className="w-full rounded-xl border border-line bg-canvas/60 py-2 text-xs font-semibold text-ink transition-colors hover:bg-canvas"
+                className="w-full rounded-xl border border-line bg-canvas/60 py-2 text-xs font-semibold text-ink transition-colors hover:border-brand/40 hover:bg-canvas"
               >
                 Open Full Leave & Attendance Log
               </button>
@@ -825,13 +2616,13 @@ export function DashboardPage() {
           </ScrollReveal>
 
           {/* Card 2: Attendance Overview Semi-Circle Gauge */}
-          <ScrollReveal delay={140} className="h-full">
-            <Card className="h-full p-5 flex flex-col justify-between gap-4 transition-shadow duration-300 hover:shadow-lift">
+          <ScrollReveal delay={80} direction="scale" className="h-full">
+            <Card className="h-full p-5 flex flex-col justify-between gap-4 dashboard-card-glow">
               <div className="space-y-3" ref={gaugeRef}>
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="font-display text-base font-bold text-ink">Attendance Overview</h3>
                   <Badge tone="sage" dot>
-                    {attendanceStats.attendedPercent}% Attending
+                    <CountUpValue value={attendanceStats.attendedPercent} />% Attending
                   </Badge>
                 </div>
 
@@ -891,7 +2682,7 @@ export function DashboardPage() {
                   <div className="absolute inset-x-0 bottom-2 text-center">
                     <p className="text-xs text-muted">Attending Today</p>
                     <p className="font-display text-2xl font-bold text-ink">
-                      {attendanceStats.presentCount}/{attendanceStats.total}
+                      <CountUpValue value={`${attendanceStats.presentCount}/${attendanceStats.total}`} />
                     </p>
                   </div>
                 </button>
@@ -955,16 +2746,16 @@ export function DashboardPage() {
           </ScrollReveal>
 
           {/* Card 3: Live All-Employee Today Roster (Present / On Leave / Absent) */}
-          <ScrollReveal delay={220} className="h-full">
-            <Card className="h-full p-5 flex flex-col justify-between gap-4 transition-shadow duration-300 hover:shadow-lift">
+          <ScrollReveal delay={120} direction="up" className="h-full">
+            <Card className="h-full p-5 flex flex-col justify-between gap-4 dashboard-card-glow">
               <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <h3 className="font-display text-base font-bold text-ink">All Employees Today</h3>
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="grid grid-cols-2 gap-1.5 sm:flex sm:items-center sm:shrink-0">
                     <Select
                       value={attFilterSite}
                       onChange={(e) => setAttFilterSite(e.target.value)}
-                      className="h-8 w-[6.8rem] px-2 text-[11px] font-medium bg-canvas rounded-lg"
+                      className="h-8 w-full sm:w-[6.8rem] px-2 text-[11px] font-medium bg-canvas rounded-lg"
                       aria-label="Filter roster by site"
                     >
                       <option value="all">All Sites</option>
@@ -977,7 +2768,7 @@ export function DashboardPage() {
                     <Select
                       value={attFilterStatus}
                       onChange={(e) => setAttFilterStatus(e.target.value as 'all' | 'present' | 'leave' | 'absent')}
-                      className="h-8 w-[5.8rem] px-2 text-[11px] font-medium bg-canvas rounded-lg"
+                      className="h-8 w-full sm:w-[5.8rem] px-2 text-[11px] font-medium bg-canvas rounded-lg"
                       aria-label="Filter roster by status"
                     >
                       <option value="all">All</option>
@@ -1013,7 +2804,7 @@ export function DashboardPage() {
                       return (
                         <div
                           key={row.employee.id}
-                          className="rounded-xl border border-line bg-surface transition-colors hover:border-brand/40"
+                          className="rounded-xl border border-line bg-surface transition-all duration-200 hover:border-brand/40"
                         >
                           <button
                             type="button"
@@ -1046,7 +2837,7 @@ export function DashboardPage() {
                           </button>
 
                           {isExpanded && (
-                            <div className="mx-2.5 mb-2.5 rounded-lg bg-canvas/70 px-2.5 py-2 text-[11px] space-y-1">
+                            <div className="mx-2.5 mb-2.5 rounded-lg bg-canvas/70 px-2.5 py-2 text-[11px] space-y-1 animate-fade-in">
                               <div className="flex justify-between gap-2">
                                 <span className="text-faint">Designation:</span>
                                 <span className="font-semibold text-ink truncate">{row.employee.designation || 'Staff'}</span>
@@ -1084,11 +2875,217 @@ export function DashboardPage() {
               </div>
             </Card>
           </ScrollReveal>
-        </div>
+        </section>
+
+        {/* Scroll-Depth Lower Band: Payroll Cycle, Live Action Queues & Compliance Pulse */}
+        <section id="dash-pulse" ref={pulseRef} className={`scroll-mt-16 grid grid-cols-1 gap-5 ${isMobileShell ? '' : 'lg:grid-cols-3'}`}>
+          {/* Payroll Cycle Scroll-Animated Card */}
+          <ScrollReveal delay={40} direction="up" className="h-full">
+            <Card className="h-full p-5 flex flex-col justify-between gap-4 dashboard-card-glow">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                      <Wallet className="h-4 w-4" aria-hidden />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="font-display text-base font-bold text-ink truncate">Payroll Cycle Pulse</h3>
+                      <p className="text-[11px] text-muted truncate">
+                        {activeCycleRecord ? `${activeCycleRecord.month} ${activeCycleRecord.year}` : 'Current Cycle'}
+                      </p>
+                    </div>
+                  </div>
+                  <Badge tone={salaryProgress >= 90 ? 'sage' : 'brand'} dot>
+                    <CountUpValue value={salaryProgress} />%
+                  </Badge>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between text-xs mb-1.5">
+                    <span className="text-muted">Processed Salaries</span>
+                    <span className="font-semibold text-ink">
+                      <CountUpValue
+                        value={`${activeCycleRecord?.processed ?? hr.payroll.processed}/${activeCycleRecord?.total ?? attendanceStats.total}`}
+                      />
+                    </span>
+                  </div>
+                  <div className="h-3 w-full overflow-hidden rounded-full bg-canvas">
+                    <div
+                      className={`h-full rounded-full bg-gradient-to-r from-brand via-[#FF7E3E] to-[#FF9B66] transition-[width] duration-500 ease-out ${
+                        pulseAnimated ? 'animate-shimmer-sweep' : ''
+                      }`}
+                      style={{ width: pulseAnimated ? `${Math.min(100, Math.max(salaryProgress, 6))}%` : '0%' }}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5 text-xs">
+                  <div className="rounded-xl border border-line bg-canvas/50 p-3">
+                    <p className="text-[11px] text-muted">Active Cycles</p>
+                    <p className="mt-1 font-display text-lg font-bold text-ink">
+                      <CountUpValue value={payrollCycles.length} />
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-line bg-canvas/50 p-3">
+                    <p className="text-[11px] text-muted">Advance Requests</p>
+                    <p className="mt-1 font-display text-lg font-bold text-brand">
+                      <CountUpValue value={pendingAdvancesCount} /> pending
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => navigate(safePath('/hr/payroll/monthly', '/hr/salary-status'))}
+                className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#1B2E3C] py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#13222d]"
+              >
+                <span>{canAccessPath(activeRole.id, '/hr/payroll/monthly') ? 'Manage Monthly Payroll' : 'Check Salary Status'}</span>
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+              </button>
+            </Card>
+          </ScrollReveal>
+
+          {/* Operations & Support Action Queue */}
+          <ScrollReveal delay={80} direction="up" className="h-full">
+            <Card className="h-full p-5 flex flex-col justify-between gap-4 dashboard-card-glow">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-display text-base font-bold text-ink">Live Action Queues</h3>
+                  <Badge tone="brand" dot>
+                    Workspace
+                  </Badge>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => navigate(safePath('/support/advance-salary', '/hr/attendance'))}
+                    className="rounded-xl border border-line bg-canvas/50 p-3 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/45"
+                  >
+                    <div className="flex items-center justify-between">
+                      <HandCoins className="h-4 w-4 text-brand" aria-hidden />
+                      <ArrowUpRight className="h-3.5 w-3.5 text-faint" aria-hidden />
+                    </div>
+                    <p className="mt-2 font-display text-lg font-bold text-ink">
+                      <CountUpValue value={pendingAdvancesCount} />
+                    </p>
+                    <p className="text-[11px] text-muted truncate">Pending Advances</p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => navigate(safePath('/support/bank-details', '/hr/attendance'))}
+                    className="rounded-xl border border-line bg-canvas/50 p-3 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/45"
+                  >
+                    <div className="flex items-center justify-between">
+                      <Landmark className="h-4 w-4 text-sky" aria-hidden />
+                      <ArrowUpRight className="h-3.5 w-3.5 text-faint" aria-hidden />
+                    </div>
+                    <p className="mt-2 font-display text-lg font-bold text-ink">
+                      <CountUpValue value={dashboardData.accounting.pendingBankDetails} />
+                    </p>
+                    <p className="text-[11px] text-muted truncate">Bank Verifications</p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => navigate(safePath('/support/queries', '/hr/attendance'))}
+                    className="rounded-xl border border-line bg-canvas/50 p-3 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/45"
+                  >
+                    <div className="flex items-center justify-between">
+                      <CalendarClock className="h-4 w-4 text-gold" aria-hidden />
+                      <ArrowUpRight className="h-3.5 w-3.5 text-faint" aria-hidden />
+                    </div>
+                    <p className="mt-2 font-display text-lg font-bold text-ink">
+                      <CountUpValue value={openQueriesCount} />
+                    </p>
+                    <p className="text-[11px] text-muted truncate">Open Queries</p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => navigate(safePath('/recruitment/candidates', '/hr/employees'))}
+                    className="rounded-xl border border-line bg-canvas/50 p-3 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/45"
+                  >
+                    <div className="flex items-center justify-between">
+                      <UserPlus className="h-4 w-4 text-sage" aria-hidden />
+                      <ArrowUpRight className="h-3.5 w-3.5 text-faint" aria-hidden />
+                    </div>
+                    <p className="mt-2 font-display text-lg font-bold text-ink">
+                      <CountUpValue value={dashboardData.recruitment.totalCandidates} />
+                    </p>
+                    <p className="text-[11px] text-muted truncate">Candidates Pool</p>
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => navigate(safePath('/reports', '/hr/attendance'))}
+                className="w-full rounded-xl border border-line bg-canvas/60 py-2 text-xs font-semibold text-ink transition-colors hover:border-brand/40 hover:bg-canvas"
+              >
+                {canAccessPath(activeRole.id, '/reports') ? 'Generate HR & Attendance Reports' : 'View Attendance Log'}
+              </button>
+            </Card>
+          </ScrollReveal>
+
+          {/* Compliance & Work Sites Summary Card */}
+          <ScrollReveal delay={120} direction="up" className="h-full">
+            <Card className="h-full p-5 flex flex-col justify-between gap-4 dashboard-card-glow">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                      <FolderCheck className="h-4 w-4" aria-hidden />
+                    </span>
+                    <h3 className="font-display text-base font-bold text-ink truncate">Sites & Compliance</h3>
+                  </div>
+                  <Badge tone="sage" dot>
+                    <CountUpValue value={sitesList.length} /> Sites
+                  </Badge>
+                </div>
+
+                <div className="space-y-2">
+                  {siteBars.slice(0, 3).map((site, idx) => (
+                    <div
+                      key={site.id}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-line bg-canvas/50 px-3 py-2 text-xs transition-transform duration-200 hover:translate-x-0.5"
+                      style={{ transitionDelay: `${idx * 45}ms` }}
+                    >
+                      <span className="font-medium text-ink truncate">{site.label}</span>
+                      <span className="shrink-0 font-semibold text-brand">
+                        {site.present}/{site.total} present
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="rounded-xl border border-line bg-surface p-3 flex items-center justify-between gap-2 text-xs">
+                  <span className="text-muted">Compliance & Invoices</span>
+                  <span className="font-semibold text-ink">
+                    {invoiceList.length} inv · {complianceList.filter((d) => d.status !== 'valid').length} due
+                  </span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => navigate(safePath('/accounting', '/hr/attendance'))}
+                className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand py-2.5 text-xs font-semibold text-white transition-colors hover:bg-brand-deep"
+              >
+                <span>
+                  {canAccessPath(activeRole.id, '/accounting') ? 'Open Accounting & Compliance' : 'Open Attendance'}
+                </span>
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+              </button>
+            </Card>
+          </ScrollReveal>
+        </section>
 
         {/* Accounting & Statutory Compliance Strip for Management/Accounts */}
         {activeRole.id === 'management-accounts' && (
-          <ScrollReveal delay={100}>
+          <ScrollReveal delay={60} direction="up">
             <Card
               onClick={() => navigate('/accounting')}
               role="button"
@@ -1099,7 +3096,7 @@ export function DashboardPage() {
                   navigate('/accounting')
                 }
               }}
-              className="p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between cursor-pointer hover:border-brand/40 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lift"
+              className="p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between cursor-pointer dashboard-card-glow hover:-translate-y-0.5"
             >
               <div className="flex items-center gap-3">
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-soft text-brand">
@@ -1122,6 +3119,7 @@ export function DashboardPage() {
           </ScrollReveal>
         )}
       </div>
+      )}
 
       {/* Quick Mark Attendance / Leave Modal */}
       <Modal
@@ -1180,6 +3178,130 @@ export function DashboardPage() {
               onChange={(e) => setMarkRemarks(e.target.value)}
             />
           </div>
+        </div>
+      </Modal>
+
+      {/* On Leave / Away Today Modal */}
+      <Modal
+        open={leaveListOpen}
+        onClose={() => setLeaveListOpen(false)}
+        title="On Leave / Away Today"
+        description={`Employees marked On Leave, Absent or Half-Day on ${selectedDate}.`}
+        size="sm"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setLeaveListOpen(false)}>
+              Close
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setLeaveListOpen(false)
+                setLeaveModalOpen(true)
+              }}
+            >
+              Leave Approvals ({leaveRequests.filter((l) => l.status === 'pending').length})
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                setLeaveListOpen(false)
+                navigate('/hr/attendance')
+              }}
+            >
+              Open Attendance
+            </Button>
+          </>
+        }
+      >
+        {attendanceStats.awayList.length === 0 ? (
+          <div className="rounded-xl border border-sage/30 bg-sage/10 p-4 flex items-center gap-2.5 text-xs text-sage font-medium">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <span>100% attendance — nobody is on leave or absent on {selectedDate}.</span>
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {attendanceStats.awayList.map((row) => (
+              <div
+                key={row.employee.id}
+                className="flex items-center justify-between gap-2.5 rounded-xl border border-line bg-canvas/60 p-3"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Avatar name={row.employee.fullName} size="sm" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-ink truncate">
+                      {row.employee.fullName} ({row.employee.employeeCode})
+                    </p>
+                    <p className="text-[11px] text-muted truncate">
+                      {row.siteLabel} · {row.remarks}
+                    </p>
+                  </div>
+                </div>
+                <Badge tone={row.status === 'leave' ? 'gold' : 'danger'}>
+                  {STATUS_LABEL[row.status]}
+                </Badge>
+              </div>
+            ))}
+          </div>
+        )}
+      </Modal>
+
+      {/* Site Drill-Down Modal */}
+      <Modal
+        open={Boolean(drillSite)}
+        onClose={() => setDrillSiteId(null)}
+        title={drillSite?.name ?? 'Site Attendance'}
+        description={drillSite ? `Site Manager: ${drillSite.siteManager || 'Assigned Lead'} · ${drillSite.address || ''}` : ''}
+        size="sm"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setDrillSiteId(null)}>
+              Close
+            </Button>
+            {drillSite && canMarkAttendance && (
+              <Button
+                variant="primary"
+                onClick={() => {
+                  handleMarkSiteAllPresent(drillSite.id)
+                  setDrillSiteId(null)
+                }}
+              >
+                Mark All Present
+              </Button>
+            )}
+          </>
+        }
+      >
+        <div className="space-y-2.5">
+          {drillSite && (
+            <div className="flex items-center gap-2 rounded-xl border border-line bg-canvas/50 px-3 py-2 text-xs text-muted">
+              <MapPin className="h-3.5 w-3.5 text-brand shrink-0" />
+              <span className="truncate">{drillSite.address || drillSite.code}</span>
+            </div>
+          )}
+          {drillSiteRows.length === 0 ? (
+            <p className="py-4 text-center text-xs text-muted">No employees assigned to this site.</p>
+          ) : (
+            drillSiteRows.map((row) => (
+              <div
+                key={row.employee.id}
+                className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface p-2.5"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Avatar name={row.employee.fullName} size="sm" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-ink truncate">{row.employee.fullName}</p>
+                    <p className="text-[11px] text-muted truncate">
+                      {row.employee.employeeCode} · {row.employee.designation}
+                    </p>
+                  </div>
+                </div>
+                <Badge tone={row.status === 'present' ? 'sage' : row.status === 'leave' ? 'gold' : 'danger'} dot>
+                  {STATUS_LABEL[row.status]}
+                </Badge>
+              </div>
+            ))
+          )}
         </div>
       </Modal>
     </div>

@@ -1,6 +1,9 @@
-import { useState, useMemo } from 'react'
-import { MessageSquare, Search, Eye, Mail, MessageCircle, AlertTriangle, XCircle } from 'lucide-react'
+import { useEffect, useState, useMemo } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { MessageSquare, Search, Eye, Mail, MessageCircle, AlertTriangle, XCircle, CheckCircle2 } from 'lucide-react'
+import { useApp } from '../context/AppContext'
 import { useEmployeeQueries, type EmployeeQuery, type QueryFormData, QUERY_CATEGORIES, QUERY_PRIORITIES } from '../hooks/useEmployeeQueries'
+import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Input } from '../components/ui/Input'
@@ -25,6 +28,8 @@ const STATUS_TONES: Record<string, 'brand' | 'sage' | 'sky' | 'plum' | 'gold' | 
 }
 
 export function EmployeeQueriesPage() {
+  const { notify, isMobileShell } = useApp()
+  const [searchParams, setSearchParams] = useSearchParams()
   const { queries, searchEmployees, addQuery, updateQueryStatus, assignQuery, addReply } = useEmployeeQueries()
 
   // State
@@ -58,6 +63,14 @@ export function EmployeeQueriesPage() {
   const [showSuggestions, setShowSuggestions] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [formErrors, setFormErrors] = useState<Partial<Record<keyof Omit<QueryFormData, 'attachments'>, string>>>({})
+
+  useEffect(() => {
+    if (searchParams.get('action') === 'add') {
+      setIsAddOpen(true)
+      searchParams.delete('action')
+      setSearchParams(searchParams, { replace: true })
+    }
+  }, [searchParams, setSearchParams])
 
   // Filtered queries
   const filteredQueries = useMemo(() => {
@@ -137,8 +150,9 @@ export function EmployeeQueriesPage() {
       addQuery(formData)
       setIsAddOpen(false)
       resetForm()
+      notify({ tone: 'success', title: 'Query submitted', description: `Ticket "${formData.subject}" created.` })
     } catch (error: any) {
-      alert(error.message || 'Failed to add query')
+      notify({ tone: 'warning', title: 'Could not add query', description: error.message || 'Failed to add query' })
     } finally {
       setIsSubmitting(false)
     }
@@ -184,8 +198,7 @@ export function EmployeeQueriesPage() {
       icon={<MessageSquare className="h-6 w-6" />}
     >
       <div className="flex flex-col gap-6">
-        <div className="flex items-center justify-between">
-          <div />
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <Button variant="primary" onClick={() => { resetForm(); setIsAddOpen(true); }}>
             <svg className="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
             New Query
@@ -194,8 +207,8 @@ export function EmployeeQueriesPage() {
 
         {/* Filters */}
         <Card className="p-4 mb-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <div className="relative flex-1">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
+            <div className="relative flex-1 min-w-0">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
               <Input
                 placeholder="Search by employee code, subject..."
@@ -204,7 +217,7 @@ export function EmployeeQueriesPage() {
                 className="pl-10"
               />
             </div>
-            <div className="flex gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap">
               <Select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
@@ -217,6 +230,7 @@ export function EmployeeQueriesPage() {
                   { value: 'rejected', label: 'Rejected' },
                 ]}
                 placeholder="All Status"
+                className="w-full lg:w-40"
               />
               <Select
                 value={categoryFilter}
@@ -226,6 +240,7 @@ export function EmployeeQueriesPage() {
                   ...QUERY_CATEGORIES.map((c: any) => ({ value: c.value, label: c.label })),
                 ]}
                 placeholder="All Categories"
+                className="w-full lg:w-40"
               />
               <Select
                 value={priorityFilter}
@@ -235,19 +250,76 @@ export function EmployeeQueriesPage() {
                   ...QUERY_PRIORITIES.map((p: any) => ({ value: p.value, label: p.label })),
                 ]}
                 placeholder="All Priorities"
+                className="w-full lg:w-36"
               />
             </div>
           </div>
         </Card>
 
-        {/* Queries Table */}
-        <div className="overflow-x-auto">
+        {/* Queries List / Table */}
+        <div>
           {filteredQueries.length === 0 ? (
             <div className="p-8 text-center text-muted">
               <MessageSquare className="h-8 w-8 mx-auto mb-2" />
               <p>No queries found</p>
             </div>
+          ) : isMobileShell ? (
+            <div className="space-y-2.5">
+              {filteredQueries.map((query) => (
+                <Card key={query.id} className="p-3.5 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-ink truncate">{query.subject}</p>
+                      <p className="text-[11px] text-muted truncate">
+                        {query.employeeName} ({query.employeeCode})
+                      </p>
+                    </div>
+                    <Badge tone={getStatusTone(query.status)} dot>{query.status}</Badge>
+                  </div>
+                  <p className="text-xs text-muted line-clamp-2">{query.description}</p>
+                  <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-line/70">
+                    <Badge tone={getPriorityTone(query.priority)}>{query.priority}</Badge>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Button size="sm" variant="secondary" onClick={() => { setSelectedQuery(query); setIsViewOpen(true); }}>
+                        <Eye className="h-3.5 w-3.5 mr-1" /> View
+                      </Button>
+                      {query.status !== 'resolved' && query.status !== 'rejected' && (
+                        <>
+                          <Button size="sm" variant="soft" onClick={() => { setSelectedQuery(query); setIsReplyOpen(true); }}>
+                            Reply
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="primary"
+                            onClick={() => {
+                              updateQueryStatus(query.id, 'resolved', 'current-user')
+                              notify({ tone: 'success', title: 'Query resolved', description: `Marked "${query.subject}" as resolved.` })
+                            }}
+                          >
+                            Resolve
+                          </Button>
+                        </>
+                      )}
+                      {query.status !== 'resolved' && query.status !== 'rejected' && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="text-danger hover:text-danger"
+                          onClick={() => {
+                            updateQueryStatus(query.id, 'rejected', 'current-user')
+                            notify({ tone: 'info', title: 'Query closed', description: `Marked "${query.subject}" as rejected/closed.` })
+                          }}
+                        >
+                          Close
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </Card>
+              ))}
+            </div>
           ) : (
+            <div className="overflow-x-auto">
             <table className="w-full table-auto border-collapse">
               <thead>
                 <tr className="border-b border-line/60 bg-surface/30">
@@ -273,34 +345,58 @@ export function EmployeeQueriesPage() {
                       <div className="text-xs text-muted break-words">{query.description}</div>
                     </td>
                     <td className="px-4 py-3 min-w-0">
-                      <span className={`text-${getPriorityTone(query.priority)} text-xs font-medium`}>
-                        {query.priority}
-                      </span>
+                      <Badge tone="neutral">{query.category}</Badge>
                     </td>
                     <td className="px-4 py-3 min-w-0">
-                      <span className={`text-${getStatusTone(query.status)} text-xs font-medium`}>
-                        {query.status}
-                      </span>
+                      <Badge tone={getPriorityTone(query.priority)}>{query.priority}</Badge>
+                    </td>
+                    <td className="px-4 py-3 min-w-0">
+                      <Badge tone={getStatusTone(query.status)} dot>{query.status}</Badge>
                     </td>
                     <td className="px-4 py-3 text-center min-w-0">
                       <div className="flex items-center justify-center gap-1">
-                        <Button size="icon-sm" variant="ghost" title="View" onClick={() => { setSelectedQuery(query); setIsViewOpen(true); }}>
+                        <Button size="icon-sm" variant="ghost" title="View & History" onClick={() => { setSelectedQuery(query); setIsViewOpen(true); }}>
                           <Eye className="h-4 w-4" />
                         </Button>
-                        {query.status === 'open' && (
-                          <Button size="icon-sm" variant="soft" title="Assign" onClick={() => { setSelectedQuery(query); setIsAssignOpen(true); }}>
-                            <Mail className="h-4 w-4" />
-                          </Button>
-                        )}
-                        {query.status === 'open' && (
-                          <Button size="icon-sm" variant="soft" title="Reply" onClick={() => { setSelectedQuery(query); setIsReplyOpen(true); }}>
-                            <MessageCircle className="h-4 w-4" />
-                          </Button>
-                        )}
                         {query.status !== 'resolved' && query.status !== 'rejected' && (
-                          <Button size="icon-sm" variant="danger" title="Delete" onClick={() => {/* delete */}}>
-                            <XCircle className="h-4 w-4" />
-                          </Button>
+                          <>
+                            <Button size="icon-sm" variant="soft" title="Assign Staff" onClick={() => { setSelectedQuery(query); setIsAssignOpen(true); }}>
+                              <Mail className="h-4 w-4" />
+                            </Button>
+                            <Button size="icon-sm" variant="soft" title="Reply" onClick={() => { setSelectedQuery(query); setIsReplyOpen(true); }}>
+                              <MessageCircle className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              size="icon-sm"
+                              variant="soft"
+                              title="Mark Resolved"
+                              onClick={() => {
+                                updateQueryStatus(query.id, 'resolved', 'current-user')
+                                notify({ tone: 'success', title: 'Query resolved', description: `Marked "${query.subject}" as resolved.` })
+                              }}
+                            >
+                              <CheckCircle2 className="h-4 w-4 text-sage" />
+                            </Button>
+                            <Button
+                              size="icon-sm"
+                              variant="ghost"
+                              title="Change Status"
+                              onClick={() => { setSelectedQuery(query); setNewStatus(query.status); setIsStatusOpen(true); }}
+                            >
+                              <AlertTriangle className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              size="icon-sm"
+                              variant="danger"
+                              title="Close Query"
+                              onClick={() => {
+                                updateQueryStatus(query.id, 'rejected', 'current-user')
+                                notify({ tone: 'info', title: 'Query closed', description: `Marked "${query.subject}" as rejected/closed.` })
+                              }}
+                            >
+                              <XCircle className="h-4 w-4" />
+                            </Button>
+                          </>
                         )}
                       </div>
                     </td>
@@ -308,6 +404,7 @@ export function EmployeeQueriesPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </div>
 
@@ -485,18 +582,10 @@ export function EmployeeQueriesPage() {
               onChange={(e) => setIsInternalReply(e.target.checked)}
               className="h-4 w-4 rounded border border-line text-brand focus:ring-brand/20"
             />
-            <label htmlFor="internal-reply" className="text-sm text-ink">Internal note (staff only)</label>
+            <label htmlFor="internal-reply" className="text-sm text-ink">
+              Internal note (staff only — visible only to HR/Supervisors)
+            </label>
           </div>
-          {isInternalReply && (
-            <div className="mt-2">
-              <textarea
-                className="flex h-16 w-full rounded-xl border bg-surface px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand/30"
-                placeholder="Internal note (staff only)..."
-                value={replyMessage}
-                onChange={(e) => setReplyMessage(e.target.value)}
-              />
-            </div>
-          )}
           <div className="flex justify-end gap-2 mt-6">
             <Button variant="secondary" onClick={() => setIsReplyOpen(false)}>Cancel</Button>
             <Button variant="primary" onClick={handleAddReply}>Send Reply</Button>
@@ -511,6 +600,10 @@ export function EmployeeQueriesPage() {
             onChange={(e) => setAssignTo(e.target.value)}
           >
             <option value="">Assign to staff member</option>
+            <option value="Priya Sharma (Back Office HR)">Priya Sharma (Back Office HR)</option>
+            <option value="Vikram Patel (Site Supervisor)">Vikram Patel (Site Supervisor)</option>
+            <option value="Anjali Mehta (Management/Accounts)">Anjali Mehta (Management/Accounts)</option>
+            <option value="Rahul Verma (Recruitment Staff)">Rahul Verma (Recruitment Staff)</option>
           </Select>
           <div className="mt-4">
             <p className="text-xs text-muted mb-1">Reason for assignment</p>

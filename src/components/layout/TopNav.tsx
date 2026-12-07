@@ -1,17 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import {
   Bell,
   Building2,
   CalendarClock,
   CalendarDays,
+  CalendarPlus,
   CheckCircle2,
+  ChevronLeft,
   FileText,
   HandCoins,
+  KeyRound,
   Landmark,
+  LogOut,
   MapPin,
   Menu,
   MessageSquare,
+  Monitor,
   Moon,
   Phone,
   Search,
@@ -26,13 +31,36 @@ import {
 import { useApp } from '../../context/AppContext'
 import { navItems } from '../../data/navigation'
 import { canAccessPath, PROJECT_ROLES, type RoleId } from '../../data/roles'
+import { getRoleVisualMeta } from '../../lib/roleMeta'
 import { readJson } from '../../lib/storage'
 import type { Candidate, Employee } from '../../types'
 import { Avatar } from '../ui/Avatar'
 import { Badge } from '../ui/Badge'
+import { Modal } from '../ui/Modal'
 import { Select } from '../ui/Select'
 
 type ProfileTab = 'overview' | 'salary' | 'attendance' | 'support'
+
+const SUBPAGE_TITLES: Record<string, string> = {
+  '/menu': 'All Modules',
+  '/hr/attendance/import': 'Import Attendance',
+  '/hr/payroll/monthly': 'Monthly Payroll',
+  '/hr/payroll/structures': 'Salary Structures',
+  '/recruitment/candidates/add': 'Add Candidate',
+  '/recruitment/job-requirements/add': 'Add Job Requirement',
+}
+
+function getMobilePageTitle(pathname: string): string {
+  if (SUBPAGE_TITLES[pathname]) return SUBPAGE_TITLES[pathname]
+  if (pathname.startsWith('/recruitment/candidates/')) return 'Candidate Profile'
+  if (pathname.startsWith('/recruitment/job-requirements/')) return 'Job Requirement'
+  const match = navItems.find((item) => item.path === pathname)
+  if (match) return match.label
+  const prefixMatch = navItems.find(
+    (item) => item.path !== '/' && pathname.startsWith(`${item.path}/`),
+  )
+  return prefixMatch?.label ?? 'Yokohama HR'
+}
 
 const formatINR = (amount: number) =>
   new Intl.NumberFormat('en-IN', {
@@ -44,8 +72,9 @@ const formatINR = (amount: number) =>
 export function TopNav() {
   const {
     toggleSidebar,
-    setMobileNavOpen,
+    isMobileShell,
     theme,
+    setTheme,
     toggleTheme,
     notifications,
     unreadCount,
@@ -53,9 +82,15 @@ export function TopNav() {
     markAllNotificationsRead,
     activeRole,
     setActiveRoleId,
+    setPinLoginOpen,
+    logout,
     notify,
   } = useApp()
   const navigate = useNavigate()
+  const location = useLocation()
+  const isDashboard = location.pathname === '/' || location.pathname === '/dashboard'
+  const isAttendanceRoot = location.pathname === '/hr/attendance'
+  const mobileTitle = getMobilePageTitle(location.pathname)
   const [profileOpen, setProfileOpen] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
@@ -167,11 +202,14 @@ export function TopNav() {
   const handleSelectRole = (roleId: RoleId) => {
     const selected = PROJECT_ROLES.find((role) => role.id === roleId)
     setActiveRoleId(roleId)
+    if (!canAccessPath(roleId, location.pathname)) {
+      navigate('/dashboard')
+    }
     if (selected) {
       notify({
         tone: 'info',
         title: `Viewing as ${selected.name}`,
-        description: `${selected.userName} (${selected.profile.employeeCode}) · Net ${formatINR(selected.salary.netPayable)}/mo`,
+        description: `${selected.userName} (${selected.profile.employeeCode}) · ${selected.profile.workSite}`,
       })
     }
   }
@@ -187,31 +225,248 @@ export function TopNav() {
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-color-scheme: dark)').matches)
 
-  return (
-    <header className="sticky top-0 z-20 shrink-0 border-b border-line bg-surface">
-      <div className="flex h-16 items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6">
-        {/* Left: Sidebar Toggle */}
-        <div className="flex items-center gap-2 shrink-0">
+  const activeRoleMeta = getRoleVisualMeta(activeRole.id)
+  const ActiveRoleIcon = activeRoleMeta.icon
+
+  const profileInnerContent = (
+    <>
+      {/* Employee Identity Header + Switch Role View + Appearance */}
+      <div className="border-b border-line bg-canvas/60 p-4 space-y-3">
+        <div className="flex items-start gap-3">
+          <Avatar name={activeRole.userName} label={activeRole.avatarCode} size="md" />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <p className="text-sm font-semibold text-ink truncate">{activeRole.userName}</p>
+              <Badge tone={activeRole.tone} className="inline-flex items-center gap-1">
+                <ActiveRoleIcon className="h-3 w-3" aria-hidden />
+                <span>{activeRole.name}</span>
+              </Badge>
+            </div>
+            <p className="mt-0.5 text-xs text-muted truncate">
+              {activeRole.profile.employeeCode} · {activeRole.profile.designation}
+            </p>
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-faint">
+              <span className="inline-flex items-center gap-1">
+                <Phone className="h-3 w-3" aria-hidden />
+                {activeRole.profile.mobile}
+              </span>
+              <Badge tone={activeRole.profile.employmentStatus === 'active' ? 'sage' : 'gold'}>
+                {activeRole.profile.employmentStatus === 'active' ? 'Active' : activeRole.profile.employmentStatus}
+              </Badge>
+            </div>
+          </div>
           <button
             type="button"
-            onClick={toggleSidebar}
-            className="focus-ring hidden lg:inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-canvas hover:text-ink"
-            aria-label="Toggle sidebar"
+            onClick={() => goTo('/settings')}
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-muted hover:text-ink"
+            aria-label="Workspace Settings"
           >
-            <Menu className="h-5 w-5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setMobileNavOpen(true)}
-            className="focus-ring inline-flex lg:hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-canvas hover:text-ink"
-            aria-label="Open mobile menu"
-          >
-            <Menu className="h-5 w-5" />
+            <Settings className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Center: Search Bar (centered on tablet, laptop & desktop) */}
-        <div className="hidden md:flex flex-1 items-center justify-center min-w-0 px-2 lg:px-4">
+        {/* Switch Role View with Role Logos */}
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-faint mb-2">
+            Switch Role View
+          </p>
+          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+            {PROJECT_ROLES.map((role) => {
+              const meta = getRoleVisualMeta(role.id)
+              const RoleIcon = meta.icon
+              const isSelected = role.id === activeRole.id
+              return (
+                <button
+                  key={role.id}
+                  type="button"
+                  onClick={() => handleSelectRole(role.id)}
+                  className={`tap-press flex items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left transition-all ${
+                    isSelected
+                      ? 'border-brand bg-brand-soft/60 shadow-sm'
+                      : 'border-line bg-surface hover:border-brand/40 hover:bg-canvas/70'
+                  }`}
+                >
+                  <span
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                      isSelected ? 'bg-brand text-white' : `${meta.badgeBg} ${meta.badgeText}`
+                    }`}
+                  >
+                    <RoleIcon className="h-4 w-4" aria-hidden />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className={`text-xs font-semibold truncate ${isSelected ? 'text-brand' : 'text-ink'}`}>
+                      {role.name}
+                    </p>
+                    <p className="text-[10px] text-muted truncate">
+                      {role.userName} · {role.profile.employeeCode}
+                    </p>
+                  </div>
+                  {isSelected && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-brand" aria-hidden />}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        {/* Appearance Switcher */}
+        <div className="flex items-center justify-between gap-2 pt-2 border-t border-line/70">
+          <span className="text-xs font-semibold text-ink">Appearance</span>
+          <div className="inline-flex rounded-xl border border-line bg-surface p-0.5">
+            {(
+              [
+                { id: 'light', label: 'Light', icon: Sun },
+                { id: 'dark', label: 'Dark', icon: Moon },
+                { id: 'system', label: 'System', icon: Monitor },
+              ] as const
+            ).map((mode) => {
+              const Icon = mode.icon
+              const active = theme === mode.id
+              return (
+                <button
+                  key={mode.id}
+                  type="button"
+                  onClick={() => setTheme(mode.id)}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                    active ? 'bg-brand text-white shadow-sm' : 'text-muted hover:text-ink'
+                  }`}
+                >
+                  <Icon className="h-3 w-3" />
+                  <span>{mode.label}</span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        {/* Quick PIN Login & Logout Strip */}
+        <div className="flex items-center justify-between gap-2 pt-2 border-t border-line/70">
+          <button
+            type="button"
+            onClick={() => {
+              setProfileOpen(false)
+              setPinLoginOpen(true)
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-1.5 text-[11px] font-semibold text-ink hover:border-brand/50"
+          >
+            <KeyRound className="h-3.5 w-3.5 text-brand" />
+            <span>Login by ID &amp; PIN</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setProfileOpen(false)
+              logout()
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-danger/30 bg-danger/10 px-3 py-1.5 text-[11px] font-semibold text-danger hover:bg-danger hover:text-white transition-colors"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            <span>Logout</span>
+          </button>
+        </div>
+
+        {/* Section Tabs */}
+        <div className="grid grid-cols-4 gap-1 rounded-xl border border-line bg-surface p-1">
+          {(
+            [
+              { id: 'overview', label: 'Profile', icon: User },
+              { id: 'salary', label: 'Salary', icon: Wallet },
+              { id: 'attendance', label: 'Attend.', icon: CalendarClock },
+              { id: 'support', label: 'Bank', icon: Landmark },
+            ] as const
+          ).map((tab) => {
+            const Icon = tab.icon
+            const isSelected = activeTab === tab.id
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold transition-colors ${
+                  isSelected
+                    ? 'bg-brand text-white shadow-sm'
+                    : 'text-muted hover:bg-canvas hover:text-ink'
+                }`}
+              >
+                <Icon className="h-3 w-3 shrink-0" aria-hidden />
+                <span className="truncate">{tab.label}</span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+    </>
+  )
+
+  return (
+    <header className="sticky top-0 z-20 shrink-0 border-b border-line bg-surface pt-safe">
+      <div className={`flex items-center justify-between gap-2 ${isMobileShell ? 'h-14 px-3' : 'h-16 sm:gap-3 px-4 sm:px-6'}`}>
+        {/* Left: Mobile Brand / Back Header vs Desktop Sidebar Toggle */}
+        <div className="flex items-center gap-2 min-w-0 shrink-0">
+          {!isMobileShell && (
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              className="focus-ring inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-canvas hover:text-ink"
+              aria-label="Toggle sidebar"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+          )}
+
+          {isMobileShell && (
+            isDashboard ? (
+              <div className="flex items-center gap-2 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => navigate('/menu')}
+                  className="focus-ring inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-ink transition-colors hover:bg-canvas"
+                  aria-label="Open menu"
+                >
+                  <Menu className="h-5 w-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/dashboard')}
+                  className="flex items-center gap-2 min-w-0 text-left"
+                >
+                  <img
+                    src="/yokohama-logo.svg"
+                    alt="Yokohama"
+                    className="h-8 w-8 shrink-0 rounded-xl shadow-sm"
+                  />
+                  <div className="min-w-0 leading-tight">
+                    <p className="font-display text-[13px] font-bold tracking-tight text-ink truncate">
+                      YOKOHAMA HR
+                    </p>
+                    <p className="text-[10px] font-medium text-muted truncate">
+                      Management System
+                    </p>
+                  </div>
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => navigate(-1)}
+                className="focus-ring inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-ink transition-colors hover:bg-canvas active:scale-95"
+                aria-label="Go back"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+            )
+          )}
+        </div>
+
+        {/* Mobile Subpage Centered Title */}
+        {isMobileShell && !isDashboard && (
+          <h1 className="font-display text-[15px] font-bold text-ink truncate text-center flex-1 px-1">
+            {mobileTitle}
+          </h1>
+        )}
+
+        {/* Center: Search Bar (Desktop) */}
+        {!isMobileShell && (
+        <div className="flex flex-1 items-center justify-center min-w-0 px-2 lg:px-4">
           <div className="relative w-full max-w-xs lg:max-w-md" ref={searchRef}>
             <div className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2">
               <Search className="h-4 w-4 text-faint" aria-hidden />
@@ -266,19 +521,35 @@ export function TopNav() {
             )}
           </div>
         </div>
+        )}
 
-        {/* Right: Mobile Search Toggle, View as Role Switcher, Bell, Theme, Role Avatar */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => setMobileSearchOpen((open) => !open)}
-            className="focus-ring inline-flex md:hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-canvas hover:text-ink"
-            aria-label={mobileSearchOpen ? 'Close search' : 'Open search'}
-            aria-expanded={mobileSearchOpen}
-          >
-            {mobileSearchOpen ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
-          </button>
+        {/* Right: Mobile Contextual Actions + Desktop Role Switcher, Bell, Theme, Role Avatar */}
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          {isMobileShell && !isDashboard && isAttendanceRoot && canAccessPath(activeRole.id, '/hr/attendance/import') && (
+            <button
+              type="button"
+              onClick={() => navigate('/hr/attendance/import')}
+              className="focus-ring inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-ink transition-colors hover:bg-canvas"
+              aria-label="Import attendance sheet"
+              title="Import attendance sheet"
+            >
+              <CalendarPlus className="h-5 w-5" />
+            </button>
+          )}
 
+          {isMobileShell && !isDashboard && (
+            <button
+              type="button"
+              onClick={() => setMobileSearchOpen((open) => !open)}
+              className="focus-ring inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-muted transition-colors hover:bg-canvas hover:text-ink"
+              aria-label={mobileSearchOpen ? 'Close search' : 'Open search'}
+              aria-expanded={mobileSearchOpen}
+            >
+              {mobileSearchOpen ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
+            </button>
+          )}
+
+          {!isMobileShell && (
           <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
             <label htmlFor="topnav-view-as" className="hidden sm:inline text-xs font-medium text-muted whitespace-nowrap">
               View as
@@ -287,7 +558,7 @@ export function TopNav() {
               id="topnav-view-as"
               value={activeRole.id}
               onChange={(e) => handleSelectRole(e.target.value as RoleId)}
-              className="h-9 w-[7.8rem] sm:w-[10.5rem] lg:w-[11.5rem] px-2.5 text-xs sm:text-sm font-medium"
+              className="h-9 w-[6.75rem] sm:w-[10.5rem] lg:w-[11.5rem] px-2.5 text-xs sm:text-sm font-medium"
               aria-label="View as role"
               options={PROJECT_ROLES.map((role) => ({
                 value: role.id,
@@ -295,7 +566,19 @@ export function TopNav() {
               }))}
             />
           </div>
+          )}
 
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="focus-ring inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-muted transition-colors hover:bg-canvas hover:text-ink"
+            aria-label="Switch theme"
+            title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          >
+            {isDark ? <Moon className="h-[18px] w-[18px]" /> : <Sun className="h-[18px] w-[18px]" />}
+          </button>
+
+          {(!isMobileShell || isDashboard) && (
           <div className="relative" ref={notifRef}>
             <button
               type="button"
@@ -303,14 +586,14 @@ export function TopNav() {
                 setNotifOpen((open) => !open)
                 setProfileOpen(false)
               }}
-              className="focus-ring relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-canvas hover:text-ink"
+              className="focus-ring relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-ink transition-colors hover:bg-canvas"
               aria-label="Notifications"
               aria-expanded={notifOpen}
             >
               <Bell className="h-5 w-5" />
               {unreadCount > 0 && (
-                <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-danger border border-surface border-2">
-                  <span className="sr-only">{unreadCount} unread</span>
+                <span className="absolute right-0.5 top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-danger px-1 text-[9px] font-bold text-white ring-2 ring-surface">
+                  {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}
             </button>
@@ -319,7 +602,7 @@ export function TopNav() {
               <div
                 role="dialog"
                 aria-label="Notifications"
-                className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-1.5rem)] z-50 rounded-2xl border border-line bg-elevated shadow-pop overflow-hidden animate-scale-in"
+                className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] z-50 rounded-2xl border border-line bg-elevated shadow-pop overflow-hidden animate-scale-in"
               >
                 <div className="flex items-center justify-between border-b border-line bg-canvas/60 px-4 py-3">
                   <span className="text-xs font-bold text-ink">Notifications ({unreadCount} unread)</span>
@@ -360,20 +643,15 @@ export function TopNav() {
               </div>
             )}
           </div>
-
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="focus-ring inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-canvas hover:text-ink"
-            aria-label="Switch theme"
-          >
-            {isDark ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
-          </button>
+          )}
 
         <div className="relative" ref={profileRef}>
           <button
             type="button"
-            onClick={() => setProfileOpen((open) => !open)}
+            onClick={() => {
+              setProfileOpen((open) => !open)
+              setNotifOpen(false)
+            }}
             className="focus-ring inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted transition-transform hover:scale-105"
             aria-label={`${activeRole.name} profile, salary and role`}
             aria-expanded={profileOpen}
@@ -383,71 +661,16 @@ export function TopNav() {
             <Avatar name={activeRole.userName} label={activeRole.avatarCode} size="sm" />
           </button>
 
-          {profileOpen && (
+          {profileOpen && !isMobileShell && (
             <div
               role="dialog"
               aria-label="Employee profile, salary and role details"
-              className="absolute right-0 mt-2 w-[21.5rem] sm:w-[27rem] max-w-[calc(100vw-1.5rem)] z-50 rounded-2xl border border-line bg-elevated shadow-pop overflow-hidden animate-scale-in"
+              className="absolute right-0 mt-2 w-[26rem] max-w-[calc(100vw-1.5rem)] z-50 rounded-2xl border border-line bg-elevated shadow-pop overflow-hidden animate-scale-in"
             >
-              {/* Employee Identity Header */}
-              <div className="border-b border-line bg-canvas/60 p-4">
-                <div className="flex items-start gap-3">
-                  <Avatar name={activeRole.userName} label={activeRole.avatarCode} size="md" />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <p className="text-sm font-semibold text-ink truncate">{activeRole.userName}</p>
-                      <Badge tone={activeRole.tone} dot>
-                        {activeRole.name}
-                      </Badge>
-                    </div>
-                    <p className="mt-0.5 text-xs text-muted truncate">
-                      {activeRole.profile.employeeCode} · {activeRole.profile.designation}
-                    </p>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-faint">
-                      <span className="inline-flex items-center gap-1">
-                        <Phone className="h-3 w-3" aria-hidden />
-                        {activeRole.profile.mobile}
-                      </span>
-                      <Badge tone={activeRole.profile.employmentStatus === 'active' ? 'sage' : 'gold'}>
-                        {activeRole.profile.employmentStatus === 'active' ? 'Active' : activeRole.profile.employmentStatus}
-                      </Badge>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Section Tabs */}
-                <div className="mt-3 grid grid-cols-4 gap-1 rounded-xl border border-line bg-surface p-1">
-                  {(
-                    [
-                      { id: 'overview', label: 'Profile', icon: User },
-                      { id: 'salary', label: 'Salary', icon: Wallet },
-                      { id: 'attendance', label: 'Attend.', icon: CalendarClock },
-                      { id: 'support', label: 'Bank', icon: Landmark },
-                    ] as const
-                  ).map((tab) => {
-                    const Icon = tab.icon
-                    const isSelected = activeTab === tab.id
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => setActiveTab(tab.id)}
-                        className={`inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold transition-colors ${
-                          isSelected
-                            ? 'bg-brand text-white shadow-sm'
-                            : 'text-muted hover:bg-canvas hover:text-ink'
-                        }`}
-                      >
-                        <Icon className="h-3 w-3 shrink-0" aria-hidden />
-                        <span className="truncate">{tab.label}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
+              {profileInnerContent}
 
               {/* Scrollable Tab Body */}
-              <div className="max-h-[calc(100vh-14.5rem)] overflow-y-auto p-4 space-y-4">
+              <div className="max-h-[calc(100vh-22rem)] overflow-y-auto p-4 space-y-4">
                 {activeTab === 'overview' && (
                   <>
                     {/* Concise Role Scope */}
@@ -810,7 +1033,7 @@ export function TopNav() {
               </div>
 
               {/* Footer Links */}
-              <div className="flex items-center justify-between gap-2 border-t border-line bg-canvas/40 p-2.5">
+              <div className="border-t border-line bg-canvas/40 px-3 py-2 flex items-center justify-between gap-2">
                 {canAccessPath(activeRole.id, '/hr/employees') && (
                   <button
                     type="button"
@@ -846,9 +1069,156 @@ export function TopNav() {
       </div>
       </div>
 
+      {/* Mobile Profile & Switch Role Bottom Sheet */}
+      {isMobileShell && (
+        <Modal
+          open={profileOpen}
+          onClose={() => setProfileOpen(false)}
+          title="Profile & Role Switcher"
+          size="md"
+          footer={
+            <div className="flex w-full items-center gap-2">
+              {canAccessPath(activeRole.id, '/hr/employees') && (
+                <button
+                  type="button"
+                  onClick={() => goTo('/hr/employees')}
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-2.5 py-2 text-xs font-semibold text-ink hover:bg-canvas"
+                >
+                  <User className="h-3.5 w-3.5 text-brand" />
+                  <span>Employees</span>
+                </button>
+              )}
+              {canAccessPath(activeRole.id, '/admin/roles') && (
+                <button
+                  type="button"
+                  onClick={() => goTo('/admin/roles')}
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-2.5 py-2 text-xs font-semibold text-ink hover:bg-canvas"
+                >
+                  <UserCog className="h-3.5 w-3.5 text-brand" />
+                  <span>All Roles</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => goTo('/settings')}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-2.5 py-2 text-xs font-semibold text-ink hover:bg-canvas"
+              >
+                <Settings className="h-3.5 w-3.5 text-muted" />
+                <span>Settings</span>
+              </button>
+            </div>
+          }
+        >
+          <div className="-mx-5 -mt-5 sm:-mx-6">
+            {profileInnerContent}
+            <div className="p-4 space-y-4">
+              {activeTab === 'overview' && (
+                <>
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">
+                        <Shield className="h-3.5 w-3.5 text-brand" aria-hidden />
+                        Role Scope ({activeRole.name})
+                      </span>
+                      <span className="text-[11px] font-medium text-muted truncate">
+                        {activeRole.department}
+                      </span>
+                    </div>
+                    <ul className="space-y-1">
+                      {activeRole.responsibilities.map((item) => (
+                        <li key={item} className="flex items-start gap-2 text-xs leading-relaxed text-ink">
+                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sage" aria-hidden />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 text-[11px]">
+                    <div className="rounded-xl border border-line bg-canvas/50 px-2.5 py-2">
+                      <span className="flex items-center gap-1 text-faint"><Building2 className="h-3 w-3" /> Company</span>
+                      <p className="mt-0.5 font-semibold text-ink truncate">{activeRole.profile.company}</p>
+                    </div>
+                    <div className="rounded-xl border border-line bg-canvas/50 px-2.5 py-2">
+                      <span className="flex items-center gap-1 text-faint"><MapPin className="h-3 w-3" /> Work Site</span>
+                      <p className="mt-0.5 font-semibold text-ink truncate">{activeRole.profile.workSite}</p>
+                    </div>
+                    <div className="rounded-xl border border-line bg-canvas/50 px-2.5 py-2">
+                      <span className="text-faint block">Joining Date</span>
+                      <p className="mt-0.5 font-semibold text-ink">{activeRole.profile.joiningDate}</p>
+                    </div>
+                    <div className="rounded-xl border border-line bg-canvas/50 px-2.5 py-2">
+                      <span className="text-faint block">Manager</span>
+                      <p className="mt-0.5 font-semibold text-ink truncate">{activeRole.profile.supervisor}</p>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {activeTab === 'salary' && (
+                <div className="space-y-3">
+                  <div className="rounded-xl border border-line bg-canvas/50 p-3 flex items-baseline justify-between">
+                    <div>
+                      <p className="text-[11px] text-muted">Net Monthly Payable</p>
+                      <p className="font-display text-xl font-bold text-ink">{formatINR(activeRole.salary.netPayable)}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-[11px] text-muted">Per-Day Wage</p>
+                      <p className="text-xs font-semibold text-ink">{formatINR(activeRole.salary.perDayWage)}/day</p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button type="button" onClick={() => goTo('/hr/payslips')} className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink hover:bg-canvas">
+                      <FileText className="h-3.5 w-3.5 text-brand" /> View Payslips
+                    </button>
+                    <button type="button" onClick={() => goTo('/hr/salary-status')} className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink hover:bg-canvas">
+                      <Wallet className="h-3.5 w-3.5 text-brand" /> Salary Status
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'attendance' && (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div className="rounded-xl border border-line bg-surface p-2.5">
+                      <span className="text-faint block text-[11px]">Present Days</span>
+                      <span className="font-display text-base font-bold text-sage">{activeRole.attendance.presentDays}/{activeRole.attendance.workingDays}</span>
+                    </div>
+                    <div className="rounded-xl border border-line bg-surface p-2.5">
+                      <span className="text-faint block text-[11px]">On Leave / Absent</span>
+                      <span className="font-display text-base font-bold text-ink">{activeRole.attendance.leaveDays} / {activeRole.attendance.absentDays}</span>
+                    </div>
+                  </div>
+                  <button type="button" onClick={() => goTo('/hr/attendance')} className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink hover:bg-canvas">
+                    <CalendarClock className="h-3.5 w-3.5 text-brand" /> Open Attendance Module
+                  </button>
+                </div>
+              )}
+
+              {activeTab === 'support' && (
+                <div className="space-y-3">
+                  <div className="rounded-xl border border-line bg-canvas/50 p-3 text-xs space-y-1">
+                    <div className="flex justify-between">
+                      <span className="font-semibold text-ink">{activeRole.bank.bankName}</span>
+                      <Badge tone={activeRole.bank.status === 'Verified' ? 'sage' : 'gold'} dot>{activeRole.bank.status}</Badge>
+                    </div>
+                    <p className="text-muted">{activeRole.bank.accountNumberMasked} · {activeRole.bank.ifscCode}</p>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    <button type="button" onClick={() => goTo('/support/bank-details')} className="rounded-xl border border-line bg-surface px-2 py-2 text-[11px] font-semibold text-ink hover:bg-canvas">Bank</button>
+                    <button type="button" onClick={() => goTo('/support/advance-salary')} className="rounded-xl border border-line bg-surface px-2 py-2 text-[11px] font-semibold text-ink hover:bg-canvas">Advances</button>
+                    <button type="button" onClick={() => goTo('/support/queries')} className="rounded-xl border border-line bg-surface px-2 py-2 text-[11px] font-semibold text-ink hover:bg-canvas">Queries</button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </Modal>
+      )}
+
       {/* Mobile Expandable Search Bar */}
-      {mobileSearchOpen && (
-        <div className="md:hidden border-t border-line bg-surface px-3 py-2.5">
+      {isMobileShell && mobileSearchOpen && (
+        <div className="border-t border-line bg-surface px-3 py-2.5 animate-fade-in">
           <div className="relative">
             <div className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2">
               <Search className="h-4 w-4 text-faint" aria-hidden />

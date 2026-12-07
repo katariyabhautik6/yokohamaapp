@@ -11,6 +11,7 @@ import { useState, useMemo } from 'react'
 import { useApp } from '../context/AppContext'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '../components/ui/Button'
+import { Card } from '../components/ui/Card'
 import { Select } from '../components/ui/Select'
 import { PageShell } from '../components/layout/PageShell'
 import { EmptyState } from '../components/ui/EmptyState'
@@ -25,8 +26,10 @@ import {
 } from '../components/recruitment/recruitmentUtils'
 
 export function FollowUpsPage() {
-  const { addQuickEntry, notify } = useApp()
+  const { addQuickEntry, notify, isMobileShell } = useApp()
   const {
+    candidates,
+    jobRequirements,
     followUps,
     addFollowUp,
     updateFollowUp,
@@ -121,13 +124,13 @@ export function FollowUpsPage() {
       icon={<CalendarClock className="h-6 w-6" />}
     >
       <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="primary" onClick={handleAdd} leadingIcon={<Plus className="h-4 w-4" />}>
             Schedule Follow-up
           </Button>
           <Button onClick={() => navigate('/recruitment')}>Back to Overview</Button>
         </div>
-        <div className="relative hidden lg:block flex-1 max-w-md">
+        <div className="relative w-full lg:flex-1 lg:max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-faint" />
           <input
             type="search"
@@ -140,12 +143,12 @@ export function FollowUpsPage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-3 mt-4">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
           <label className="text-xs font-semibold text-faint">Status</label>
           <Select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-9 w-36"
+            className="h-9 w-full sm:w-36"
           >
             <option value="">All Status</option>
             {statusOptions.map((o) => (
@@ -183,8 +186,42 @@ export function FollowUpsPage() {
             icon: <Plus className="h-4 w-4" />,
           }}
         />
+      ) : isMobileShell ? (
+        <div className="mt-4 space-y-2.5">
+          {filtered.map((f) => {
+            const overdue = isOverdue(f.followUpDate) && f.callStatus !== 'selected' && f.callStatus !== 'rejected'
+            return (
+              <Card key={f.id} className={`p-3.5 space-y-2 ${overdue ? 'border-danger/40 bg-danger/5' : ''}`}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-ink truncate">{f.candidateName}</p>
+                    <p className="text-xs text-muted truncate">{f.jobRequirementTitle || 'General Pipeline'} · {f.assignedStaff}</p>
+                  </div>
+                  <StatusBadge status={f.callStatus} config={FOLLOWUP_STATUS_CONFIG} />
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-muted">
+                  <span>{formatDateTime(f.followUpDate)}</span>
+                  {overdue && (
+                    <span className="inline-flex items-center gap-1 font-bold text-danger">
+                      <AlertCircle className="h-3 w-3" /> Overdue
+                    </span>
+                  )}
+                </div>
+                {f.remarks && <p className="text-xs text-ink/80 bg-canvas/50 rounded-xl px-2.5 py-1.5">{f.remarks}</p>}
+                <div className="flex items-center justify-end gap-2 pt-1">
+                  <Button variant="secondary" size="sm" onClick={() => handleEdit(f.id)}>
+                    <Edit2 className="h-3.5 w-3.5 mr-1" /> Update
+                  </Button>
+                  <Button variant="ghost" size="sm" className="text-danger hover:text-danger" onClick={() => handleDelete(f.id)}>
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </Card>
+            )
+          })}
+        </div>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto mt-4">
           <table className="w-full text-left text-sm border-collapse">
             <thead>
               <tr className="border-b border-line bg-canvas/60">
@@ -237,8 +274,8 @@ export function FollowUpsPage() {
       {showForm && (
         <FollowUpForm
           initialData={editingFollowUp}
-          candidates={[]} // Will be populated from storage in the form
-          jobs={[]}
+          candidates={candidates}
+          jobs={jobRequirements}
           onSave={handleSave}
           onClose={() => setShowForm(false)}
           mode={editMode ? 'edit' : 'add'}

@@ -1,5 +1,8 @@
-import { useState, useMemo } from 'react'
-import { HandCoins, Search, Eye, CheckCircle, XCircle, AlertTriangle, FileText } from 'lucide-react'
+import { useEffect, useState, useMemo } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { HandCoins, Search, Eye, CheckCircle, XCircle, AlertTriangle, FileText, ShieldCheck } from 'lucide-react'
+import { useApp } from '../context/AppContext'
+import { computeAdvanceEligibility } from '../lib/hrEngine'
 import { useAdvanceSalary, type AdvanceSalaryEntry, type AdvanceFormData } from '../hooks/useAdvanceSalary'
 import { useEmployeeMaster } from '../hooks/useEmployeeMaster'
 import { Button } from '../components/ui/Button'
@@ -29,14 +32,18 @@ const STATUS_TONES: Record<string, 'sage' | 'sky' | 'plum' | 'gold' | 'danger' |
 }
 
 export function AdvanceSalaryPage() {
+  const { notify, isMobileShell } = useApp()
+  const [searchParams, setSearchParams] = useSearchParams()
   const {
     entries,
     stats,
+    employees,
     searchEmployees,
     addAdvance,
     verifyAdvance,
     approveAdvance,
     rejectAdvance,
+    deductAdvance,
   } = useAdvanceSalary()
 
   const { companies, sites } = useEmployeeMaster()
@@ -72,6 +79,14 @@ export function AdvanceSalaryPage() {
   const [showSuggestions, setShowSuggestions] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [formErrors, setFormErrors] = useState<Record<keyof AdvanceFormData, string>>({} as Record<keyof AdvanceFormData, string>)
+
+  useEffect(() => {
+    if (searchParams.get('action') === 'add') {
+      setIsAddOpen(true)
+      searchParams.delete('action')
+      setSearchParams(searchParams, { replace: true })
+    }
+  }, [searchParams, setSearchParams])
 
   // Filtered entries
   const filteredEntries = useMemo(() => {
@@ -175,16 +190,38 @@ export function AdvanceSalaryPage() {
     return new Date(dateStr).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
   }
 
+  // Selected employee eligibility check
+  const selectedFormEmployee = useMemo(
+    () => employees.find((e) => e.employeeCode === formData.employeeCode),
+    [employees, formData.employeeCode],
+  )
+  const formEligibility = useMemo(
+    () => (selectedFormEmployee ? computeAdvanceEligibility(selectedFormEmployee, entries) : null),
+    [selectedFormEmployee, entries],
+  )
+
   // Handle submit
   const handleSubmit = () => {
     if (!validateForm()) return
+    if (formEligibility && formData.amount > formEligibility.maxEligible && formEligibility.maxEligible >= 0) {
+      notify({
+        tone: 'warning',
+        title: 'Exceeds 50% eligibility cap',
+        description: `Max eligible for ${selectedFormEmployee?.fullName} is ${formatCurrency(formEligibility.maxEligible)}. Recorded for manual review.`,
+      })
+    }
     setIsSubmitting(true)
     try {
       addAdvance(formData, 'current-user')
       setIsAddOpen(false)
       resetForm()
+      notify({
+        tone: 'success',
+        title: 'Advance request added',
+        description: `Advance request for ${formData.employeeName || formData.employeeCode} submitted.`,
+      })
     } catch (error: any) {
-      alert(error.message || 'Failed to add advance')
+      notify({ tone: 'warning', title: 'Could not submit advance', description: error.message || 'Failed to add advance' })
     } finally {
       setIsSubmitting(false)
     }
@@ -193,12 +230,13 @@ export function AdvanceSalaryPage() {
   // Handle reject confirm
   const handleRejectConfirm = () => {
     if (!rejectionReason.trim()) {
-      alert('Rejection reason is required')
+      notify({ tone: 'warning', title: 'Reason required', description: 'Please enter a rejection reason.' })
       return
     }
     if (selectedEntry) {
       rejectAdvance(selectedEntry.id, 'current-user', rejectionReason)
       setIsRejectOpen(false)
+      notify({ tone: 'info', title: 'Advance rejected', description: `${selectedEntry.employeeName}'s advance was rejected.` })
     }
   }
 
@@ -210,15 +248,42 @@ export function AdvanceSalaryPage() {
       icon={<HandCoins className="h-6 w-6" />}
     >
       <div className="flex flex-col gap-6">
-        <div className="flex items-center justify-between">
-          <div />
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Button
+            variant="secondary"
+            onClick={() => {
+              const rows = [
+                ['Ref #', 'Date', 'Employee Code', 'Employee Name', 'Amount', 'Remaining Balance', 'Status'],
+                ...filteredEntries.map((e: any) => [
+                  e.referenceNumber,
+                  e.advanceDate,
+                  e.employeeCode,
+                  e.employeeName,
+                  e.amount,
+                  e.remainingBalance,
+                  e.status,
+                ]),
+              ]
+              const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')
+              const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+              const url = URL.createObjectURL(blob)
+              const link = document.createElement('a')
+              link.href = url
+              link.download = `yokohama-advance-report.csv`
+              link.click()
+              URL.revokeObjectURL(url)
+              notify({ tone: 'success', title: 'Advance Report Exported', description: `${filteredEntries.length} rows exported.` })
+            }}
+          >
+            <FileText className="h-4 w-4 mr-1.5" /> Advance Report CSV
+          </Button>
           <Button variant="primary" onClick={() => { resetForm(); setIsAddOpen(true); }}>
             <svg className="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
             Enter Advance
           </Button>
         </div>
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 gap-4 mb-6 sm:grid-cols-2 lg:grid-cols-7">
+        <div className={`grid gap-3 mb-2 ${isMobileShell ? 'grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-7'}`}>
           <Card className="p-4">
             <p className="text-xs text-muted mb-1">Total Advances</p>
             <p className="font-medium text-ink font-display">{formatCurrency(stats.totalAdvances)}</p>
@@ -251,8 +316,8 @@ export function AdvanceSalaryPage() {
 
         {/* Filters */}
         <Card className="p-4 mb-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <div className="relative flex-1">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
+            <div className="relative flex-1 min-w-0">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
               <Input
                 placeholder="Search by employee, reference..."
@@ -261,30 +326,107 @@ export function AdvanceSalaryPage() {
                 className="pl-10"
               />
             </div>
-            <div className="flex gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap">
               <Select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
                 options={STATUS_OPTIONS}
                 placeholder="All Status"
+                className="w-full lg:w-36"
               />
               <Select
                 value={companyFilter}
                 onChange={(e) => setCompanyFilter(e.target.value)}
                 options={[{ value: 'all', label: 'All Companies' }, ...companies.map((c: any) => ({ value: c.id, label: c.name }))]}
                 placeholder="All Companies"
+                className="w-full lg:w-44"
               />
               <Select
                 value={siteFilter}
                 onChange={(e) => setSiteFilter(e.target.value)}
                 options={[{ value: 'all', label: 'All Sites' }, ...sites.map((s: any) => ({ value: s.id, label: s.name }))]}
                 placeholder="All Sites"
+                className="w-full lg:w-40"
               />
             </div>
           </div>
         </Card>
 
-        {/* Table */}
+        {/* Mobile Card List */}
+        {isMobileShell ? (
+          <div className="space-y-2.5">
+            {filteredEntries.length === 0 ? (
+              <Card className="p-8 text-center text-xs text-muted">No advance requests found</Card>
+            ) : (
+              filteredEntries.map((entry: any) => (
+                <Card key={entry.id} className="p-3.5 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-ink truncate">{entry.employeeName}</p>
+                      <p className="text-[11px] text-muted">
+                        {entry.employeeCode} · <span className="font-mono">{entry.referenceNumber}</span>
+                      </p>
+                    </div>
+                    {getStatusBadge(entry.status)}
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 rounded-xl border border-line bg-canvas/50 p-2.5 text-xs">
+                    <div>
+                      <span className="text-[10px] text-muted block">Amount</span>
+                      <span className="font-bold text-ink">{formatCurrency(entry.amount)}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-muted block">Balance</span>
+                      <span className={`font-bold ${entry.remainingBalance > 0 ? 'text-danger' : 'text-sage'}`}>
+                        {formatCurrency(entry.remainingBalance)}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-muted block">Date</span>
+                      <span className="font-medium text-ink">{formatDate(entry.submittedAt)}</span>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-end gap-1.5 pt-1">
+                    <Button size="sm" variant="secondary" onClick={() => { setSelectedEntry(entry); setIsViewOpen(true); }}>
+                      <Eye className="h-3.5 w-3.5 mr-1" /> Details
+                    </Button>
+                    {entry.status === 'pending' && (
+                      <Button size="sm" variant="soft" onClick={() => { verifyAdvance(entry.id, 'current-user'); notify({ tone: 'success', title: 'Advance verified', description: `${entry.employeeName} verified.` }) }}>
+                        Verify
+                      </Button>
+                    )}
+                    {entry.status === 'verified' && (
+                      <Button size="sm" variant="primary" onClick={() => { approveAdvance(entry.id, 'current-user'); notify({ tone: 'success', title: 'Advance approved', description: `${entry.employeeName} approved.` }) }}>
+                        Approve
+                      </Button>
+                    )}
+                    {entry.status === 'approved' && entry.remainingBalance > 0 && (
+                      <Button
+                        size="sm"
+                        variant="soft"
+                        onClick={() => {
+                          const now = new Date()
+                          const m = now.toLocaleString('en-US', { month: 'short' })
+                          const y = now.getFullYear()
+                          const deductAmt = Math.min(entry.repaymentSchedule?.amountPerMonth || entry.remainingBalance, entry.remainingBalance)
+                          deductAdvance(entry.id, 'manual-recovery', m, y, deductAmt, 'current-user', `Salary adjustment (${m} ${y})`)
+                          notify({ tone: 'success', title: 'Salary Adjusted', description: `Recovered ${formatCurrency(deductAmt)} from ${entry.employeeName} for ${m} ${y}.` })
+                        }}
+                      >
+                        Deduct EMI
+                      </Button>
+                    )}
+                    {(entry.status === 'pending' || entry.status === 'verified') && (
+                      <Button size="sm" variant="danger" onClick={() => { setSelectedEntry(entry); setIsRejectOpen(true); }}>
+                        Reject
+                      </Button>
+                    )}
+                  </div>
+                </Card>
+              ))
+            )}
+          </div>
+        ) : (
+        /* Table */
         <div className="overflow-x-auto">
           <table className="w-full table-auto border-collapse">
             <thead>
@@ -349,7 +491,19 @@ export function AdvanceSalaryPage() {
                           </Button>
                         )}
                         {entry.status === 'approved' && entry.remainingBalance > 0 && (
-                          <Button size="icon-sm" variant="soft" title="Deduct" onClick={() => {/* deduct */}}>
+                          <Button
+                            size="icon-sm"
+                            variant="soft"
+                            title="Deduct EMI"
+                            onClick={() => {
+                              const now = new Date()
+                              const m = now.toLocaleString('en-US', { month: 'short' })
+                              const y = now.getFullYear()
+                              const deductAmt = Math.min(entry.repaymentSchedule?.amountPerMonth || entry.remainingBalance, entry.remainingBalance)
+                              deductAdvance(entry.id, 'manual-recovery', m, y, deductAmt, 'current-user', `Salary adjustment (${m} ${y})`)
+                              notify({ tone: 'success', title: 'Salary Adjusted', description: `Recovered ${formatCurrency(deductAmt)} from ${entry.employeeName} for ${m} ${y}.` })
+                            }}
+                          >
                             <FileText className="h-4 w-4" />
                           </Button>
                         )}
@@ -361,9 +515,32 @@ export function AdvanceSalaryPage() {
             </tbody>
           </table>
         </div>
+        )}
 
         {/* Add Advance Modal */}
         <Modal open={isAddOpen} onClose={() => setIsAddOpen(false)} title="Enter Advance Salary" size="lg">
+          {formEligibility && (
+            <div
+              className={`mb-4 rounded-xl border p-3 text-xs ${
+                formEligibility.riskLevel === 'high'
+                  ? 'border-danger/40 bg-danger/10 text-danger'
+                  : formEligibility.riskLevel === 'medium'
+                    ? 'border-gold/40 bg-gold/10 text-ink'
+                    : 'border-sage/40 bg-sage/10 text-ink'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2 font-semibold">
+                <span className="inline-flex items-center gap-1.5">
+                  <ShieldCheck className="h-4 w-4 text-sage shrink-0" />
+                  Smart Eligibility Check ({selectedFormEmployee?.fullName})
+                </span>
+                <span className="text-brand">Max: {formatCurrency(formEligibility.maxEligible)}</span>
+              </div>
+              <p className="mt-1 text-[11px] opacity-85">
+                {formEligibility.reason} Monthly Wage: {formatCurrency(formEligibility.monthlyWage)}
+              </p>
+            </div>
+          )}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {/* Employee Selection */}
             <div className="md:col-span-2">
@@ -542,6 +719,27 @@ export function AdvanceSalaryPage() {
                   <p className="text-sm">{selectedEntry.remarks}</p>
                 </div>
               )}
+
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-faint mb-2">
+                  Recovery &amp; Deduction History ({selectedEntry.deductionHistory?.length || 0})
+                </p>
+                {selectedEntry.deductionHistory && selectedEntry.deductionHistory.length > 0 ? (
+                  <div className="rounded-xl border border-line divide-y divide-line/60 text-xs">
+                    {selectedEntry.deductionHistory.map((d: any) => (
+                      <div key={d.id} className="flex items-center justify-between px-3 py-2">
+                        <div>
+                          <p className="font-semibold text-ink">{d.month} {d.year}</p>
+                          <p className="text-[11px] text-muted">{d.notes || 'Monthly EMI adjustment'}</p>
+                        </div>
+                        <span className="font-semibold text-sage">-{formatCurrency(d.deductedAmount)}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted">No EMI deductions recorded yet.</p>
+                )}
+              </div>
             </div>
           )}
           <Button variant="secondary" onClick={() => setIsViewOpen(false)}>Close</Button>

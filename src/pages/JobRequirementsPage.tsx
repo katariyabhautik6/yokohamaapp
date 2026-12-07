@@ -7,10 +7,11 @@ import {
   Eye,
   Plus,
 } from 'lucide-react'
-import { useState, useMemo } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 import { useApp } from '../context/AppContext'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Button } from '../components/ui/Button'
+import { Card } from '../components/ui/Card'
 import { Select } from '../components/ui/Select'
 import { PageShell } from '../components/layout/PageShell'
 import { EmptyState } from '../components/ui/EmptyState'
@@ -20,7 +21,7 @@ import { ConfirmDialog } from '../components/recruitment/ConfirmDialog'
 import { JOB_STATUS_CONFIG, StatusBadge } from '../components/recruitment/recruitmentUtils'
 
 export function JobRequirementsPage() {
-  const { addQuickEntry, notify } = useApp()
+  const { addQuickEntry, notify, isMobileShell } = useApp()
   const {
     jobRequirements,
     addJobRequirement,
@@ -28,8 +29,22 @@ export function JobRequirementsPage() {
     deleteJobRequirement,
   } = useRecruitmentStorage()
   const navigate = useNavigate()
+  const location = useLocation()
+  const [searchParams, setSearchParams] = useSearchParams()
 
   const [showForm, setShowForm] = useState(false)
+
+  useEffect(() => {
+    if (searchParams.get('action') === 'add' || location.pathname.endsWith('/add')) {
+      setEditMode(false)
+      setEditingJob(null)
+      setShowForm(true)
+      if (searchParams.get('action') === 'add') {
+        searchParams.delete('action')
+        setSearchParams(searchParams, { replace: true })
+      }
+    }
+  }, [searchParams, setSearchParams, location.pathname])
   const [editMode, setEditMode] = useState(false)
   const [editingJob, setEditingJob] = useState<any>(null)
   const [showDelete, setShowDelete] = useState(false)
@@ -109,13 +124,13 @@ export function JobRequirementsPage() {
       icon={<ClipboardList className="h-6 w-6" />}
     >
       <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="primary" onClick={handleAdd} leadingIcon={<Plus className="h-4 w-4" />}>
             Create Job Requirement
           </Button>
           <Button onClick={() => navigate('/recruitment')}>Back to Overview</Button>
         </div>
-        <div className="relative hidden lg:block flex-1 max-w-md">
+        <div className="relative w-full lg:flex-1 lg:max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-faint" />
           <input
             type="search"
@@ -128,19 +143,21 @@ export function JobRequirementsPage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-3 mt-4">
-        <label className="text-xs font-semibold text-faint">Status</label>
-        <Select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="h-9 w-36"
-        >
-          <option value="">All Status</option>
-          {statusOptions.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </Select>
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
+          <label className="text-xs font-semibold text-faint">Status</label>
+          <Select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="h-9 w-full sm:w-36"
+          >
+            <option value="">All Status</option>
+            {statusOptions.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </Select>
+        </div>
         <Button variant="secondary" size="sm" onClick={() => {
           setSearch('')
           setStatusFilter('')
@@ -160,8 +177,43 @@ export function JobRequirementsPage() {
             icon: <Plus className="h-4 w-4" />,
           }}
         />
+      ) : isMobileShell ? (
+        <div className="mt-4 space-y-2.5">
+          {filtered.map((j) => (
+            <Card key={j.id} className="p-3.5 space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-ink truncate">{j.jobTitle}</p>
+                  <p className="text-xs text-muted truncate">{j.company} · {j.workSite}</p>
+                </div>
+                <StatusBadge status={j.status} config={JOB_STATUS_CONFIG} />
+              </div>
+              <div className="grid grid-cols-2 gap-2 rounded-xl border border-line bg-canvas/50 p-2.5 text-xs">
+                <div>
+                  <span className="text-[10px] text-muted block">Vacancies</span>
+                  <span className="font-bold text-ink">{j.vacancies}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] text-muted block">Applications</span>
+                  <span className="font-bold text-brand">{j.applicationCount}</span>
+                </div>
+              </div>
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <Button variant="secondary" size="sm" onClick={() => navigate(`/recruitment/job-requirements/${j.id}`)}>
+                  <Eye className="h-3.5 w-3.5 mr-1" /> View
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => handleEdit(j.id)}>
+                  <Edit2 className="h-3.5 w-3.5 mr-1" /> Edit
+                </Button>
+                <Button variant="ghost" size="sm" className="text-danger hover:text-danger" onClick={() => handleDelete(j.id)}>
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            </Card>
+          ))}
+        </div>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto mt-4">
           <table className="w-full text-left text-sm border-collapse">
             <thead>
               <tr className="border-b border-line bg-canvas/60">

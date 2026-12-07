@@ -4,6 +4,7 @@ import {
   ClipboardList,
   CalendarClock,
   Activity,
+  BarChart3,
   CheckCircle2,
   FileText,
 } from 'lucide-react'
@@ -18,7 +19,7 @@ import { formatDate, STATUS_CONFIG, StatusBadge } from '../components/recruitmen
 import type { ActivityKind } from '../types'
 
 export function RecruitmentOverviewPage() {
-  const { addQuickEntry, notify } = useApp()
+  const { addQuickEntry, notify, isMobileShell } = useApp()
   const {
     candidates,
     jobRequirements,
@@ -53,7 +54,7 @@ export function RecruitmentOverviewPage() {
       icon={<UserPlus className="h-6 w-6" />}
     >
       {/* KPI Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className={`grid gap-3 mb-4 ${isMobileShell ? 'grid-cols-2' : 'md:grid-cols-2 lg:grid-cols-4 gap-4'}`}>
         <Card className="p-5">
           <div className="flex items-start justify-between">
             <div>
@@ -176,7 +177,7 @@ export function RecruitmentOverviewPage() {
         subtitle="Common recruitment tasks"
         icon={<FileText className="h-5 w-5" />}
       >
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+        <div className={`grid gap-3 ${isMobileShell ? 'grid-cols-2' : 'md:grid-cols-2 lg:grid-cols-4'}`}>
           <button
             type="button"
             onClick={() => {
@@ -226,6 +227,36 @@ export function RecruitmentOverviewPage() {
             </div>
             <span className="text-sm font-semibold text-ink">View Shortlist</span>
           </button>
+        </div>
+      </SectionCard>
+
+      {/* Recruitment Analytics Funnel */}
+      <SectionCard
+        title="Recruitment Analytics"
+        subtitle="Stage-by-stage hiring funnel & vacancy conversion"
+        icon={<BarChart3 className="h-5 w-5" />}
+      >
+        <div className="space-y-3">
+          {[
+            { label: 'Total Candidates', count: candidates.length, color: 'bg-brand' },
+            { label: 'Applied / Screening', count: candidates.filter((c) => c.status === 'applied' || c.status === 'screening').length, color: 'bg-sky' },
+            { label: 'Shortlisted', count: shortlisted.length, color: 'bg-gold' },
+            { label: 'Selected / Hired', count: candidates.filter((c) => c.status === 'selected').length, color: 'bg-sage' },
+            { label: 'Rejected', count: candidates.filter((c) => c.status === 'rejected').length, color: 'bg-danger' },
+          ].map((stage) => {
+            const pct = totalCandidates > 0 ? Math.round((stage.count / totalCandidates) * 100) : 0
+            return (
+              <div key={stage.label} className="space-y-1">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-ink">{stage.label}</span>
+                  <span className="text-muted tabular-nums">{stage.count} ({pct}%)</span>
+                </div>
+                <div className="h-2.5 w-full rounded-full bg-canvas overflow-hidden">
+                  <div className={`h-full rounded-full ${stage.color} transition-all duration-500`} style={{ width: `${Math.max(4, pct)}%` }} />
+                </div>
+              </div>
+            )
+          })}
         </div>
       </SectionCard>
     </PageShell>

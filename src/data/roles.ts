@@ -535,6 +535,7 @@ const ROUTE_RULES: RouteRule[] = [
   // Shared dashboard & settings
   { pattern: '/', exact: true, allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts'] },
   { pattern: '/dashboard', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts'] },
+  { pattern: '/menu', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts'] },
   { pattern: '/settings', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts'] },
 
   // Employee self-service & shared support modules
@@ -561,6 +562,7 @@ const ROUTE_RULES: RouteRule[] = [
 
   // Back Office + Management/Accounts
   { pattern: '/hr/payroll', allowedRoles: ['back-office', 'management-accounts'] },
+  { pattern: '/notifications', allowedRoles: ['supervisor', 'recruitment-staff', 'back-office', 'management-accounts'] },
   { pattern: '/reports', allowedRoles: ['supervisor', 'recruitment-staff', 'back-office', 'management-accounts'] },
   { pattern: '/admin/users', allowedRoles: ['back-office', 'management-accounts'] },
   { pattern: '/admin/roles', allowedRoles: ['back-office', 'management-accounts'] },

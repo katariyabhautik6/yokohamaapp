@@ -15,7 +15,7 @@ const formatINR = (amount: number) =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount)
 
 export function InvoicesPage() {
-  const { notify } = useApp()
+  const { notify, isMobileShell } = useApp()
   const navigate = useNavigate()
   const [invoices, setInvoices] = useState<InvoiceRecord[]>(
     () => readJson<InvoiceRecord[]>('accounting.invoices', [], (v): v is InvoiceRecord[] => Array.isArray(v)) || [],
@@ -69,6 +69,34 @@ export function InvoicesPage() {
         <Button onClick={() => navigate('/accounting')}>Back to Overview</Button>
       </div>
 
+      {isMobileShell ? (
+        <div className="space-y-2.5">
+          {invoices.map((inv) => (
+            <Card key={inv.id} className="p-3.5 space-y-2">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-ink truncate">{inv.invoiceNumber}</p>
+                  <p className="text-xs text-muted truncate">{inv.clientCompany} · {inv.workSite}</p>
+                </div>
+                <Badge tone={inv.status === 'paid' ? 'sage' : inv.status === 'pending' ? 'gold' : 'danger'} dot>
+                  {inv.status}
+                </Badge>
+              </div>
+              <div className="flex items-center justify-between text-xs pt-1">
+                <span className="text-muted">{inv.billingPeriod} · Due {inv.dueDate}</span>
+                <span className="font-display text-sm font-bold text-ink">{formatINR(inv.amount)}</span>
+              </div>
+              {inv.status !== 'paid' && (
+                <div className="pt-1.5 border-t border-line/70 flex justify-end">
+                  <Button size="sm" variant="primary" onClick={() => { markPaid(inv.id); notify({ tone: 'success', title: 'Invoice marked paid', description: `${inv.invoiceNumber} updated.` }) }}>
+                    Mark Paid
+                  </Button>
+                </div>
+              )}
+            </Card>
+          ))}
+        </div>
+      ) : (
       <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="table-shell">
@@ -112,6 +140,7 @@ export function InvoicesPage() {
           </table>
         </div>
       </Card>
+      )}
 
       <Modal
         open={open}

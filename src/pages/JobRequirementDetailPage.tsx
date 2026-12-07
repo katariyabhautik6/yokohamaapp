@@ -82,11 +82,11 @@ export function JobRequirementDetailPage() {
       ]}
       icon={<ClipboardList className="h-6 w-6" />}
     >
-      <div className="flex items-center justify-between gap-4 mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <Button variant="secondary" size="sm" onClick={() => navigate('/recruitment/job-requirements')} leadingIcon={<ChevronLeft className="h-4 w-4" />}>
           Back to Jobs
         </Button>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="primary" size="sm" onClick={() => { setShowEdit(true) }} leadingIcon={<Edit2 className="h-4 w-4" />}>
             Edit Job
           </Button>

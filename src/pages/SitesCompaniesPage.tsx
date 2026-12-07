@@ -12,7 +12,7 @@ import { Select } from '../components/ui/Select'
 import { PageShell } from '../components/layout/PageShell'
 
 export function SitesCompaniesPage() {
-  const { notify } = useApp()
+  const { notify, isMobileShell } = useApp()
   const [companies, setCompanies] = useState<Company[]>(
     () => readJson<Company[]>('hr.companies', [], (v): v is Company[] => Array.isArray(v)) || [],
   )
@@ -124,8 +124,32 @@ export function SitesCompaniesPage() {
         ))}
       </div>
 
-      {/* Work Sites Table */}
+      {/* Work Sites List / Table */}
       <h2 className="font-display text-base font-semibold text-ink mb-3">Work Sites ({sites.length})</h2>
+      {isMobileShell ? (
+        <div className="space-y-2.5">
+          {sites.map((site) => (
+            <Card key={site.id} className="p-3.5 space-y-2">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                    <MapPin className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-ink truncate">{site.name}</p>
+                    <p className="text-[11px] text-muted truncate">{site.code} · {companyLabel(site.company)}</p>
+                  </div>
+                </div>
+                <Badge tone="sage">{site.attendanceRate ?? 94}%</Badge>
+              </div>
+              <div className="flex items-center justify-between text-[11px] text-muted pt-1 border-t border-line/70">
+                <span className="truncate">Manager: <strong className="text-ink">{site.siteManager || '—'}</strong></span>
+                <span className="truncate ml-2">{site.address || '—'}</span>
+              </div>
+            </Card>
+          ))}
+        </div>
+      ) : (
       <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="table-shell">
@@ -162,6 +186,7 @@ export function SitesCompaniesPage() {
           </table>
         </div>
       </Card>
+      )}
 
       <Modal
         open={siteModalOpen}

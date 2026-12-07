@@ -1,6 +1,8 @@
 import { useState, useMemo } from 'react'
-import { Landmark, Search, Eye, XCircle, AlertTriangle, CheckCircle } from 'lucide-react'
+import { Landmark, Search, Eye, XCircle, AlertTriangle, CheckCircle, Edit2, Send } from 'lucide-react'
+import { useApp } from '../context/AppContext'
 import { useBankDetails, type BankDetailExtended, type BankDetailFormData } from '../hooks/useBankDetails'
+import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Input } from '../components/ui/Input'
@@ -19,6 +21,7 @@ const STATUS_TONES: Record<string, 'brand' | 'sage' | 'sky' | 'plum' | 'gold' | 
 }
 
 export function BankDetailsPage() {
+  const { notify, isMobileShell } = useApp()
   const {
     details,
     stats,
@@ -26,6 +29,8 @@ export function BankDetailsPage() {
     sites,
     searchEmployees,
     addBankDetail,
+    submitBankDetail,
+    updateBankDetail,
     verifyBankDetail,
     rejectBankDetail,
   } = useBankDetails()
@@ -38,6 +43,7 @@ export function BankDetailsPage() {
 
   // Modals
   const [isAddOpen, setIsAddOpen] = useState(false)
+  const [editingDetailId, setEditingDetailId] = useState<string | null>(null)
   const [isViewOpen, setIsViewOpen] = useState(false)
   const [selectedDetail, setSelectedDetail] = useState<BankDetailExtended | null>(null)
   const [isRejectOpen, setIsRejectOpen] = useState(false)
@@ -119,28 +125,66 @@ export function BankDetailsPage() {
     })
     setEmployeeSuggestions([])
     setShowSuggestions(false)
+    setEditingDetailId(null)
   }
 
-  // Handle submit
+  const openEditModal = (detail: BankDetailExtended) => {
+    setEditingDetailId(detail.id)
+    setFormData({
+      employeeCode: detail.employeeCode,
+      employeeName: detail.employeeName,
+      company: detail.company,
+      site: detail.site,
+      accountHolderName: detail.accountHolderName,
+      bankName: detail.bankName,
+      branchName: detail.branchName,
+      accountNumber: '',
+      confirmAccountNumber: '',
+      ifscCode: detail.ifscCode,
+      accountType: detail.accountType,
+      document: undefined,
+    })
+    setIsAddOpen(true)
+  }
+
+  // Handle submit (automatically transitions newly created records to pending-verification or updates existing)
   const handleSubmit = () => {
     try {
-      addBankDetail(formData, 'current-user')
+      if (editingDetailId) {
+        updateBankDetail(editingDetailId, formData, 'current-user')
+        setIsAddOpen(false)
+        resetForm()
+        notify({
+          tone: 'success',
+          title: 'Bank details updated',
+          description: `Updated bank account record for ${formData.employeeName || formData.employeeCode}.`,
+        })
+        return
+      }
+      const created = addBankDetail(formData, 'current-user')
+      submitBankDetail(created.id, 'current-user')
       setIsAddOpen(false)
       resetForm()
+      notify({
+        tone: 'success',
+        title: 'Bank details submitted',
+        description: `Submitted ${formData.employeeName || formData.employeeCode}'s bank account for verification.`,
+      })
     } catch (error: any) {
-      alert(error.message || 'Failed to add bank details')
+      notify({ tone: 'warning', title: 'Could not save bank details', description: error.message || 'Failed to save bank details' })
     }
   }
 
   // Handle reject confirm
   const handleRejectConfirm = () => {
     if (!rejectionReason.trim()) {
-      alert('Rejection reason is required')
+      notify({ tone: 'warning', title: 'Reason required', description: 'Please enter a rejection reason.' })
       return
     }
     if (selectedDetail) {
       rejectBankDetail(selectedDetail.id, 'current-user', rejectionReason)
       setIsRejectOpen(false)
+      notify({ tone: 'info', title: 'Bank details rejected', description: `Marked ${selectedDetail.employeeName}'s record as rejected.` })
     }
   }
 
@@ -157,8 +201,7 @@ export function BankDetailsPage() {
       icon={<Landmark className="h-6 w-6" />}
     >
       <div className="flex flex-col gap-6">
-        <div className="flex items-center justify-between">
-          <div />
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <Button variant="primary" onClick={() => { resetForm(); setIsAddOpen(true); }}>
             <svg className="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
             Add Bank Details
@@ -166,7 +209,7 @@ export function BankDetailsPage() {
         </div>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 gap-4 mb-6 sm:grid-cols-2 lg:grid-cols-7">
+        <div className={`grid gap-3 mb-2 ${isMobileShell ? 'grid-cols-2' : 'grid-cols-1 gap-4 mb-6 sm:grid-cols-2 lg:grid-cols-7'}`}>
           <Card className="p-4">
             <p className="text-xs text-muted mb-1">Total Details</p>
             <p className="font-medium text-ink font-display">{stats.total}</p>
@@ -195,8 +238,8 @@ export function BankDetailsPage() {
 
         {/* Filters */}
         <Card className="p-4 mb-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <div className="relative flex-1">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
+            <div className="relative flex-1 min-w-0">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
               <Input
                 placeholder="Search by employee code, name..."
@@ -205,7 +248,7 @@ export function BankDetailsPage() {
                 className="pl-10"
               />
             </div>
-            <div className="flex gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap">
               <Select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
@@ -219,24 +262,86 @@ export function BankDetailsPage() {
                   { value: 'update-required', label: 'Update Required' },
                 ]}
                 placeholder="All Status"
+                className="w-full lg:w-40"
               />
               <Select
                 value={companyFilter}
                 onChange={(e) => setCompanyFilter(e.target.value)}
                 options={[{ value: 'all', label: 'All Companies' }, ...companies.map((c: any) => ({ value: c.id, label: c.name }))]}
                 placeholder="All Companies"
+                className="w-full lg:w-44"
               />
               <Select
                 value={siteFilter}
                 onChange={(e) => setSiteFilter(e.target.value)}
                 options={[{ value: 'all', label: 'All Sites' }, ...sites.map((s: any) => ({ value: s.id, label: s.name }))]}
                 placeholder="All Sites"
+                className="w-full lg:w-40"
               />
             </div>
           </div>
         </Card>
 
-        {/* Table */}
+        {/* Mobile Card List / Desktop Table */}
+        {isMobileShell ? (
+          <div className="space-y-2.5">
+            {filteredDetails.length === 0 ? (
+              <Card className="p-8 text-center text-xs text-muted">No bank details found</Card>
+            ) : (
+              filteredDetails.map((detail) => (
+                <Card key={detail.id} className="p-3.5 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-ink truncate">{detail.employeeName}</p>
+                      <p className="text-[11px] text-muted truncate">{detail.employeeCode} · {detail.bankName}</p>
+                    </div>
+                    <Badge tone={getStatusTone(detail.status) as any} dot>{detail.status}</Badge>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 rounded-xl border border-line bg-canvas/50 p-2.5 text-xs">
+                    <div>
+                      <span className="text-[10px] text-muted block">Account</span>
+                      <span className="font-mono font-semibold text-ink">{detail.accountNumber}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-muted block">IFSC</span>
+                      <span className="font-mono font-semibold text-ink">{detail.ifscCode || '—'}</span>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-end gap-1.5 pt-1">
+                    <Button size="sm" variant="secondary" onClick={() => { setSelectedDetail(detail); setIsViewOpen(true); }}>
+                      <Eye className="h-3.5 w-3.5 mr-1" /> Details
+                    </Button>
+                    {detail.status !== 'verified' && (
+                      <Button size="sm" variant="ghost" onClick={() => openEditModal(detail)}>
+                        <Edit2 className="h-3.5 w-3.5 mr-1" /> Edit
+                      </Button>
+                    )}
+                    {detail.status === 'draft' && (
+                      <Button size="sm" variant="soft" onClick={() => { submitBankDetail(detail.id, 'current-user'); notify({ tone: 'success', title: 'Submitted for verification' }) }}>
+                        <Send className="h-3.5 w-3.5 mr-1" /> Submit
+                      </Button>
+                    )}
+                    {(detail.status === 'submitted' || detail.status === 'pending-verification') && (
+                      <>
+                        <Button size="sm" variant="primary" onClick={() => { verifyBankDetail(detail.id, 'current-user'); notify({ tone: 'success', title: 'Bank verified', description: `${detail.employeeName}'s bank account verified.` }) }}>
+                          Verify
+                        </Button>
+                        <Button size="sm" variant="danger" onClick={() => { setSelectedDetail(detail); setIsRejectOpen(true); }}>
+                          Reject
+                        </Button>
+                      </>
+                    )}
+                    {detail.status === 'rejected' && (
+                      <Button size="sm" variant="soft" onClick={() => { resetForm(); setFormData((p) => ({ ...p, employeeCode: detail.employeeCode, employeeName: detail.employeeName, company: detail.company, site: detail.site })); setIsAddOpen(true); }}>
+                        Resubmit
+                      </Button>
+                    )}
+                  </div>
+                </Card>
+              ))
+            )}
+          </div>
+        ) : (
         <div className="overflow-x-auto">
           <table className="w-full table-auto border-collapse">
             <thead>
@@ -283,19 +388,19 @@ export function BankDetailsPage() {
                         <Button size="icon-sm" variant="ghost" title="View" onClick={() => { setSelectedDetail(detail); setIsViewOpen(true); }}>
                           <Eye className="h-4 w-4" />
                         </Button>
-                        {detail.status === 'submitted' && (
-                          <Button size="icon-sm" variant="soft" title="Verify" onClick={() => verifyBankDetail(detail.id, 'current-user')}>
-                            <CheckCircle className="h-4 w-4" />
+                        {detail.status !== 'verified' && (
+                          <Button size="icon-sm" variant="ghost" title="Edit Bank Details" onClick={() => openEditModal(detail)}>
+                            <Edit2 className="h-4 w-4" />
                           </Button>
                         )}
-                        {detail.status === 'pending-verification' && (
-                          <Button size="icon-sm" variant="soft" title="Verify" onClick={() => verifyBankDetail(detail.id, 'current-user')}>
-                            <CheckCircle className="h-4 w-4" />
+                        {detail.status === 'draft' && (
+                          <Button size="icon-sm" variant="soft" title="Submit for Verification" onClick={() => { submitBankDetail(detail.id, 'current-user'); notify({ tone: 'success', title: 'Submitted for verification' }) }}>
+                            <Send className="h-4 w-4" />
                           </Button>
                         )}
-                        {detail.status === 'verified' && detail.status !== 'verified' && (
-                          <Button size="icon-sm" variant="secondary" title="Update Required" disabled>
-                            <AlertTriangle className="h-4 w-4" />
+                        {(detail.status === 'submitted' || detail.status === 'pending-verification') && (
+                          <Button size="icon-sm" variant="soft" title="Verify" onClick={() => { verifyBankDetail(detail.id, 'current-user'); notify({ tone: 'success', title: 'Bank verified' }) }}>
+                            <CheckCircle className="h-4 w-4" />
                           </Button>
                         )}
                         {(detail.status === 'submitted' || detail.status === 'pending-verification') && (
@@ -304,7 +409,7 @@ export function BankDetailsPage() {
                           </Button>
                         )}
                         {detail.status === 'rejected' && (
-                          <Button size="icon-sm" variant="secondary" title="Resubmit" onClick={() => {/* resubmit logic */}}>
+                          <Button size="icon-sm" variant="secondary" title="Resubmit" onClick={() => { resetForm(); setFormData((p) => ({ ...p, employeeCode: detail.employeeCode, employeeName: detail.employeeName, company: detail.company, site: detail.site })); setIsAddOpen(true); }}>
                             <AlertTriangle className="h-4 w-4" />
                           </Button>
                         )}
@@ -316,9 +421,10 @@ export function BankDetailsPage() {
             </tbody>
           </table>
         </div>
+        )}
 
-        {/* Add Bank Details Modal */}
-        <Modal open={isAddOpen} onClose={() => setIsAddOpen(false)} title="Add Bank Details" size="lg">
+        {/* Add / Edit Bank Details Modal */}
+        <Modal open={isAddOpen} onClose={() => { setIsAddOpen(false); resetForm(); }} title={editingDetailId ? 'Edit Bank Details' : 'Add Bank Details'} size="lg">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {/* Employee Selection */}
             <div className="md:col-span-2">
@@ -427,7 +533,7 @@ export function BankDetailsPage() {
           </div>
           <div className="flex justify-end gap-2 mt-6">
             <Button variant="secondary" onClick={() => { setIsAddOpen(false); resetForm(); }}>Cancel</Button>
-            <Button variant="primary" onClick={handleSubmit}>Add Bank Details</Button>
+            <Button variant="primary" onClick={handleSubmit}>{editingDetailId ? 'Save Changes' : 'Add Bank Details'}</Button>
           </div>
         </Modal>
 

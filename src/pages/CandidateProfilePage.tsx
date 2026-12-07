@@ -1,7 +1,7 @@
 import { useParams, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import { useApp } from '../context/AppContext'
-import { Mail, Phone, Building2, Briefcase, MapPin, FileText, Link2, Edit2, ChevronLeft, Clock, Plus } from 'lucide-react'
+import { Mail, Phone, Building2, Briefcase, MapPin, FileText, Link2, Edit2, ChevronLeft, Clock, Plus, Upload, Trash2 } from 'lucide-react'
 import { Button } from '../components/ui/Button'
 import { Badge } from '../components/ui/Badge'
 import { Card } from '../components/ui/Card'
@@ -62,6 +62,7 @@ export function CandidateProfilePage() {
   const [showEdit, setShowEdit] = useState(false)
   const [showFollowUp, setShowFollowUp] = useState(false)
   const [showShortlist, setShowShortlist] = useState(false)
+  const [docCategory, setDocCategory] = useState('Aadhaar / ID Proof')
 
   const handleStatusChange = (status: string) => {
     changeCandidateStatus(candidate.id, status as any)
@@ -79,11 +80,11 @@ export function CandidateProfilePage() {
       ]}
       icon={<User className="h-6 w-6" />}
     >
-      <div className="flex items-center justify-between gap-4 mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <Button variant="secondary" size="sm" onClick={() => navigate('/recruitment/candidates')} leadingIcon={<ChevronLeft className="h-4 w-4" />}>
           Back to Candidates
         </Button>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="primary" size="sm" onClick={() => setShowEdit(true)} leadingIcon={<Edit2 className="h-4 w-4" />}>
             Edit Profile
           </Button>
@@ -214,18 +215,37 @@ export function CandidateProfilePage() {
           </div>
         </Card>
 
-        {/* Resume */}
+        {/* Resume & Supporting Documents */}
         <Card>
-          <div className="p-5">
-            <h3 className="font-display text-base font-semibold text-ink mb-4 flex items-center gap-2">
-              <FileText className="h-4 w-4" /> Resume
-            </h3>
+          <div className="p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-display text-base font-semibold text-ink flex items-center gap-2">
+                <FileText className="h-4 w-4" /> Resume &amp; Documents
+              </h3>
+              <label className="cursor-pointer inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1 text-xs font-semibold text-brand hover:bg-brand-soft">
+                <Upload className="h-3.5 w-3.5" />
+                <span>{candidate.resumeFileName ? 'Replace Resume' : 'Upload Resume'}</span>
+                <input
+                  type="file"
+                  accept=".pdf,.doc,.docx"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0]
+                    if (!file) return
+                    const url = URL.createObjectURL(file)
+                    updateCandidate(candidate.id, { resumeFileName: file.name, resumeUrl: url })
+                    notify({ tone: 'success', title: 'Resume uploaded', description: file.name })
+                  }}
+                />
+              </label>
+            </div>
+
             {candidate.resumeFileName ? (
-              <div className="flex items-center gap-3">
-                <FileText className="h-5 w-5 text-brand" />
-                <div>
-                  <p className="text-sm font-semibold text-ink">{candidate.resumeFileName}</p>
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-line bg-canvas/50 p-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-ink truncate">{candidate.resumeFileName}</p>
                   <button
+                    type="button"
                     onClick={() => {
                       const url = candidate.resumeUrl
                       const fileName = candidate.resumeFileName || 'resume'
@@ -243,8 +263,72 @@ export function CandidateProfilePage() {
                 </div>
               </div>
             ) : (
-              <p className="text-sm text-muted">No resume uploaded.</p>
+              <p className="text-xs text-muted">No resume uploaded yet.</p>
             )}
+
+            {/* Supporting Documents (ID, Certificates, etc.) */}
+            <div className="pt-3 border-t border-line/70 space-y-2.5">
+              <p className="text-xs font-semibold text-faint">Other Documents (ID / Certificates)</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={docCategory}
+                  onChange={(e) => setDocCategory(e.target.value)}
+                  className="h-8 rounded-lg border border-line bg-surface px-2 text-xs text-ink"
+                >
+                  <option value="Aadhaar / ID Proof">Aadhaar / ID Proof</option>
+                  <option value="ITI / Education Cert">ITI / Education Cert</option>
+                  <option value="Experience Letter">Experience Letter</option>
+                  <option value="Other Document">Other Document</option>
+                </select>
+                <label className="cursor-pointer inline-flex items-center gap-1 rounded-lg bg-brand text-white px-2.5 py-1.5 text-xs font-semibold hover:bg-brand-deep">
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>Upload Document</span>
+                  <input
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0]
+                      if (!file) return
+                      const nextDocs = [
+                        ...(candidate.documents || []),
+                        {
+                          id: `cdoc-${Date.now().toString(36)}`,
+                          name: file.name,
+                          category: docCategory,
+                          uploadedAt: new Date().toLocaleDateString('en-IN'),
+                        },
+                      ]
+                      updateCandidate(candidate.id, { documents: nextDocs })
+                      notify({ tone: 'success', title: 'Document attached', description: `${docCategory}: ${file.name}` })
+                    }}
+                  />
+                </label>
+              </div>
+              {(candidate.documents || []).length > 0 && (
+                <div className="space-y-1.5">
+                  {(candidate.documents || []).map((doc) => (
+                    <div key={doc.id} className="flex items-center justify-between gap-2 rounded-lg border border-line bg-canvas/50 px-2.5 py-1.5 text-xs">
+                      <div className="min-w-0">
+                        <p className="font-medium text-ink truncate">{doc.name}</p>
+                        <p className="text-[10px] text-muted">{doc.category} · {doc.uploadedAt}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextDocs = (candidate.documents || []).filter((d) => d.id !== doc.id)
+                          updateCandidate(candidate.id, { documents: nextDocs })
+                        }}
+                        className="text-danger hover:opacity-80"
+                        aria-label="Remove document"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </Card>
 

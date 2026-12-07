@@ -1,21 +1,129 @@
-import { ArrowRight, BookOpen, FileText, FolderCheck, Percent, ShieldCheck } from 'lucide-react'
+import { useState } from 'react'
+import { ArrowRight, BookOpen, Download, FileText, FolderCheck, Percent, Plus, Receipt, ShieldCheck, Wallet } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { useApp } from '../context/AppContext'
 import type { ComplianceDocRecord, GstRecord, InvoiceRecord, PfEsicRecord } from '../data/seedDemoWorkspace'
-import { readJson } from '../lib/storage'
+import { readJson, writeJson } from '../lib/storage'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
+import { Input } from '../components/ui/Input'
+import { Modal } from '../components/ui/Modal'
 import { PageShell } from '../components/layout/PageShell'
+
+interface PaymentRecord {
+  id: string
+  reference: string
+  party: string
+  date: string
+  amount: number
+  mode: 'NEFT' | 'RTGS' | 'UPI' | 'Cheque'
+}
+
+interface ExpenseRecord {
+  id: string
+  title: string
+  category: string
+  workSite: string
+  date: string
+  amount: number
+}
+
+const DEFAULT_PAYMENTS: PaymentRecord[] = [
+  { id: 'pay-1', reference: 'INV-2026-1101', party: 'Yokohama India Pvt. Ltd.', date: '2026-11-28', amount: 420000, mode: 'NEFT' },
+  { id: 'pay-2', reference: 'INV-2026-1102', party: 'Yokohama Dahej Operations', date: '2026-12-01', amount: 285000, mode: 'RTGS' },
+]
+
+const DEFAULT_EXPENSES: ExpenseRecord[] = [
+  { id: 'exp-1', title: 'Safety Helmets & PPE Kit Batch', category: 'Site Safety', workSite: 'Bahadurgarh Plant · Site A', date: '2026-11-26', amount: 24500 },
+  { id: 'exp-2', title: 'Canteen & Ration Advance', category: 'Worker Welfare', workSite: 'Dahej Plant · Gate 2', date: '2026-12-01', amount: 18200 },
+]
 
 const formatINR = (amount: number) =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount)
 
 export function AccountingOverviewPage() {
+  const { isMobileShell, notify } = useApp()
   const navigate = useNavigate()
   const invoices = readJson<InvoiceRecord[]>('accounting.invoices', [], (v): v is InvoiceRecord[] => Array.isArray(v)) || []
   const gst = readJson<GstRecord[]>('accounting.gst', [], (v): v is GstRecord[] => Array.isArray(v)) || []
   const pfEsic = readJson<PfEsicRecord[]>('accounting.pfEsic', [], (v): v is PfEsicRecord[] => Array.isArray(v)) || []
   const docs = readJson<ComplianceDocRecord[]>('accounting.compliance', [], (v): v is ComplianceDocRecord[] => Array.isArray(v)) || []
+
+  const [payments, setPayments] = useState<PaymentRecord[]>(
+    () => readJson<PaymentRecord[]>('accounting.payments', DEFAULT_PAYMENTS) || DEFAULT_PAYMENTS,
+  )
+  const [expenses, setExpenses] = useState<ExpenseRecord[]>(
+    () => readJson<ExpenseRecord[]>('accounting.expenses', DEFAULT_EXPENSES) || DEFAULT_EXPENSES,
+  )
+
+  const [payOpen, setPayOpen] = useState(false)
+  const [payRef, setPayRef] = useState('')
+  const [payParty, setPayParty] = useState('Yokohama India Pvt. Ltd.')
+  const [payAmount, setPayAmount] = useState('')
+  const [payMode, setPayMode] = useState<PaymentRecord['mode']>('NEFT')
+
+  const [expOpen, setExpOpen] = useState(false)
+  const [expTitle, setExpTitle] = useState('')
+  const [expCategory, setExpCategory] = useState('Site Operations')
+  const [expSite, setExpSite] = useState('Bahadurgarh Plant · Site A')
+  const [expAmount, setExpAmount] = useState('')
+
+  const handleAddPayment = () => {
+    if (!payRef.trim() || !payAmount) return
+    const next: PaymentRecord = {
+      id: `pay-${Date.now().toString(36)}`,
+      reference: payRef.trim().toUpperCase(),
+      party: payParty.trim(),
+      date: new Date().toISOString().split('T')[0],
+      amount: Number(payAmount) || 0,
+      mode: payMode,
+    }
+    const updated = [next, ...payments]
+    setPayments(updated)
+    writeJson('accounting.payments', updated)
+    setPayOpen(false)
+    setPayRef('')
+    setPayAmount('')
+    notify({ tone: 'success', title: 'Payment recorded', description: `${next.reference} (${formatINR(next.amount)}) saved.` })
+  }
+
+  const handleAddExpense = () => {
+    if (!expTitle.trim() || !expAmount) return
+    const next: ExpenseRecord = {
+      id: `exp-${Date.now().toString(36)}`,
+      title: expTitle.trim(),
+      category: expCategory.trim(),
+      workSite: expSite.trim(),
+      date: new Date().toISOString().split('T')[0],
+      amount: Number(expAmount) || 0,
+    }
+    const updated = [next, ...expenses]
+    setExpenses(updated)
+    writeJson('accounting.expenses', updated)
+    setExpOpen(false)
+    setExpTitle('')
+    setExpAmount('')
+    notify({ tone: 'success', title: 'Expense recorded', description: `${next.title} (${formatINR(next.amount)}) saved.` })
+  }
+
+  const handleExportFinancialReport = () => {
+    const rows = [
+      ['Type', 'Reference / Title', 'Party / Category', 'Date', 'Amount (INR)', 'Mode / Site'],
+      ...invoices.map((i) => ['Invoice', i.invoiceNumber, i.clientCompany, i.dueDate, i.amount, i.status]),
+      ...payments.map((p) => ['Payment Received', p.reference, p.party, p.date, p.amount, p.mode]),
+      ...expenses.map((e) => ['Expense', e.title, e.category, e.date, e.amount, e.workSite]),
+    ]
+    const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `yokohama-financial-report.csv`
+    link.click()
+    URL.revokeObjectURL(url)
+    notify({ tone: 'success', title: 'Financial Report Exported', description: 'Downloaded Invoices, Payments & Expenses CSV.' })
+  }
 
   const totalBilled = invoices.reduce((sum, i) => sum + i.amount, 0)
   const pendingGst = gst.filter((g) => g.status !== 'filed').length
@@ -29,7 +137,19 @@ export function AccountingOverviewPage() {
       crumbs={[{ label: 'Accounting & Compliance' }, { label: 'Accounting Overview' }]}
       icon={<BookOpen className="h-6 w-6" />}
     >
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6">
+      <div className="flex flex-wrap items-center gap-2 mb-4">
+        <Button variant="primary" size="sm" onClick={() => setPayOpen(true)}>
+          <Plus className="h-4 w-4 mr-1.5" /> Add Payment
+        </Button>
+        <Button variant="secondary" size="sm" onClick={() => setExpOpen(true)}>
+          <Plus className="h-4 w-4 mr-1.5" /> Add Expense
+        </Button>
+        <Button variant="secondary" size="sm" onClick={handleExportFinancialReport}>
+          <Download className="h-4 w-4 mr-1.5" /> Financial Report CSV
+        </Button>
+      </div>
+
+      <div className={`grid gap-3 mb-5 ${isMobileShell ? 'grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6'}`}>
         <Card className="p-5">
           <p className="text-xs font-semibold uppercase tracking-wider text-faint">Total Billed</p>
           <p className="mt-1 font-display text-2xl font-bold text-ink">{formatINR(totalBilled)}</p>
@@ -110,6 +230,76 @@ export function AccountingOverviewPage() {
           ))}
         </Card>
       </div>
+
+      {/* Payment Records & Expense Records */}
+      <div className="grid gap-5 lg:grid-cols-2 mt-5">
+        <Card className="p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Wallet className="h-4 w-4 text-sage" />
+              <h2 className="font-display text-base font-semibold text-ink">Payment Records ({payments.length})</h2>
+            </div>
+            <Button size="sm" variant="soft" onClick={() => setPayOpen(true)}>
+              <Plus className="h-3.5 w-3.5 mr-1" /> Add Payment
+            </Button>
+          </div>
+          {payments.map((p) => (
+            <div key={p.id} className="flex items-center justify-between rounded-xl border border-line bg-canvas/50 px-3 py-2.5 text-xs">
+              <div>
+                <p className="font-semibold text-ink">{p.reference} · {p.party}</p>
+                <p className="text-muted">{p.date} · Mode: {p.mode}</p>
+              </div>
+              <span className="font-display text-sm font-bold text-sage">{formatINR(p.amount)}</span>
+            </div>
+          ))}
+        </Card>
+
+        <Card className="p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Receipt className="h-4 w-4 text-brand" />
+              <h2 className="font-display text-base font-semibold text-ink">Expense Records ({expenses.length})</h2>
+            </div>
+            <Button size="sm" variant="soft" onClick={() => setExpOpen(true)}>
+              <Plus className="h-3.5 w-3.5 mr-1" /> Add Expense
+            </Button>
+          </div>
+          {expenses.map((ex) => (
+            <div key={ex.id} className="flex items-center justify-between rounded-xl border border-line bg-canvas/50 px-3 py-2.5 text-xs">
+              <div>
+                <p className="font-semibold text-ink">{ex.title}</p>
+                <p className="text-muted">{ex.category} · {ex.workSite} · {ex.date}</p>
+              </div>
+              <span className="font-display text-sm font-bold text-danger">-{formatINR(ex.amount)}</span>
+            </div>
+          ))}
+        </Card>
+      </div>
+
+      {/* Add Payment Modal */}
+      <Modal open={payOpen} onClose={() => setPayOpen(false)} title="Record Payment" size="sm" footer={<><Button variant="secondary" onClick={() => setPayOpen(false)}>Cancel</Button><Button variant="primary" onClick={handleAddPayment}>Save Payment</Button></>}>
+        <div className="space-y-3">
+          <Input placeholder="Invoice / Payment Reference (e.g. INV-2026-1201)" value={payRef} onChange={(e) => setPayRef(e.target.value)} />
+          <Input placeholder="Client / Party Name" value={payParty} onChange={(e) => setPayParty(e.target.value)} />
+          <Input type="number" placeholder="Amount (INR)" value={payAmount} onChange={(e) => setPayAmount(e.target.value)} />
+          <select value={payMode} onChange={(e) => setPayMode(e.target.value as PaymentRecord['mode'])} className="h-10 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink">
+            <option value="NEFT">NEFT</option>
+            <option value="RTGS">RTGS</option>
+            <option value="UPI">UPI</option>
+            <option value="Cheque">Cheque</option>
+          </select>
+        </div>
+      </Modal>
+
+      {/* Add Expense Modal */}
+      <Modal open={expOpen} onClose={() => setExpOpen(false)} title="Add Expense Record" size="sm" footer={<><Button variant="secondary" onClick={() => setExpOpen(false)}>Cancel</Button><Button variant="primary" onClick={handleAddExpense}>Save Expense</Button></>}>
+        <div className="space-y-3">
+          <Input placeholder="Expense Title (e.g. Safety Gear Batch)" value={expTitle} onChange={(e) => setExpTitle(e.target.value)} />
+          <Input placeholder="Category (e.g. Site Safety, Welfare)" value={expCategory} onChange={(e) => setExpCategory(e.target.value)} />
+          <Input placeholder="Work Site" value={expSite} onChange={(e) => setExpSite(e.target.value)} />
+          <Input type="number" placeholder="Amount (INR)" value={expAmount} onChange={(e) => setExpAmount(e.target.value)} />
+        </div>
+      </Modal>
     </PageShell>
   )
 }

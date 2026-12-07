@@ -259,13 +259,14 @@ export function useRecruitmentStorage() {
   const addFollowUp = useCallback(
     (form: FollowUpFormData) => {
       const candidate = candidates.find((c) => c.id === form.candidateId)
+      const job = jobRequirements.find((j) => j.id === form.jobRequirementId)
       const now = new Date().toISOString()
       const followUp: FollowUp = {
         id: makeId('fu'),
         candidateId: form.candidateId,
         candidateName: candidate?.fullName || 'Unknown',
         jobRequirementId: form.jobRequirementId,
-        jobRequirementTitle: undefined,
+        jobRequirementTitle: job?.jobTitle,
         callDate: form.callDate,
         followUpDate: form.followUpDate,
         callStatus: form.callStatus,
@@ -279,7 +280,7 @@ export function useRecruitmentStorage() {
       saveFollowUps(next)
       return followUp
     },
-    [candidates, followUps, saveFollowUps],
+    [candidates, jobRequirements, followUps, saveFollowUps],
   )
 
   const updateFollowUp = useCallback(
@@ -321,11 +322,20 @@ export function useRecruitmentStorage() {
         assignedStaff: job?.assignedStaff || '',
         shortlistDate: now,
         interviewStatus: form.interviewStatus,
+        interviewDate: form.interviewDate,
+        interviewer: form.interviewer,
+        interviewVenue: form.interviewVenue,
         updatedAt: now,
       }
-      // Update candidate status to shortlisted
+      // Update candidate status (selected/rejected/shortlisted)
       if (candidate) {
-        updateCandidate(candidate.id, { status: 'shortlisted' })
+        const nextCandStatus =
+          form.interviewStatus === 'passed'
+            ? 'selected'
+            : form.interviewStatus === 'failed'
+              ? 'rejected'
+              : 'shortlisted'
+        updateCandidate(candidate.id, { status: nextCandStatus })
       }
       const next = [entry, ...shortlisted]
       saveShortlisted(next)
@@ -335,13 +345,34 @@ export function useRecruitmentStorage() {
   )
 
   const updateShortlistInterviewStatus = useCallback(
-    (id: string, interviewStatus: InterviewStatus) => {
+    (
+      id: string,
+      interviewStatus: InterviewStatus,
+      details?: { interviewDate?: string; interviewer?: string; interviewVenue?: string },
+    ) => {
+      const existing = shortlisted.find((s) => s.id === id)
       const next = shortlisted.map((s) =>
-        s.id === id ? { ...s, interviewStatus, updatedAt: new Date().toISOString() } : s,
+        s.id === id
+          ? {
+              ...s,
+              interviewStatus,
+              ...(details?.interviewDate !== undefined ? { interviewDate: details.interviewDate } : {}),
+              ...(details?.interviewer !== undefined ? { interviewer: details.interviewer } : {}),
+              ...(details?.interviewVenue !== undefined ? { interviewVenue: details.interviewVenue } : {}),
+              updatedAt: new Date().toISOString(),
+            }
+          : s,
       )
+      if (existing) {
+        const cand = candidates.find((c) => c.id === existing.candidateId)
+        if (cand) {
+          if (interviewStatus === 'passed') updateCandidate(cand.id, { status: 'selected' })
+          else if (interviewStatus === 'failed') updateCandidate(cand.id, { status: 'rejected' })
+        }
+      }
       saveShortlisted(next)
     },
-    [shortlisted, saveShortlisted],
+    [shortlisted, candidates, updateCandidate, saveShortlisted],
   )
 
   const removeFromShortlist = useCallback((id: string) => {

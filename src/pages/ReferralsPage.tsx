@@ -10,6 +10,7 @@ import { useState, useMemo } from 'react'
 import { useApp } from '../context/AppContext'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '../components/ui/Button'
+import { Card } from '../components/ui/Card'
 import { Select } from '../components/ui/Select'
 import { PageShell } from '../components/layout/PageShell'
 import { EmptyState } from '../components/ui/EmptyState'
@@ -19,7 +20,7 @@ import { ConfirmDialog } from '../components/recruitment/ConfirmDialog'
 import { REFERRAL_STATUS_CONFIG, StatusBadge, formatDate } from '../components/recruitment/recruitmentUtils'
 
 export function ReferralsPage() {
-  const { addQuickEntry, notify } = useApp()
+  const { addQuickEntry, notify, isMobileShell } = useApp()
   const {
     referrals,
     addReferral,
@@ -110,13 +111,24 @@ export function ReferralsPage() {
       icon={<Share2 className="h-6 w-6" />}
     >
       <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="primary" onClick={handleAdd} leadingIcon={<Plus className="h-4 w-4" />}>
             Log Referral
           </Button>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              const url = `${window.location.origin}/public-referral`
+              navigator.clipboard?.writeText(url)
+              notify({ tone: 'success', title: 'Application Link Copied', description: 'Share via SMS or Notice Board: ' + url })
+            }}
+          >
+            <LinkIcon className="h-4 w-4 mr-1.5" /> Share Application Link
+          </Button>
+          <Button variant="ghost" onClick={() => navigate('/public-referral')}>Open Form</Button>
           <Button onClick={() => navigate('/recruitment')}>Back to Overview</Button>
         </div>
-        <div className="relative hidden lg:block flex-1 max-w-md">
+        <div className="relative w-full lg:flex-1 lg:max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-faint" />
           <input
             type="search"
@@ -129,19 +141,21 @@ export function ReferralsPage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-3 mt-4">
-        <label className="text-xs font-semibold text-faint">Status</label>
-        <Select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="h-9 w-36"
-        >
-          <option value="">All Status</option>
-          {statusOptions.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </Select>
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
+          <label className="text-xs font-semibold text-faint">Status</label>
+          <Select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="h-9 w-full sm:w-36"
+          >
+            <option value="">All Status</option>
+            {statusOptions.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </Select>
+        </div>
         <Button variant="secondary" size="sm" onClick={() => {
           setSearch('')
           setStatusFilter('')
@@ -161,8 +175,49 @@ export function ReferralsPage() {
             icon: <Plus className="h-4 w-4" />,
           }}
         />
+      ) : isMobileShell ? (
+        <div className="mt-4 space-y-2.5">
+          {filtered.map((r) => (
+            <Card key={r.id} className="p-3.5 space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-ink truncate">{r.referrerName}</p>
+                  <p className="text-xs text-muted truncate">
+                    {r.employeeCode} → {r.referredCandidateName || 'Open Invite'}
+                  </p>
+                </div>
+                <StatusBadge status={r.status} config={REFERRAL_STATUS_CONFIG} />
+              </div>
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-line bg-canvas/50 px-3 py-2">
+                <span className="font-mono text-xs font-semibold text-brand">{r.referralCode}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const shareUrl = `${window.location.origin}/public-referral?ref=${r.referralCode}`
+                    navigator.clipboard?.writeText(shareUrl)
+                    notify({ tone: 'success', title: 'Application Link Copied', description: `${r.referralCode} link ready for SMS/share.` })
+                  }}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-ink hover:text-brand"
+                >
+                  <LinkIcon className="h-3.5 w-3.5" /> Share Link
+                </button>
+              </div>
+              <div className="flex items-center justify-between gap-2 text-[11px] text-muted pt-1">
+                <span>{formatDate(r.createdAt)}</span>
+                <div className="flex items-center gap-1.5">
+                  <Button variant="secondary" size="sm" onClick={() => handleEdit(r.id)}>
+                    <Edit2 className="h-3.5 w-3.5 mr-1" /> Edit
+                  </Button>
+                  <Button variant="ghost" size="sm" className="text-danger hover:text-danger" onClick={() => handleDelete(r.id)}>
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </div>
+            </Card>
+          ))}
+        </div>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto mt-4">
           <table className="w-full text-left text-sm border-collapse">
             <thead>
               <tr className="border-b border-line bg-canvas/60">

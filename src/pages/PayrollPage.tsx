@@ -1,5 +1,6 @@
 import { Wallet, Plus, Layers, Receipt, Search, ArrowRight } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { useApp } from '../context/AppContext'
 import { usePayrollProcessor } from '../hooks/usePayrollProcessor'
 import { useSalaryStructures } from '../hooks/useSalaryStructures'
 import { useCompanySiteData } from '../hooks/useEmployeeMaster'
@@ -13,6 +14,7 @@ const formatINR = (amount: number) =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount)
 
 export function PayrollPage() {
+  const { isMobileShell } = useApp()
   const navigate = useNavigate()
   const { payrollCycles, employees } = usePayrollProcessor()
   const { structures } = useSalaryStructures()
@@ -28,23 +30,23 @@ export function PayrollPage() {
       crumbs={[{ label: 'HR & Wages' }, { label: 'Salary & Payroll' }]}
       icon={<Wallet className="h-6 w-6" />}
     >
-      <div className="flex flex-wrap items-center gap-2 mb-5">
-        <Button variant="primary" onClick={() => navigate('/hr/payroll/monthly')}>
-          <Plus className="h-4 w-4 mr-2" /> Open Monthly Payroll
+      <div className={`grid gap-2.5 mb-5 ${isMobileShell ? 'grid-cols-2' : 'flex flex-wrap items-center gap-2'}`}>
+        <Button variant="primary" size={isMobileShell ? 'sm' : 'md'} onClick={() => navigate('/hr/payroll/monthly')}>
+          <Plus className="h-4 w-4 mr-1.5" /> Monthly Payroll
         </Button>
-        <Button variant="secondary" onClick={() => navigate('/hr/payroll/structures')}>
-          <Layers className="h-4 w-4 mr-2" /> Salary Structures
+        <Button variant="secondary" size={isMobileShell ? 'sm' : 'md'} onClick={() => navigate('/hr/payroll/structures')}>
+          <Layers className="h-4 w-4 mr-1.5" /> Structures
         </Button>
-        <Button variant="secondary" onClick={() => navigate('/hr/payslips')}>
-          <Receipt className="h-4 w-4 mr-2" /> Payslips
+        <Button variant="secondary" size={isMobileShell ? 'sm' : 'md'} onClick={() => navigate('/hr/payslips')}>
+          <Receipt className="h-4 w-4 mr-1.5" /> Payslips
         </Button>
-        <Button variant="secondary" onClick={() => navigate('/hr/salary-status')}>
-          <Search className="h-4 w-4 mr-2" /> Salary Status
+        <Button variant="secondary" size={isMobileShell ? 'sm' : 'md'} onClick={() => navigate('/hr/salary-status')}>
+          <Search className="h-4 w-4 mr-1.5" /> Salary Status
         </Button>
       </div>
 
       {/* Overview Stats */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 mb-6">
+      <div className={`grid gap-3 mb-5 ${isMobileShell ? 'grid-cols-3' : 'grid-cols-1 sm:grid-cols-3 gap-4 mb-6'}`}>
         <Card className="p-4">
           <p className="text-xs text-muted mb-1">Active Employees in Payroll</p>
           <p className="font-display text-2xl font-bold text-ink">

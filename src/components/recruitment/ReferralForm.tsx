@@ -22,7 +22,10 @@ export function ReferralForm({ initialData, onSave, onClose, mode, generateRefer
   })
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [submitting, setSubmitting] = useState(false)
-  const [referralCode] = useState(initialData?.referralCode || '')
+  const previewReferralCode =
+    mode === 'edit' && initialData?.referralCode
+      ? initialData.referralCode
+      : generateReferralCode(form.employeeCode.trim() || 'EMP')
 
   const validate = (): boolean => {
     const next: Record<string, string> = {}
@@ -38,7 +41,7 @@ export function ReferralForm({ initialData, onSave, onClose, mode, generateRefer
     if (!validate()) return
     setSubmitting(true)
     const now = new Date().toISOString()
-    const code = mode === 'add' ? generateReferralCode(form.employeeCode) : referralCode
+    const code = mode === 'add' ? generateReferralCode(form.employeeCode) : previewReferralCode
     onSave({
       ...form,
       referralCode: code,
@@ -101,19 +104,20 @@ export function ReferralForm({ initialData, onSave, onClose, mode, generateRefer
             <div className="flex gap-2">
               <input
                 type="text"
-                value={referralCode}
+                value={previewReferralCode}
                 readOnly
                 className="h-9 rounded-xl border border-line bg-surface pl-3 pr-10 text-sm text-ink font-mono text-brand"
               />
               <button
                 type="button"
                 onClick={() => {
-                  navigator.clipboard.writeText(referralCode)
-                  setErrors((prev) => ({ ...prev, copied: 'Copied to clipboard' }))
+                  const shareUrl = `${window.location.origin}/public-referral?ref=${previewReferralCode}`
+                  navigator.clipboard.writeText(shareUrl)
+                  setErrors((prev) => ({ ...prev, copied: 'Application link copied' }))
                   setTimeout(() => setErrors((prev) => ({ ...prev, copied: '' })), 2000)
                 }}
                 className="focus-ring h-9 w-9 rounded-xl border border-line bg-surface flex items-center justify-center text-faint hover:bg-canvas hover:text-ink"
-                aria-label="Copy referral code"
+                aria-label="Copy referral application link"
               >
                 <Link2 className="h-4 w-4" />
               </button>

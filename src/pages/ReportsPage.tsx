@@ -8,6 +8,7 @@ import {
   FileSpreadsheet,
   FolderCheck,
   HandCoins,
+  MessageSquare,
   Printer,
   Users,
   Wallet,
@@ -22,6 +23,7 @@ import type {
   Attendance,
   Candidate,
   Employee,
+  EmployeeQuery,
   FollowUp,
   PayrollCycle,
   ShortlistedCandidate,
@@ -38,6 +40,8 @@ type ReportId =
   | 'payroll-register'
   | 'advance-recovery'
   | 'recruitment-pipeline'
+  | 'query-support'
+  | 'workload-analytics'
   | 'compliance-statutory'
 
 interface GeneratedReportLog {
@@ -59,7 +63,7 @@ const formatINR = (amount: number) =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount)
 
 export function ReportsPage() {
-  const { activeRole, notify } = useApp()
+  const { activeRole, notify, isMobileShell } = useApp()
   const { companies, sites } = useCompanySiteData()
 
   const employees = readJson<Employee[]>('hr.employees', [], (v): v is Employee[] => Array.isArray(v)) || []
@@ -73,6 +77,7 @@ export function ReportsPage() {
   const gst = readJson<GstRecord[]>('accounting.gst', [], (v): v is GstRecord[] => Array.isArray(v)) || []
   const pfEsic = readJson<PfEsicRecord[]>('accounting.pfEsic', [], (v): v is PfEsicRecord[] => Array.isArray(v)) || []
   const compliance = readJson<ComplianceDocRecord[]>('accounting.compliance', [], (v): v is ComplianceDocRecord[] => Array.isArray(v)) || []
+  const queries = readJson<EmployeeQuery[]>('hr.employeeQueries', [], (v): v is EmployeeQuery[] => Array.isArray(v)) || []
 
   const [companyFilter, setCompanyFilter] = useState('all')
   const [siteFilter, setSiteFilter] = useState('all')
@@ -140,6 +145,24 @@ export function ReportsPage() {
         icon: FolderCheck,
         tone: 'brand' as const,
         allowed: canAccessPath(activeRole.id, '/accounting'),
+      },
+      {
+        id: 'query-support' as ReportId,
+        title: 'HR Helpdesk / Query Reports',
+        category: 'Support & Helpdesk',
+        description: 'Employee queries by category, priority, assigned staff and open vs resolved status.',
+        icon: MessageSquare,
+        tone: 'gold' as const,
+        allowed: canAccessPath(activeRole.id, '/support/queries'),
+      },
+      {
+        id: 'workload-analytics' as ReportId,
+        title: 'Workload & Team Analytics',
+        category: 'Operations Analytics',
+        description: 'Site-wise active headcount, present logs, open queries and advance recovery workload.',
+        icon: BarChart3,
+        tone: 'sky' as const,
+        allowed: canAccessPath(activeRole.id, '/reports'),
       },
     ],
     [activeRole.id],
@@ -242,6 +265,36 @@ export function ReportsPage() {
               sl?.interviewStatus || fu?.callStatus || 'Pending',
             ]
           }),
+        }
+      }
+      case 'query-support': {
+        const list = queries.filter((q) => matchCompanySite(q.company, q.site))
+        return {
+          headers: ['Query ID', 'Employee', 'Category', 'Subject', 'Priority', 'Assigned To', 'Status'],
+          rows: list.map((q) => [
+            q.id,
+            `${q.employeeName} (${q.employeeCode})`,
+            q.category,
+            q.subject,
+            q.priority,
+            q.assignedTo || 'Unassigned',
+            q.status,
+          ]),
+        }
+      }
+      case 'workload-analytics': {
+        return {
+          headers: ['Work Site', 'Active Staff', 'Attendance Logs', 'Open Queries', 'Pending Advances', 'Site Load'],
+          rows: sites
+            .filter((s) => siteFilter === 'all' || s.id === siteFilter)
+            .map((s) => {
+              const siteStaff = employees.filter((e) => e.workSite === s.id && e.employmentStatus === 'active').length
+              const siteAtt = attendance.filter((a) => a.workSite === s.id).length
+              const siteQ = queries.filter((q) => q.site === s.id && q.status !== 'resolved' && q.status !== 'rejected').length
+              const siteAdv = advances.filter((a) => a.site === s.id && a.status === 'pending').length
+              const load = siteQ + siteAdv > 2 ? 'High' : 'Balanced'
+              return [s.name, siteStaff, siteAtt, siteQ, siteAdv, load]
+            }),
         }
       }
       case 'compliance-statutory': {
@@ -440,6 +493,30 @@ export function ReportsPage() {
           </Button>
         </div>
 
+        {isMobileShell ? (
+          <div className="p-3.5 space-y-2.5">
+            {previewData.rows.length === 0 ? (
+              <p className="text-center text-xs text-muted py-6">No records match the selected filters.</p>
+            ) : (
+              previewData.rows.map((row, idx) => (
+                <div key={idx} className="rounded-xl border border-line bg-canvas/40 p-3 space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between gap-2 font-semibold text-ink">
+                    <span className="truncate">{String(row[1] ?? row[0])}</span>
+                    <span className="text-brand shrink-0">{String(row[0])}</span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-[11px] text-muted">
+                    {previewData.headers.slice(2, 6).map((h, hIdx) => (
+                      <div key={h} className="truncate">
+                        <span className="text-faint">{h}: </span>
+                        <span className="text-ink font-medium">{String(row[hIdx + 2] ?? '—')}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        ) : (
         <div className="overflow-x-auto">
           <table className="table-shell">
             <thead>
@@ -470,6 +547,7 @@ export function ReportsPage() {
             </tbody>
           </table>
         </div>
+        )}
       </Card>
 
       {/* Export / Generation Log */}

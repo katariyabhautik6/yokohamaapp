@@ -1,10 +1,14 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { FileText, ArrowRight, ShieldCheck } from 'lucide-react'
 import { Button } from '../components/ui/Button'
+import { useRecruitmentStorage } from '../hooks/useRecruitmentStorage'
 
 export function PublicReferralPage() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const initialRef = searchParams.get('ref') || ''
+  const { addCandidate } = useRecruitmentStorage()
   const [form, setForm] = useState({
     fullName: '',
     mobile: '',
@@ -12,12 +16,14 @@ export function PublicReferralPage() {
     qualification: '',
     skills: '',
     experience: '',
+    referralCode: initialRef,
     resumeFile: null as File | null,
     resumeFileName: '',
   })
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
+  const [createdId, setCreatedId] = useState('')
 
   const validate = (): boolean => {
     const next: Record<string, string> = {}
@@ -34,7 +40,22 @@ export function PublicReferralPage() {
     e.preventDefault()
     if (!validate()) return
     setSubmitting(true)
-    // Simulate saving - in production this would be an API call
+    const created = addCandidate({
+      fullName: form.fullName.trim(),
+      mobile: form.mobile.trim(),
+      email: form.email.trim(),
+      qualification: form.qualification.trim(),
+      skills: form.skills.trim(),
+      experience: form.experience.trim(),
+      gender: '',
+      itiTrade: '',
+      state: '',
+      city: '',
+      address: '',
+      referralCode: form.referralCode.trim(),
+      resume: form.resumeFile,
+    })
+    setCreatedId(created.candidateId)
     setSubmitting(false)
     setSubmitted(true)
   }
@@ -60,7 +81,7 @@ export function PublicReferralPage() {
             </p>
             <div className="p-4 rounded-xl border border-line bg-surface mb-6">
               <p className="text-xs font-semibold uppercase tracking-wider text-faint">Reference ID</p>
-              <p className="text-sm font-mono text-ink">{`YHR-${Date.now().toString(36).toUpperCase().slice(0, 8)}`}</p>
+              <p className="text-sm font-mono text-ink">{createdId || `YHR-${Date.now().toString(36).toUpperCase().slice(0, 8)}`}</p>
             </div>
             <Button variant="primary" onClick={() => { setSubmitted(false); navigate('/') }} className="w-full">
               <ArrowRight className="h-4 w-4 mr-2" />

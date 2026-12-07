@@ -181,6 +181,13 @@ export type ReferralStatus = 'pending' | 'contacted' | 'interviewed' | 'hired' |
 
 export type InterviewStatus = 'scheduled' | 'completed' | 'passed' | 'failed' | 'pending'
 
+export interface CandidateDocument {
+  id: string
+  name: string
+  category: string
+  uploadedAt: string
+}
+
 export interface Candidate {
   id: string
   candidateId: string
@@ -201,6 +208,7 @@ export interface Candidate {
   status: CandidateStatus
   resumeFileName?: string
   resumeUrl?: string
+  documents?: CandidateDocument[]
   updatedAt: string
 }
 
@@ -315,6 +323,9 @@ export interface ShortlistedCandidate {
   assignedStaff: string
   shortlistDate: string
   interviewStatus: InterviewStatus
+  interviewDate?: string
+  interviewer?: string
+  interviewVenue?: string
   updatedAt: string
 }
 
@@ -322,6 +333,9 @@ export interface ShortlistFormData {
   candidateId: string
   jobRequirementId: string
   interviewStatus: InterviewStatus
+  interviewDate?: string
+  interviewer?: string
+  interviewVenue?: string
 }
 
 /* ------------------------------------------------------------------
@@ -427,6 +441,29 @@ export interface WorkSite {
   attendanceRate?: number
 }
 
+export type ShiftId = 'shift-a' | 'general' | 'shift-b'
+
+export type LeaveType = 'casual' | 'sick' | 'earned'
+export type LeaveRequestStatus = 'pending' | 'approved' | 'rejected'
+
+export interface LeaveRequest {
+  id: string
+  employeeId: string
+  employeeCode: string
+  employeeName: string
+  workSite: string
+  leaveType: LeaveType
+  fromDate: string
+  toDate: string
+  days: number
+  reason: string
+  status: LeaveRequestStatus
+  appliedAt: string
+  reviewedBy?: string
+  reviewedAt?: string
+  reviewNote?: string
+}
+
 export interface Attendance {
   id: string
   employeeId: string
@@ -437,6 +474,12 @@ export interface Attendance {
   date: string
   status: AttendanceStatus
   source: AttendanceSource
+  shift?: ShiftId
+  checkInTime?: string
+  checkOutTime?: string
+  workedHours?: number
+  overtimeHours?: number
+  lateMinutes?: number
   remarks?: string
   createdAt: string
   updatedAt: string

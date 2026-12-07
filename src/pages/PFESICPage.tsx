@@ -15,7 +15,7 @@ const formatINR = (amount: number) =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount)
 
 export function PFESICPage() {
-  const { notify } = useApp()
+  const { notify, isMobileShell } = useApp()
   const navigate = useNavigate()
   const [records, setRecords] = useState<PfEsicRecord[]>(
     () => readJson<PfEsicRecord[]>('accounting.pfEsic', [], (v): v is PfEsicRecord[] => Array.isArray(v)) || [],
@@ -70,6 +70,38 @@ export function PFESICPage() {
         <Button onClick={() => navigate('/accounting')}>Back to Overview</Button>
       </div>
 
+      {isMobileShell ? (
+        <div className="space-y-2.5">
+          {records.map((rec) => (
+            <Card key={rec.id} className="p-3.5 space-y-2">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-ink">{rec.month} · <span className="font-mono text-xs">{rec.challanNo}</span></p>
+                  <p className="text-xs text-muted truncate">{rec.company} · {rec.employeesCovered} emp</p>
+                </div>
+                <Badge tone={rec.status === 'filed' ? 'sage' : 'gold'} dot>{rec.status}</Badge>
+              </div>
+              <div className="grid grid-cols-2 gap-2 rounded-xl border border-line bg-canvas/50 p-2.5 text-xs">
+                <div>
+                  <span className="text-[10px] text-muted block">PF Amount</span>
+                  <span className="font-semibold text-ink">{formatINR(rec.pfAmount)}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] text-muted block">ESIC Amount</span>
+                  <span className="font-semibold text-brand">{formatINR(rec.esicAmount)}</span>
+                </div>
+              </div>
+              {rec.status !== 'filed' && (
+                <div className="flex justify-end pt-1">
+                  <Button size="sm" variant="primary" onClick={() => { markFiled(rec.id); notify({ tone: 'success', title: 'Challan marked filed' }) }}>
+                    Mark Filed
+                  </Button>
+                </div>
+              )}
+            </Card>
+          ))}
+        </div>
+      ) : (
       <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="table-shell">
@@ -112,6 +144,7 @@ export function PFESICPage() {
           </table>
         </div>
       </Card>
+      )}
 
       <Modal
         open={open}

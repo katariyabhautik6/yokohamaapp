@@ -1,22 +1,37 @@
-import { useState } from 'react'
-import { Users, UserPlus, Search, SortAsc, SortDesc, ChevronLeft, ChevronRight, Edit2, UserCheck, ShieldX } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Users, UserPlus, Search, SortAsc, SortDesc, ChevronLeft, ChevronRight, Edit2, UserCheck, ShieldX, LayoutGrid, Table2, Upload, FileText, Trash2, Calendar, Building2 } from 'lucide-react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useApp } from '../context/AppContext'
 import { useEmployeeMaster, type Employee } from '../hooks/useEmployeeMaster'
+import { readJson, writeJson } from '../lib/storage'
+import { Avatar } from '../components/ui/Avatar'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { Badge } from '../components/ui/Badge'
 import { Card } from '../components/ui/Card'
+import { Modal } from '../components/ui/Modal'
 import { Select } from '../components/ui/Select'
 import { PageShell } from '../components/layout/PageShell'
 import { EmployeeForm } from '../components/hr/EmployeeForm'
 
+interface EmployeeDocumentRecord {
+  id: string
+  employeeId: string
+  name: string
+  category: string
+  uploadedAt: string
+}
+
 export function EmployeesPage() {
+  const { isMobileShell, notify } = useApp()
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
   const {
     employees,
     totalEmployees,
     totalPages,
     currentPage,
+    setCurrentPage,
     searchTerm,
     setSearchTerm,
     statusFilter,
@@ -30,13 +45,49 @@ export function EmployeesPage() {
     sortOrder,
     setSortOrder,
     deleteEmployee,
+    reactivateEmployee,
     companies,
     sites,
   } = useEmployeeMaster()
 
-  // Edit dialog state
+  // Edit & Profile state
   const [formOpen, setFormOpen] = useState(false)
   const [editingEmployee, setEditingEmployee] = useState<Employee | undefined>(undefined)
+  const [profileEmployee, setProfileEmployee] = useState<Employee | null>(null)
+  const [viewMode, setViewMode] = useState<'table' | 'directory'>('table')
+  const [empDocs, setEmpDocs] = useState<EmployeeDocumentRecord[]>(
+    () => readJson<EmployeeDocumentRecord[]>('hr.employeeDocs', []) || [],
+  )
+  const [docCategory, setDocCategory] = useState('Aadhaar / ID Card')
+
+  const handleUploadEmpDoc = (employeeId: string, file: File) => {
+    const nextDoc: EmployeeDocumentRecord = {
+      id: `edoc-${Date.now().toString(36)}`,
+      employeeId,
+      name: file.name,
+      category: docCategory,
+      uploadedAt: new Date().toLocaleDateString('en-IN'),
+    }
+    const updated = [nextDoc, ...empDocs]
+    setEmpDocs(updated)
+    writeJson('hr.employeeDocs', updated)
+    notify({ tone: 'success', title: 'Document saved', description: `${docCategory}: ${file.name}` })
+  }
+
+  const handleRemoveEmpDoc = (docId: string) => {
+    const updated = empDocs.filter((d) => d.id !== docId)
+    setEmpDocs(updated)
+    writeJson('hr.employeeDocs', updated)
+  }
+
+  useEffect(() => {
+    if (searchParams.get('action') === 'add') {
+      setEditingEmployee(undefined)
+      setFormOpen(true)
+      searchParams.delete('action')
+      setSearchParams(searchParams, { replace: true })
+    }
+  }, [searchParams, setSearchParams])
 
   const handleAddEmployee = () => {
     setEditingEmployee(undefined)
@@ -91,46 +142,37 @@ export function EmployeesPage() {
     }
   }
 
-  if (employees.length === 0) {
-    return (
-      <PageShell
-        title="Employee Master"
-        description="Complete employee records across all companies. Employee codes are unique and records are preserved after deactivation."
-        crumbs={[{ label: 'HR & Wages' }, { label: 'Employees' }]}
-        icon={<Users className="h-6 w-6" />}
-      >
-        <div className="flex items-center gap-2 mb-4">
-          <Button variant="primary" onClick={handleAddEmployee}>
-            <UserPlus className="h-4 w-4 mr-2" /> Add Employee
-          </Button>
-          <Button onClick={() => navigate('/dashboard')}>Back to Dashboard</Button>
-        </div>
-
-        <Card className="p-8 text-center">
-          <Users className="h-12 w-12 text-muted mx-auto mb-4" />
-          <h3 className="font-semibold text-ink mb-2">No employee records</h3>
-          <p className="text-muted text-sm mb-4">Create employee records to start managing your workforce. Each employee code must be unique.</p>
-          <Button variant="primary" onClick={handleAddEmployee}>
-            <UserPlus className="h-4 w-4 mr-2" /> Add First Employee
-          </Button>
-        </Card>
-      </PageShell>
-    )
-  }
-
   return (
     <PageShell
       title="Employee Master"
-      description="Complete employee records across all companies. Employee codes are unique and records are preserved after deactivation."
+      description="Complete employee records, directory, joining details and documents across all companies."
       crumbs={[{ label: 'HR & Wages' }, { label: 'Employees' }]}
       icon={<Users className="h-6 w-6" />}
     >
       {/* Header with Actions */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-2">
           <p className="text-sm text-muted">{totalEmployees} employees</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {!isMobileShell && (
+            <div className="inline-flex rounded-xl border border-line bg-surface p-0.5">
+              <button
+                type="button"
+                onClick={() => setViewMode('table')}
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold ${viewMode === 'table' ? 'bg-brand text-white' : 'text-muted hover:text-ink'}`}
+              >
+                <Table2 className="h-3.5 w-3.5" /> List
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('directory')}
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold ${viewMode === 'directory' ? 'bg-brand text-white' : 'text-muted hover:text-ink'}`}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" /> Directory
+              </button>
+            </div>
+          )}
           <Button variant="primary" onClick={handleAddEmployee}>
             <UserPlus className="h-4 w-4 mr-2" /> Add Employee
           </Button>
@@ -193,7 +235,84 @@ export function EmployeesPage() {
         </div>
       </Card>
 
-      {/* Table */}
+      {/* Empty / Filtered Fallback */}
+      {employees.length === 0 ? (
+        <Card className="p-8 text-center mb-4">
+          <Users className="h-12 w-12 text-muted mx-auto mb-3" />
+          <h3 className="font-semibold text-ink mb-1">No matching employees</h3>
+          <p className="text-muted text-sm mb-4">Clear your search/filters or add a new employee record.</p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setSearchTerm('')
+                setStatusFilter('all')
+                setCompanyFilter('all')
+                setSiteFilter('all')
+              }}
+            >
+              Clear Filters
+            </Button>
+            <Button variant="primary" onClick={handleAddEmployee}>
+              <UserPlus className="h-4 w-4 mr-2" /> Add Employee
+            </Button>
+          </div>
+        </Card>
+      ) : isMobileShell || viewMode === 'directory' ? (
+      <div className={isMobileShell ? 'space-y-2.5' : 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'}>
+        {employees.map((employee) => (
+          <Card key={employee.id} className="p-3.5">
+            <div className="flex items-start justify-between gap-2.5">
+              <div className="flex items-center gap-3 min-w-0">
+                <Avatar name={employee.fullName} size="md" />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-ink truncate">{employee.fullName}</p>
+                  <p className="text-xs text-muted truncate">
+                    {employee.employeeCode} · {employee.designation || employee.department}
+                  </p>
+                  <p className="text-[11px] text-faint truncate mt-0.5">
+                    {companyName(employee.company)} · {siteName(employee.workSite)}
+                  </p>
+                  <p className="text-[10px] text-faint mt-0.5">Joined: {employee.joiningDate || 'N/A'}</p>
+                </div>
+              </div>
+              {getStatusBadge(employee.employmentStatus)}
+            </div>
+            <div className="mt-3 pt-2.5 border-t border-line/70 flex flex-wrap items-center justify-end gap-1.5">
+              <Button variant="soft" size="sm" onClick={() => setProfileEmployee(employee)}>
+                <UserCheck className="h-3.5 w-3.5 mr-1" /> Profile
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => handleEditEmployee(employee)}>
+                <Edit2 className="h-3.5 w-3.5 mr-1" /> Edit
+              </Button>
+              {employee.employmentStatus === 'active' ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => handleDeleteEmployee(employee)}
+                  className="text-danger hover:text-danger"
+                >
+                  <ShieldX className="h-3.5 w-3.5 mr-1" /> Deactivate
+                </Button>
+              ) : (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    reactivateEmployee(employee.id)
+                    notify({ tone: 'success', title: 'Employee reactivated', description: `${employee.fullName} is now Active.` })
+                  }}
+                  className="text-sage hover:text-sage"
+                >
+                  <UserCheck className="h-3.5 w-3.5 mr-1" /> Activate
+                </Button>
+              )}
+            </div>
+          </Card>
+        ))}
+      </div>
+      ) : (
+      /* Desktop Table */
       <div className="overflow-x-auto">
         <table className="w-full table-auto border-collapse">
           <thead>
@@ -250,15 +369,15 @@ export function EmployeesPage() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      onClick={() => handleEditEmployee(employee)}
-                      title="View Profile"
+                      onClick={() => setProfileEmployee(employee)}
+                      title="View Profile & Documents"
                     >
                       <UserCheck className="h-4 w-4" />
                     </Button>
                     <Button variant="ghost" size="icon" onClick={() => handleEditEmployee(employee)} title="Edit">
                       <Edit2 className="h-4 w-4" />
                     </Button>
-                    {employee.employmentStatus === 'active' && (
+                    {employee.employmentStatus === 'active' ? (
                       <Button
                         variant="ghost"
                         size="icon"
@@ -268,6 +387,19 @@ export function EmployeesPage() {
                       >
                         <ShieldX className="h-4 w-4" />
                       </Button>
+                    ) : (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => {
+                          reactivateEmployee(employee.id)
+                          notify({ tone: 'success', title: 'Employee reactivated', description: `${employee.fullName} marked Active.` })
+                        }}
+                        title="Reactivate"
+                        className="text-sage hover:text-sage"
+                      >
+                        <UserPlus className="h-4 w-4" />
+                      </Button>
                     )}
                   </div>
                 </td>
@@ -276,6 +408,7 @@ export function EmployeesPage() {
           </tbody>
         </table>
       </div>
+      )}
 
       {/* Pagination */}
       {totalPages > 1 && (
@@ -288,7 +421,7 @@ export function EmployeesPage() {
               variant="ghost"
               size="sm"
               disabled={currentPage === 1}
-              onClick={() => {}}
+              onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
             >
               <ChevronLeft className="h-4 w-4" />
             </Button>
@@ -296,7 +429,7 @@ export function EmployeesPage() {
               variant="ghost"
               size="sm"
               disabled={currentPage === totalPages}
-              onClick={() => {}}
+              onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
             >
               <ChevronRight className="h-4 w-4" />
             </Button>
@@ -314,6 +447,140 @@ export function EmployeesPage() {
           sites={sites}
         />
       )}
+
+      {/* Employee Profile, Joining Details & Documents Modal */}
+      <Modal
+        open={Boolean(profileEmployee)}
+        onClose={() => setProfileEmployee(null)}
+        title={profileEmployee ? `${profileEmployee.fullName} (${profileEmployee.employeeCode})` : 'Employee Profile'}
+        description={profileEmployee ? `${profileEmployee.designation || 'Staff'} · ${profileEmployee.department || 'Operations'}` : ''}
+        size="lg"
+      >
+        {profileEmployee && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-canvas/50 p-3">
+              <div className="flex items-center gap-3">
+                <Avatar name={profileEmployee.fullName} size="md" />
+                <div>
+                  <p className="text-sm font-bold text-ink">{profileEmployee.fullName}</p>
+                  <p className="text-xs text-muted">
+                    {profileEmployee.mobile}{profileEmployee.alternateMobile ? ` · Alt: ${profileEmployee.alternateMobile}` : ''}
+                  </p>
+                </div>
+              </div>
+              {getStatusBadge(profileEmployee.employmentStatus)}
+            </div>
+
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 text-xs">
+              <div className="rounded-xl border border-line p-3 space-y-1">
+                <p className="text-[10px] font-bold uppercase text-faint flex items-center gap-1">
+                  <Building2 className="h-3.5 w-3.5" /> Company &amp; Site
+                </p>
+                <p className="font-semibold text-ink">{companyName(profileEmployee.company)}</p>
+                <p className="text-muted">{siteName(profileEmployee.workSite)}</p>
+              </div>
+              <div className="rounded-xl border border-line p-3 space-y-1">
+                <p className="text-[10px] font-bold uppercase text-faint flex items-center gap-1">
+                  <Calendar className="h-3.5 w-3.5" /> Joining Details
+                </p>
+                <p className="font-semibold text-ink">Joined: {profileEmployee.joiningDate || 'Not set'}</p>
+                <p className="text-muted">Supervisor: {profileEmployee.supervisor || 'Assigned Lead'}</p>
+              </div>
+            </div>
+
+            {/* Employee Documents Upload & List */}
+            <div className="rounded-xl border border-line p-3.5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-faint flex items-center gap-1.5">
+                  <FileText className="h-3.5 w-3.5" /> Employee Documents
+                </h4>
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    value={docCategory}
+                    onChange={(e) => setDocCategory(e.target.value)}
+                    className="h-8 rounded-lg border border-line bg-surface px-2 text-xs text-ink"
+                  >
+                    <option value="Aadhaar / ID Card">Aadhaar / ID Card</option>
+                    <option value="Joining Letter">Joining Letter</option>
+                    <option value="PAN / Bank Passbook">PAN / Bank Passbook</option>
+                    <option value="Safety / Trade Cert">Safety / Trade Cert</option>
+                  </select>
+                  <label className="cursor-pointer inline-flex items-center gap-1 rounded-lg bg-brand text-white px-2.5 py-1.5 text-xs font-semibold hover:bg-brand-deep">
+                    <Upload className="h-3.5 w-3.5" />
+                    <span>Upload Document</span>
+                    <input
+                      type="file"
+                      accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0]
+                        if (f) handleUploadEmpDoc(profileEmployee.id, f)
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+              {empDocs.filter((d) => d.employeeId === profileEmployee.id).length === 0 ? (
+                <p className="text-xs text-muted">No documents uploaded for this employee yet.</p>
+              ) : (
+                <div className="space-y-1.5">
+                  {empDocs
+                    .filter((d) => d.employeeId === profileEmployee.id)
+                    .map((doc) => (
+                      <div key={doc.id} className="flex items-center justify-between rounded-lg border border-line bg-canvas/50 px-3 py-2 text-xs">
+                        <div>
+                          <p className="font-semibold text-ink">{doc.name}</p>
+                          <p className="text-[11px] text-muted">{doc.category} · {doc.uploadedAt}</p>
+                        </div>
+                        <button type="button" onClick={() => handleRemoveEmpDoc(doc.id)} className="text-danger">
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap justify-end gap-2 pt-2 border-t border-line/70">
+              {profileEmployee.employmentStatus !== 'active' ? (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => {
+                    reactivateEmployee(profileEmployee.id)
+                    setProfileEmployee({ ...profileEmployee, employmentStatus: 'active' })
+                    notify({ tone: 'success', title: 'Employee Activated', description: `${profileEmployee.fullName} is active again.` })
+                  }}
+                >
+                  Mark Active
+                </Button>
+              ) : (
+                <Button
+                  variant="danger"
+                  size="sm"
+                  onClick={() => {
+                    deleteEmployee(profileEmployee.id)
+                    setProfileEmployee({ ...profileEmployee, employmentStatus: 'inactive' })
+                  }}
+                >
+                  Mark Inactive
+                </Button>
+              )}
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  const target = profileEmployee
+                  setProfileEmployee(null)
+                  handleEditEmployee(target)
+                }}
+              >
+                <Edit2 className="h-3.5 w-3.5 mr-1" /> Edit Employee
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </PageShell>
   )
 }

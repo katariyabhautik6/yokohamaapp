@@ -1,154 +1,63 @@
 import { useState, useMemo } from 'react'
 import { Wallet, Plus, Search, Edit2, Trash2, IndianRupee, Building } from 'lucide-react'
+import { useApp } from '../context/AppContext'
 import { useSalaryStructures } from '../hooks/useSalaryStructures'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
+import { Modal } from '../components/ui/Modal'
 import { Select } from '../components/ui/Select'
 import { Badge } from '../components/ui/Badge'
 import { Card } from '../components/ui/Card'
 import { PageShell } from '../components/layout/PageShell'
 import { EmptyState } from '../components/ui/EmptyState'
 
-// Demo salary structure form
-const DemoSalaryForm = ({
-  onClose,
-  onSave,
-  companies,
-  sites,
-}: {
-  onClose: () => void
-  onSave: (data: any) => void
-  companies: any[]
-  sites: any[]
-}) => {
-  const [formData, setFormData] = useState({
-    name: '',
-    company: '',
-    site: '',
-    basicSalary: '',
-    perDayRate: '',
-    pfDeduction: '',
-    rationDeduction: '',
-  })
-
-  const handleSubmit = () => {
-    onSave({
-      ...formData,
-      basicSalary: parseFloat(formData.basicSalary) || 0,
-      perDayRate: parseFloat(formData.perDayRate) || 0,
-      pfDeduction: parseFloat(formData.pfDeduction) || 0,
-      rationDeduction: parseFloat(formData.rationDeduction) || 0,
-    })
-    onClose()
-  }
-
-  return (
-    <div className="bg-surface rounded-lg shadow-lg mx-4 max-w-2xl w-full max-h-[90vh]">
-      <div className="border-b border-line/80 px-6 py-4">
-        <h3 className="font-display text-lg font-semibold text-ink">Add Salary Structure</h3>
-        <p className="text-sm text-muted mt-1">Demo values - configure for your organization</p>
-      </div>
-
-      <div className="p-6 overflow-y-auto">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label className="text-xs font-medium text-ink mb-1 block">Structure Name</label>
-            <Input
-              placeholder="Executive - Level 1"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-            />
-          </div>
-
-          <div>
-            <label className="text-xs font-medium text-ink mb-1 block">Company</label>
-            <Select
-              value={formData.company}
-              onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-            >
-              <option value="">Select company</option>
-              {companies.map((c) => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
-            </Select>
-          </div>
-
-          <div>
-            <label className="text-xs font-medium text-ink mb-1 block">Work Site</label>
-            <Select
-              value={formData.site}
-              onChange={(e) => setFormData({ ...formData, site: e.target.value })}
-            >
-              <option value="">Any site</option>
-              {sites.filter((s) => formData.company && s.company === formData.company).map((s) => (
-                <option key={s.id} value={s.id}>{s.name}</option>
-              ))}
-            </Select>
-          </div>
-
-          <div>
-            <label className="text-xs font-medium text-ink mb-1 block">Basic Salary (₹)</label>
-            <Input
-              type="number"
-              placeholder="25000"
-              value={formData.basicSalary}
-              onChange={(e) => setFormData({ ...formData, basicSalary: e.target.value })}
-            />
-          </div>
-
-          <div>
-            <label className="text-xs font-medium text-ink mb-1 block">Per-Day Rate (₹)</label>
-            <Input
-              type="number"
-              placeholder="350"
-              value={formData.perDayRate}
-              onChange={(e) => setFormData({ ...formData, perDayRate: e.target.value })}
-            />
-          </div>
-
-          <div>
-            <label className="text-xs font-medium text-ink mb-1 block">PF Deduction (₹)</label>
-            <Input
-              type="number"
-              placeholder="1500"
-              value={formData.pfDeduction}
-              onChange={(e) => setFormData({ ...formData, pfDeduction: e.target.value })}
-            />
-          </div>
-
-          <div>
-            <label className="text-xs font-medium text-ink mb-1 block">Ration Deduction (₹)</label>
-            <Input
-              type="number"
-              placeholder="500"
-              value={formData.rationDeduction}
-              onChange={(e) => setFormData({ ...formData, rationDeduction: e.target.value })}
-            />
-          </div>
-        </div>
-      </div>
-
-      <div className="border-t border-line/80 px-6 py-4 flex justify-end gap-2">
-        <Button variant="secondary" onClick={onClose}>Cancel</Button>
-        <Button variant="primary" onClick={handleSubmit}>Save Structure</Button>
-      </div>
-    </div>
-  )
-}
-
 export function SalaryStructuresPage() {
+  const { notify, isMobileShell } = useApp()
   const {
     structures,
     activeStructures,
     companies,
     sites,
     addStructure,
+    updateStructure,
     deleteStructure,
   } = useSalaryStructures()
 
   const [searchTerm, setSearchTerm] = useState('')
   const [companyFilter, setCompanyFilter] = useState('all')
   const [showForm, setShowForm] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [formName, setFormName] = useState('')
+  const [formCompany, setFormCompany] = useState('')
+  const [formSite, setFormSite] = useState('')
+  const [formBasic, setFormBasic] = useState('')
+  const [formPerDay, setFormPerDay] = useState('')
+  const [formPf, setFormPf] = useState('')
+  const [formRation, setFormRation] = useState('')
+
+  const openAdd = () => {
+    setEditingId(null)
+    setFormName('')
+    setFormCompany('')
+    setFormSite('')
+    setFormBasic('')
+    setFormPerDay('')
+    setFormPf('')
+    setFormRation('')
+    setShowForm(true)
+  }
+
+  const openEdit = (st: any) => {
+    setEditingId(st.id)
+    setFormName(st.name || '')
+    setFormCompany(st.company || '')
+    setFormSite(st.site || '')
+    setFormBasic(String(st.basicSalary || ''))
+    setFormPerDay(String(st.perDayRate || ''))
+    setFormPf(String(st.pfDeduction || ''))
+    setFormRation(String(st.rationDeduction || ''))
+    setShowForm(true)
+  }
 
   const filteredStructures = useMemo(() => {
     return structures.filter((s) => {
@@ -161,14 +70,35 @@ export function SalaryStructuresPage() {
     })
   }, [structures, searchTerm, companyFilter])
 
-  const handleAddStructure = (data: any) => {
-    addStructure(data)
+  const handleSaveStructure = () => {
+    if (!formName.trim()) {
+      notify({ tone: 'warning', title: 'Name required', description: 'Please enter a structure name.' })
+      return
+    }
+    const payload = {
+      name: formName.trim(),
+      company: formCompany || undefined,
+      site: formSite || undefined,
+      basicSalary: parseFloat(formBasic) || 0,
+      perDayRate: parseFloat(formPerDay) || 0,
+      pfDeduction: parseFloat(formPf) || 0,
+      rationDeduction: parseFloat(formRation) || 0,
+      isActive: true,
+    }
+    if (editingId) {
+      updateStructure(editingId, payload)
+      notify({ tone: 'success', title: 'Structure updated', description: `${payload.name} updated.` })
+    } else {
+      addStructure(payload)
+      notify({ tone: 'success', title: 'Structure added', description: `${payload.name} saved.` })
+    }
     setShowForm(false)
   }
 
   const handleDeleteStructure = (id: string) => {
     if (confirm('Are you sure you want to delete this salary structure?')) {
       deleteStructure(id)
+      notify({ tone: 'info', title: 'Structure removed' })
     }
   }
 
@@ -180,19 +110,19 @@ export function SalaryStructuresPage() {
       icon={<Wallet className="h-6 w-6" />}
     >
       {/* Header with Actions */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <h2 className="font-display text-lg font-semibold text-ink">
           Salary Structures ({activeStructures.length} active)
         </h2>
-        <div className="flex items-center gap-2">
-          <Button variant="primary" onClick={() => setShowForm(true)}>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="primary" onClick={openAdd}>
             <Plus className="h-4 w-4 mr-2" /> Add Structure
           </Button>
         </div>
       </div>
 
       {/* Stats Summary */}
-      <div className="grid grid-cols-1 gap-4 mb-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className={`grid gap-3 mb-4 ${isMobileShell ? 'grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4'}`}>
         <Card className="p-4">
           <p className="text-xs text-muted mb-1">Total Structures</p>
           <p className="font-medium text-ink">{structures.length}</p>
@@ -246,7 +176,7 @@ export function SalaryStructuresPage() {
           description="Create salary structures for different roles, companies, and sites. These will be used in monthly payroll processing."
           primaryAction={{
             label: 'Add First Structure',
-            onClick: () => setShowForm(true),
+            onClick: openAdd,
             icon: <Plus className="h-4 w-4" />,
           }}
         />
@@ -269,7 +199,13 @@ export function SalaryStructuresPage() {
                     {structure.company && (
                       <div className="flex items-center gap-2">
                         <Building className="h-3 w-3" />
-                        <span>{structure.company}</span>
+                        <span>{companies.find((c) => c.id === structure.company)?.name ?? structure.company}</span>
+                      </div>
+                    )}
+                    {structure.site && (
+                      <div className="flex items-center gap-2">
+                        <Building className="h-3 w-3" />
+                        <span>Site: {sites.find((s) => s.id === structure.site)?.name ?? structure.site}</span>
                       </div>
                     )}
                   </div>
@@ -282,8 +218,8 @@ export function SalaryStructuresPage() {
               </div>
 
               <div className="mt-4 flex gap-2">
-                <Button variant="ghost" size="sm">
-                  <Edit2 className="h-4 w-4" />
+                <Button variant="secondary" size="sm" onClick={() => openEdit(structure)}>
+                  <Edit2 className="h-3.5 w-3.5 mr-1" /> Edit
                 </Button>
                 <Button
                   variant="ghost"
@@ -291,7 +227,7 @@ export function SalaryStructuresPage() {
                   className="text-danger hover:text-danger"
                   onClick={() => handleDeleteStructure(structure.id)}
                 >
-                  <Trash2 className="h-4 w-4" />
+                  <Trash2 className="h-3.5 w-3.5" />
                 </Button>
               </div>
             </Card>
@@ -299,17 +235,60 @@ export function SalaryStructuresPage() {
         </div>
       )}
 
-      {/* Add Structure Form Modal */}
-      {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-          <DemoSalaryForm
-            onClose={() => setShowForm(false)}
-            onSave={handleAddStructure}
-            companies={companies}
-            sites={sites}
-          />
+      <Modal
+        open={showForm}
+        onClose={() => setShowForm(false)}
+        title={editingId ? 'Edit Salary Structure' : 'Add Salary Structure'}
+        description="Configure salary components for payroll processing."
+        size="md"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setShowForm(false)}>Cancel</Button>
+            <Button variant="primary" onClick={handleSaveStructure}>Save Structure</Button>
+          </>
+        }
+      >
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <label className="text-xs font-medium text-ink mb-1 block">Structure Name *</label>
+            <Input placeholder="Executive - Level 1" value={formName} onChange={(e) => setFormName(e.target.value)} />
+          </div>
+          <div>
+            <label className="text-xs font-medium text-ink mb-1 block">Company</label>
+            <Select value={formCompany} onChange={(e) => setFormCompany(e.target.value)}>
+              <option value="">All Companies</option>
+              {companies.map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </Select>
+          </div>
+          <div>
+            <label className="text-xs font-medium text-ink mb-1 block">Work Site</label>
+            <Select value={formSite} onChange={(e) => setFormSite(e.target.value)}>
+              <option value="">Any site</option>
+              {sites.filter((s) => !formCompany || s.company === formCompany).map((s) => (
+                <option key={s.id} value={s.id}>{s.name}</option>
+              ))}
+            </Select>
+          </div>
+          <div>
+            <label className="text-xs font-medium text-ink mb-1 block">Basic Salary (₹)</label>
+            <Input type="number" placeholder="25000" value={formBasic} onChange={(e) => setFormBasic(e.target.value)} />
+          </div>
+          <div>
+            <label className="text-xs font-medium text-ink mb-1 block">Per-Day Rate (₹)</label>
+            <Input type="number" placeholder="850" value={formPerDay} onChange={(e) => setFormPerDay(e.target.value)} />
+          </div>
+          <div>
+            <label className="text-xs font-medium text-ink mb-1 block">PF Deduction (₹)</label>
+            <Input type="number" placeholder="1800" value={formPf} onChange={(e) => setFormPf(e.target.value)} />
+          </div>
+          <div>
+            <label className="text-xs font-medium text-ink mb-1 block">Ration Deduction (₹)</label>
+            <Input type="number" placeholder="800" value={formRation} onChange={(e) => setFormRation(e.target.value)} />
+          </div>
         </div>
-      )}
+      </Modal>
     </PageShell>
   )
 }

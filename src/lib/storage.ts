@@ -3,6 +3,7 @@ const PREFIX = 'yokohama.hr.'
 export const STORAGE_KEYS = {
   theme: 'theme',
   sidebarCollapsed: 'sidebar-collapsed',
+  mobilePreview: 'mobile-preview',
   activeRoleId: 'active-role-id',
   dashboard: 'dashboard',
   notifications: 'notifications',
@@ -18,6 +19,7 @@ export const STORAGE_KEYS = {
   hrCompanies: 'hr.companies',
   hrSites: 'hr.sites',
   hrAttendance: 'hr.attendance',
+  hrLeaveRequests: 'hr.leaveRequests',
   hrSalaryStructures: 'hr.salaryStructures',
   hrPayrollCycles: 'hr.payrollCycles',
   hrPayrollEntries: 'hr.payrollEntries',
@@ -27,10 +29,19 @@ export const STORAGE_KEYS = {
   hrEmployeeQueries: 'hr.employeeQueries',
   hrReportsHistory: 'hr.reportsHistory',
   hrUsers: 'hr.users',
+  adminCustomRoles: 'admin.customRoles',
   accountingInvoices: 'accounting.invoices',
+  accountingPayments: 'accounting.payments',
+  accountingExpenses: 'accounting.expenses',
   accountingGst: 'accounting.gst',
   accountingPfEsic: 'accounting.pfEsic',
   accountingCompliance: 'accounting.compliance',
+  notificationsTemplates: 'notifications.templates',
+  notificationsHistory: 'notifications.history',
+  hrEmployeeDocs: 'hr.employeeDocs',
+  authPins: 'auth.pins',
+  authLoggedOut: 'auth.loggedOut',
+  appLanguage: 'app.language',
 } as const
 
 // StorageKey is the full key string (with dots for HR keys)

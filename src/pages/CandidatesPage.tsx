@@ -8,10 +8,12 @@ import {
   Eye,
   Plus,
 } from 'lucide-react'
-import { useState, useMemo } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 import { useApp } from '../context/AppContext'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Avatar } from '../components/ui/Avatar'
 import { Button } from '../components/ui/Button'
+import { Card } from '../components/ui/Card'
 import { Select } from '../components/ui/Select'
 import { PageShell } from '../components/layout/PageShell'
 import { EmptyState } from '../components/ui/EmptyState'
@@ -21,7 +23,8 @@ import { ConfirmDialog } from '../components/recruitment/ConfirmDialog'
 import { STATUS_CONFIG, StatusBadge, formatDate } from '../components/recruitment/recruitmentUtils'
 
 export function CandidatesPage() {
-  const { addQuickEntry, notify } = useApp()
+  const { addQuickEntry, notify, isMobileShell } = useApp()
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const {
     candidates,
     addCandidate,
@@ -29,8 +32,22 @@ export function CandidatesPage() {
     deleteCandidate,
   } = useRecruitmentStorage()
   const navigate = useNavigate()
+  const location = useLocation()
+  const [searchParams, setSearchParams] = useSearchParams()
 
   const [showForm, setShowForm] = useState(false)
+
+  useEffect(() => {
+    if (searchParams.get('action') === 'add' || location.pathname.endsWith('/add')) {
+      setEditMode(false)
+      setEditingCandidate(null)
+      setShowForm(true)
+      if (searchParams.get('action') === 'add') {
+        searchParams.delete('action')
+        setSearchParams(searchParams, { replace: true })
+      }
+    }
+  }, [searchParams, setSearchParams, location.pathname])
   const [editMode, setEditMode] = useState(false)
   const [editingCandidate, setEditingCandidate] = useState<any>(null)
   const [showDelete, setShowDelete] = useState(false)
@@ -128,32 +145,69 @@ export function CandidatesPage() {
       crumbs={[{ label: 'Recruitment' }, { label: 'Candidates' }]}
       icon={<Users className="h-6 w-6" />}
     >
-      <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <Button variant="primary" onClick={handleAdd} leadingIcon={<Plus className="h-4 w-4" />}>
-            Add Candidate
-          </Button>
-          <Button onClick={() => navigate('/recruitment')}>Back to Overview</Button>
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="primary" size="sm" onClick={handleAdd} leadingIcon={<Plus className="h-4 w-4" />}>
+              Add Candidate
+            </Button>
+            {!isMobileShell && (
+              <Button size="sm" onClick={() => navigate('/recruitment')}>Back to Overview</Button>
+            )}
+          </div>
+          {isMobileShell && (
+            <Button
+              size="sm"
+              variant={filtersOpen ? 'soft' : 'secondary'}
+              onClick={() => setFiltersOpen((v) => !v)}
+            >
+              <Filter className="h-3.5 w-3.5 mr-1" /> Filters
+            </Button>
+          )}
         </div>
-        <div className="relative hidden lg:block flex-1 max-w-md">
+        <div className="relative w-full">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-faint" />
           <input
             type="search"
             placeholder="Search by name, mobile or candidate ID…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="h-9 pl-9 pr-4 rounded-xl border border-line bg-surface text-sm text-ink placeholder-faint/60 focus:outline-none focus:border-brand/60 w-full"
+            className="h-10 pl-9 pr-4 rounded-xl border border-line bg-surface text-sm text-ink placeholder-faint/60 focus:outline-none focus:border-brand/60 w-full"
           />
+        </div>
+        {/* Quick Status Filter Pills (including Selected / Rejected lists) */}
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            { value: '', label: `All (${candidates.length})` },
+            { value: 'applied', label: `Applied (${candidates.filter((c) => c.status === 'applied').length})` },
+            { value: 'shortlisted', label: `Shortlisted (${candidates.filter((c) => c.status === 'shortlisted').length})` },
+            { value: 'selected', label: `Selected (${candidates.filter((c) => c.status === 'selected').length})` },
+            { value: 'rejected', label: `Rejected (${candidates.filter((c) => c.status === 'rejected').length})` },
+          ].map((pill) => (
+            <button
+              key={pill.value || 'all'}
+              type="button"
+              onClick={() => setStatusFilter(pill.value)}
+              className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                statusFilter === pill.value
+                  ? 'bg-brand text-white shadow-sm'
+                  : 'border border-line bg-surface text-muted hover:text-ink'
+              }`}
+            >
+              {pill.label}
+            </button>
+          ))}
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 mt-4">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+      {(!isMobileShell || filtersOpen) && (
+      <div className="grid grid-cols-1 sm:flex sm:flex-wrap sm:items-center gap-3 mt-3 p-3 rounded-2xl border border-line bg-surface/70">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
           <label className="text-xs font-semibold text-faint">Status</label>
           <Select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-9 w-36"
+            className="h-9 w-full sm:w-36"
           >
             <option value="">All Status</option>
             {statusOptions.map((o) => (
@@ -166,7 +220,7 @@ export function CandidatesPage() {
           <Select
             value={sourceFilter}
             onChange={(e) => setSourceFilter(e.target.value)}
-            className="h-9 w-36"
+            className="h-9 w-full sm:w-36"
           >
             <option value="">All Sources</option>
             {sourceOptions.map((o) => (
@@ -176,12 +230,12 @@ export function CandidatesPage() {
             ))}
           </Select>
         </div>
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
           <label className="text-xs font-semibold text-faint">Gender</label>
           <Select
             value={genderFilter}
             onChange={(e) => setGenderFilter(e.target.value)}
-            className="h-9 w-36"
+            className="h-9 w-full sm:w-36"
           >
             <option value="">All Genders</option>
             <option value="male">Male</option>
@@ -194,7 +248,7 @@ export function CandidatesPage() {
             value={qualificationFilter}
             onChange={(e) => setQualificationFilter(e.target.value)}
             placeholder="Filter by qualification…"
-            className="h-9 rounded-xl border border-line bg-surface px-3 text-sm text-ink focus:outline-none focus:border-brand/60 w-48"
+            className="h-9 rounded-xl border border-line bg-surface px-3 text-sm text-ink focus:outline-none focus:border-brand/60 w-full sm:w-48"
           />
           <Button variant="secondary" size="sm" onClick={() => {
             setSearch('')
@@ -207,6 +261,7 @@ export function CandidatesPage() {
           </Button>
         </div>
       </div>
+      )}
 
       {filtered.length === 0 ? (
         <EmptyState
@@ -229,8 +284,45 @@ export function CandidatesPage() {
             },
           }}
         />
+      ) : isMobileShell ? (
+        <div className="mt-4 space-y-2.5">
+          {filtered.map((c) => (
+            <Card key={c.id} className="p-3.5 space-y-2.5">
+              <div className="flex items-start justify-between gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => navigate(`/recruitment/candidates/${c.id}`)}
+                  className="flex items-center gap-3 min-w-0 text-left flex-1"
+                >
+                  <Avatar name={c.fullName} size="md" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-ink truncate">{c.fullName}</p>
+                    <p className="text-[11px] text-muted truncate">
+                      {c.candidateId} · {c.mobile}
+                    </p>
+                    <p className="text-[11px] text-faint truncate">
+                      {c.qualification || 'General'} · {formatDate(c.registrationDate)}
+                    </p>
+                  </div>
+                </button>
+                <StatusBadge status={c.status} config={STATUS_CONFIG} />
+              </div>
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-line/70">
+                <Button variant="secondary" size="sm" onClick={() => navigate(`/recruitment/candidates/${c.id}`)}>
+                  <Eye className="h-3.5 w-3.5 mr-1" /> Profile
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => handleEdit(c.id)}>
+                  <Edit2 className="h-3.5 w-3.5 mr-1" /> Edit
+                </Button>
+                <Button variant="ghost" size="sm" className="text-danger hover:text-danger" onClick={() => handleDelete(c.id)}>
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            </Card>
+          ))}
+        </div>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto mt-4">
           <table className="w-full text-left text-sm border-collapse">
             <thead>
               <tr className="border-b border-line bg-canvas/60">
