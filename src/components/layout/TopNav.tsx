@@ -14,7 +14,6 @@ import {
   Landmark,
   LogOut,
   MapPin,
-  Menu,
   MessageSquare,
   Monitor,
   Moon,
@@ -74,7 +73,6 @@ const formatINR = (amount: number) =>
 
 export function TopNav() {
   const {
-    toggleSidebar,
     isMobileShell,
     theme,
     setTheme,
@@ -399,50 +397,29 @@ export function TopNav() {
   return (
     <header className="sticky top-0 z-20 shrink-0 border-b border-line bg-surface pt-safe">
       <div className={`flex items-center justify-between gap-2 ${isMobileShell ? 'h-14 px-3' : 'h-16 sm:gap-3 px-4 sm:px-6'}`}>
-        {/* Left: Mobile Brand / Back Header vs Desktop Sidebar Toggle */}
+        {/* Left: Mobile Brand / Back Header */}
         <div className="flex items-center gap-2 min-w-0 shrink-0">
-          {!isMobileShell && (
-            <button
-              type="button"
-              onClick={toggleSidebar}
-              className="focus-ring inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-canvas hover:text-ink"
-              aria-label="Toggle sidebar"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-          )}
-
           {isMobileShell && (
             isDashboard ? (
-              <div className="flex items-center gap-2 min-w-0">
-                <button
-                  type="button"
-                  onClick={() => navigate('/menu')}
-                  className="focus-ring inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-ink transition-colors hover:bg-canvas"
-                  aria-label="Open menu"
-                >
-                  <Menu className="h-5 w-5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate('/dashboard')}
-                  className="flex items-center gap-2 min-w-0 text-left"
-                >
-                  <img
-                    src="/yokohama-logo.svg"
-                    alt="Yokohama"
-                    className="h-8 w-8 shrink-0 rounded-xl shadow-sm"
-                  />
-                  <div className="min-w-0 leading-tight">
-                    <p className="font-display text-[13px] font-bold tracking-tight text-ink truncate">
-                      YOKOHAMA HR
-                    </p>
-                    <p className="text-[10px] font-medium text-muted truncate">
-                      Management System
-                    </p>
-                  </div>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => navigate('/dashboard')}
+                className="flex items-center gap-2 min-w-0 text-left"
+              >
+                <img
+                  src="/yokohama-logo.svg"
+                  alt="Yokohama"
+                  className="h-8 w-8 shrink-0 rounded-xl shadow-sm"
+                />
+                <div className="min-w-0 leading-tight">
+                  <p className="font-display text-[13px] font-bold tracking-tight text-ink truncate">
+                    YOKOHAMA HR
+                  </p>
+                  <p className="text-[10px] font-medium text-muted truncate">
+                    Management System
+                  </p>
+                </div>
+              </button>
             ) : (
               <button
                 type="button"
