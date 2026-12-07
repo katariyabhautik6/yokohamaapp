@@ -18,10 +18,12 @@ import {
   MessageSquare,
   Monitor,
   Moon,
-  Phone,
+  QrCode,
   Search,
   Settings,
   Shield,
+  ShieldCheck,
+  Sparkles,
   Sun,
   User,
   UserCog,
@@ -233,84 +235,142 @@ export function TopNav() {
 
   const profileInnerContent = (
     <>
-      {/* Unique Digital Staff Pass Header Card (Matched to Yokohama colors, zero truncation) */}
-      <div className="border-b border-line bg-gradient-to-br from-brand/10 via-canvas/70 to-surface p-4 space-y-3">
-        <div className="rounded-2xl border border-brand/25 bg-surface/95 p-3.5 shadow-card space-y-3">
-          <div className="flex items-center justify-between gap-2 border-b border-line/60 pb-2">
-            <div className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-brand" />
-              <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-brand">
-                Yokohama HRM · Digital Pass
+      {/* Flagship Yokohama Executive Staff Pass (Deep Navy + Brand Orange Glow, zero clipping) */}
+      <div className="p-3.5 sm:p-4 space-y-3 border-b border-line bg-canvas/50">
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#141F2E] via-[#1B2C40] to-[#0E1622] text-white p-4 shadow-pop border border-white/10">
+          {/* Decorative Corner Coral Shimmer + Top Accent Bar */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#F26522] via-[#FF8A4C] to-[#F26522]" />
+          <div
+            className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full opacity-35"
+            style={{ background: 'radial-gradient(circle, #F26522 0%, transparent 70%)' }}
+          />
+
+          {/* Top Pass Crest */}
+          <div className="relative flex items-center justify-between gap-2 pb-3 border-b border-white/10">
+            <div className="flex items-center gap-2">
+              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#F26522] text-[11px] font-black text-white shadow-sm">
+                Y
               </span>
+              <div className="leading-none">
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#FF8A4C]">
+                  Yokohama HRM
+                </p>
+                <p className="text-[9px] text-white/60 tracking-wider uppercase mt-0.5">
+                  Verified Staff Pass
+                </p>
+              </div>
             </div>
             <div className="flex items-center gap-1.5">
-              <Badge tone={activeRole.profile.employmentStatus === 'active' ? 'sage' : 'gold'} dot>
-                {activeRole.profile.employmentStatus === 'active' ? 'Active' : activeRole.profile.employmentStatus}
-              </Badge>
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                {activeRole.profile.employmentStatus === 'active' ? 'On Duty' : activeRole.profile.employmentStatus}
+              </span>
               <button
                 type="button"
                 onClick={() => goTo('/settings')}
-                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-line bg-canvas text-muted hover:text-ink"
-                aria-label="Workspace Settings"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-white/80 hover:bg-white/20 hover:text-white transition-colors"
+                aria-label="Settings"
               >
                 <Settings className="h-3.5 w-3.5" />
               </button>
             </div>
           </div>
 
-          <div className="flex items-start gap-3">
-            <Avatar name={activeRole.userName} label={activeRole.avatarCode} size="lg" />
+          {/* Center Identity Hero */}
+          <div className="relative mt-3 flex items-center gap-3.5">
+            <div className="relative shrink-0 rounded-full p-0.5 bg-gradient-to-tr from-[#F26522] to-[#FF9B66]">
+              <Avatar name={activeRole.userName} label={activeRole.avatarCode} size="lg" />
+              <span className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#141F2E] text-emerald-400 ring-2 ring-[#141F2E]">
+                <ShieldCheck className="h-3.5 w-3.5" />
+              </span>
+            </div>
             <div className="min-w-0 flex-1 space-y-1">
-              <p className="font-display text-base font-bold text-ink leading-tight">
-                {activeRole.userName}
-              </p>
               <div className="flex flex-wrap items-center gap-1.5">
-                <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${activeRoleMeta.badgeBg} ${activeRoleMeta.badgeText}`}
-                >
+                <p className="font-display text-lg font-bold text-white leading-tight">
+                  {activeRole.userName}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#F26522]/20 border border-[#F26522]/40 px-2 py-0.5 text-[10.5px] font-semibold text-[#FFA574]">
                   <ActiveRoleIcon className="h-3 w-3 shrink-0" aria-hidden />
                   <span>{activeRole.name}</span>
                 </span>
-                <span className="rounded-md bg-canvas px-1.5 py-0.5 font-mono text-[10px] font-semibold text-ink border border-line">
+                <span className="rounded-md bg-white/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-white/90">
                   {activeRole.profile.employeeCode}
                 </span>
               </div>
-              <p className="text-[11px] text-muted">
-                {activeRole.profile.designation} · {activeRole.profile.workSite.split('·')[0].trim()}
-              </p>
-              <p className="inline-flex items-center gap-1 text-[11px] text-faint">
-                <Phone className="h-3 w-3 shrink-0" aria-hidden />
-                <span>{activeRole.profile.mobile}</span>
+              <p className="text-[11px] text-white/75 leading-snug">
+                {activeRole.profile.designation}
               </p>
             </div>
           </div>
 
-          {/* 3-Metric Quick Pass Ribbon */}
-          <div className="grid grid-cols-3 gap-2 pt-2 border-t border-line/60 text-center">
-            <div className="rounded-xl bg-canvas/70 px-2 py-1.5">
-              <span className="block text-[10px] text-faint">Attendance</span>
-              <span className="font-display text-xs font-bold text-sage">{activeRole.attendance.recordedPercent}%</span>
+          {/* Luminous Frosted 3-Metric Bar */}
+          <div className="relative mt-3.5 grid grid-cols-3 gap-2 rounded-xl bg-white/[0.07] border border-white/10 p-2 text-center">
+            <div>
+              <span className="block text-[9.5px] uppercase tracking-wider text-white/55">Attendance</span>
+              <span className="font-display text-sm font-bold text-emerald-300 tabular-nums">
+                {activeRole.attendance.recordedPercent}%
+              </span>
             </div>
-            <div className="rounded-xl bg-canvas/70 px-2 py-1.5">
-              <span className="block text-[10px] text-faint">Net Pay</span>
-              <span className="font-display text-xs font-bold text-brand">{formatINR(activeRole.salary.netPayable)}</span>
+            <div className="border-x border-white/10">
+              <span className="block text-[9.5px] uppercase tracking-wider text-white/55">Net Pay</span>
+              <span className="font-display text-sm font-bold text-[#FF9B66] tabular-nums">
+                {formatINR(activeRole.salary.netPayable)}
+              </span>
             </div>
-            <div className="rounded-xl bg-canvas/70 px-2 py-1.5">
-              <span className="block text-[10px] text-faint">Bank KYC</span>
-              <span className="font-display text-xs font-bold text-ink">{activeRole.bank.status}</span>
+            <div>
+              <span className="block text-[9.5px] uppercase tracking-wider text-white/55">Bank KYC</span>
+              <span className="font-display text-sm font-bold text-white">
+                {activeRole.bank.status}
+              </span>
             </div>
           </div>
+
+          {/* Verified ID Strip Footer */}
+          <div className="relative mt-2.5 flex items-center justify-between gap-2 text-[10px] text-white/65">
+            <span className="truncate">Site: {activeRole.profile.workSite}</span>
+            <span className="inline-flex items-center gap-1 shrink-0 font-mono text-white/80">
+              <QrCode className="h-3 w-3 text-[#FF9B66]" />
+              <span>{activeRole.profile.joiningDate}</span>
+            </span>
+          </div>
+        </div>
+
+        {/* 1-Tap Quick Action Dock right below ID Card */}
+        <div className="grid grid-cols-4 gap-2">
+          {[
+            { label: 'Payslip', icon: FileText, tone: 'bg-brand-soft text-brand', onClick: () => goTo('/hr/payslips') },
+            { label: 'Bank KYC', icon: Landmark, tone: 'bg-sage-soft text-sage', onClick: () => goTo('/support/bank-details') },
+            { label: 'Shift Log', icon: CalendarClock, tone: 'bg-sky-soft text-sky', onClick: () => goTo('/hr/attendance') },
+            { label: 'PIN Login', icon: KeyRound, tone: 'bg-gold-soft text-gold', onClick: () => { setProfileOpen(false); setPinLoginOpen(true) } },
+          ].map((btn) => {
+            const Icon = btn.icon
+            return (
+              <button
+                key={btn.label}
+                type="button"
+                onClick={btn.onClick}
+                className="tap-press flex flex-col items-center gap-1 rounded-xl border border-line bg-surface py-2 px-1 hover:border-brand/40 transition-colors"
+              >
+                <span className={`flex h-7 w-7 items-center justify-center rounded-lg ${btn.tone}`}>
+                  <Icon className="h-3.5 w-3.5" />
+                </span>
+                <span className="text-[10px] font-semibold text-ink">{btn.label}</span>
+              </button>
+            )
+          })}
         </div>
 
         {/* Clean 5-Tab Bar */}
         <div className="grid grid-cols-5 gap-1 rounded-xl border border-line bg-surface p-1">
           {(
             [
-              { id: 'overview', label: 'ID Pass', icon: User },
+              { id: 'overview', label: 'Details', icon: User },
               { id: 'roles', label: 'Roles', icon: UserCog },
               { id: 'salary', label: 'Salary', icon: Wallet },
               { id: 'attendance', label: 'Attend.', icon: CalendarClock },
-              { id: 'support', label: 'Prefs', icon: Landmark },
+              { id: 'support', label: 'Prefs', icon: Sparkles },
             ] as const
           ).map((tab) => {
             const Icon = tab.icon
@@ -1186,45 +1246,25 @@ export function TopNav() {
               )}
 
               {activeTab === 'overview' && (
-                <>
-                  <div>
-                    <div className="flex items-center justify-between gap-2 mb-1.5">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">
-                        <Shield className="h-3.5 w-3.5 text-brand" aria-hidden />
-                        Role Scope ({activeRole.name})
-                      </span>
-                      <span className="text-[11px] font-medium text-muted truncate">
-                        {activeRole.department}
-                      </span>
-                    </div>
-                    <ul className="space-y-1">
-                      {activeRole.responsibilities.map((item) => (
-                        <li key={item} className="flex items-start gap-2 text-xs leading-relaxed text-ink">
-                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sage" aria-hidden />
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
+                <div className="space-y-3">
+                  <div className="rounded-2xl border border-line bg-surface divide-y divide-line/60 text-xs">
+                    {[
+                      { label: 'Company', value: activeRole.profile.company },
+                      { label: 'Work Site', value: activeRole.profile.workSite },
+                      { label: 'Department', value: activeRole.department },
+                      { label: 'Reporting Manager', value: activeRole.profile.supervisor },
+                      { label: 'Mobile', value: activeRole.profile.mobile },
+                      { label: 'Joining Date', value: activeRole.profile.joiningDate },
+                      { label: 'Qualification', value: activeRole.profile.qualification },
+                      { label: 'Location', value: `${activeRole.profile.city}, ${activeRole.profile.state}` },
+                    ].map((row) => (
+                      <div key={row.label} className="px-3.5 py-2.5 flex items-start justify-between gap-3">
+                        <span className="text-muted shrink-0">{row.label}</span>
+                        <span className="font-semibold text-ink text-right">{row.value}</span>
+                      </div>
+                    ))}
                   </div>
-                  <div className="grid grid-cols-2 gap-2 text-[11px]">
-                    <div className="rounded-xl border border-line bg-canvas/50 px-2.5 py-2">
-                      <span className="flex items-center gap-1 text-faint"><Building2 className="h-3 w-3" /> Company</span>
-                      <p className="mt-0.5 font-semibold text-ink truncate">{activeRole.profile.company}</p>
-                    </div>
-                    <div className="rounded-xl border border-line bg-canvas/50 px-2.5 py-2">
-                      <span className="flex items-center gap-1 text-faint"><MapPin className="h-3 w-3" /> Work Site</span>
-                      <p className="mt-0.5 font-semibold text-ink truncate">{activeRole.profile.workSite}</p>
-                    </div>
-                    <div className="rounded-xl border border-line bg-canvas/50 px-2.5 py-2">
-                      <span className="text-faint block">Joining Date</span>
-                      <p className="mt-0.5 font-semibold text-ink">{activeRole.profile.joiningDate}</p>
-                    </div>
-                    <div className="rounded-xl border border-line bg-canvas/50 px-2.5 py-2">
-                      <span className="text-faint block">Manager</span>
-                      <p className="mt-0.5 font-semibold text-ink truncate">{activeRole.profile.supervisor}</p>
-                    </div>
-                  </div>
-                </>
+                </div>
               )}
 
               {activeTab === 'salary' && (

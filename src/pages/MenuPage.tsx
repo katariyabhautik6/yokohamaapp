@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import {
   BarChart3,
   CalendarDays,
-  ChevronRight,
   HandCoins,
   RefreshCw,
   Search,
@@ -136,7 +135,7 @@ export function MenuPage() {
         </section>
       )}
 
-      {/* Categorized All Modules Directory */}
+      {/* Categorized All Modules Visual App Grid (Clean Icon Tiles, Zero Cluttered Text) */}
       <div className="space-y-4">
         {filteredSections.length === 0 ? (
           <Card className="p-8 text-center text-xs text-muted">
@@ -148,40 +147,45 @@ export function MenuPage() {
               <h2 className="px-1 mb-2 text-[11px] font-bold uppercase tracking-wider text-faint">
                 {section.label}
               </h2>
-              <Card className="divide-y divide-line/60 overflow-hidden">
-                {section.items.map((item) => {
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                {section.items.map((item, idx) => {
                   const Icon = item.icon
                   const isOverview = item.path === '/recruitment' || item.path === '/accounting'
                   const isActive = isOverview
                     ? location.pathname === item.path
                     : location.pathname === item.path || location.pathname.startsWith(`${item.path}/`)
+                  const pastelTones = [
+                    'bg-brand-soft text-brand',
+                    'bg-sky-soft text-sky',
+                    'bg-sage-soft text-sage',
+                    'bg-gold-soft text-gold',
+                    'bg-plum/15 text-plum',
+                  ]
                   return (
                     <button
                       key={item.id}
                       type="button"
                       onClick={() => navigate(item.path)}
-                      className={`tap-press w-full flex items-center justify-between gap-3 px-3.5 py-3 text-left transition-colors ${
-                        isActive ? 'bg-brand-soft/45' : 'hover:bg-canvas/50'
+                      className={`tap-press flex items-center gap-2.5 rounded-2xl border p-3 text-left transition-all ${
+                        isActive
+                          ? 'border-brand bg-brand-soft/50 shadow-sm'
+                          : 'border-line bg-surface shadow-card hover:border-brand/40'
                       }`}
                     >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span
-                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-                            isActive ? 'bg-brand text-white' : 'bg-canvas text-brand'
-                          }`}
-                        >
-                          <Icon className="h-4 w-4" aria-hidden />
-                        </span>
-                        <div className="min-w-0">
-                          <p className="text-xs font-semibold text-ink truncate">{item.label}</p>
-                          <p className="text-[11px] text-muted truncate">{item.description}</p>
-                        </div>
-                      </div>
-                      <ChevronRight className="h-4 w-4 shrink-0 text-faint" aria-hidden />
+                      <span
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                          isActive ? 'bg-brand text-white' : pastelTones[idx % pastelTones.length]
+                        }`}
+                      >
+                        <Icon className="h-[18px] w-[18px]" aria-hidden />
+                      </span>
+                      <span className="text-xs font-semibold text-ink leading-tight line-clamp-2">
+                        {item.label}
+                      </span>
                     </button>
                   )
                 })}
-              </Card>
+              </div>
             </section>
           ))
         )}

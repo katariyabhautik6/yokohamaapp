@@ -24,9 +24,9 @@ export function PageHeader({
   const { isMobileShell } = useApp()
 
   return (
-    <header className={cn('mb-4 animate-fade-up', !isMobileShell && 'lg:mb-6')}>
+    <header className={cn('animate-fade-up', isMobileShell ? (meta || actions ? 'mb-3' : 'mb-1') : 'mb-4 lg:mb-6')}>
       {!isMobileShell && <Breadcrumb items={crumbs} />}
-      <div className={cn('flex flex-col justify-between gap-3 md:flex-row md:items-start', !isMobileShell && 'mt-4')}>
+      <div className={cn('flex flex-col justify-between gap-2 md:flex-row md:items-start', !isMobileShell && 'mt-4')}>
         {!isMobileShell ? (
           <div className="flex min-w-0 items-start gap-3.5 sm:gap-4">
             {icon && (
@@ -49,10 +49,7 @@ export function PageHeader({
             </div>
           </div>
         ) : (
-          <div>
-            <p className="text-xs text-muted leading-relaxed">{description}</p>
-            {meta && <div className="mt-2">{meta}</div>}
-          </div>
+          meta ? <div className="mt-1">{meta}</div> : null
         )}
         {actions && (
           <div className="flex flex-wrap items-center gap-2 md:shrink-0 md:justify-end">{actions}</div>

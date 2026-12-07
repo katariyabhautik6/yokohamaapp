@@ -918,14 +918,6 @@ export function DashboardPage() {
     })
   }, [selectedDate])
 
-  interface MobileHeroStat {
-    id: string
-    value: string | number
-    label: string
-    toneClass: string
-    onClick: () => void
-  }
-
   interface MobileOverviewCard {
     id: string
     title: string
@@ -937,141 +929,6 @@ export function DashboardPage() {
     icon: typeof Users
     onClick: () => void
   }
-
-  const heroStats: MobileHeroStat[] = (() => {
-    if (activeRole.id === 'employee') {
-      return [
-        {
-          id: 'h-emp-pres',
-          value: activeRole.attendance.presentDays,
-          label: 'My Present',
-          toneClass: 'text-sage',
-          onClick: () => navigate('/hr/attendance'),
-        },
-        {
-          id: 'h-emp-leave',
-          value: activeRole.attendance.leaveDays,
-          label: 'My Leaves',
-          toneClass: 'text-brand',
-          onClick: () => setLeaveModalOpen(true),
-        },
-        {
-          id: 'h-emp-abs',
-          value: activeRole.attendance.absentDays,
-          label: 'Absent',
-          toneClass: 'text-danger',
-          onClick: () => navigate('/hr/attendance'),
-        },
-        {
-          id: 'h-emp-rate',
-          value: `${activeRole.attendance.recordedPercent}%`,
-          label: 'Att. Rate',
-          toneClass: 'text-sky',
-          onClick: () => navigate('/hr/salary-status'),
-        },
-      ]
-    }
-    if (activeRole.id === 'supervisor') {
-      return [
-        {
-          id: 'h-sup-pres',
-          value: supervisorTeamStats.present,
-          label: 'Site Present',
-          toneClass: 'text-sage',
-          onClick: () => supervisorSite && setDrillSiteId(supervisorSite.id),
-        },
-        {
-          id: 'h-sup-leave',
-          value: supervisorTeamStats.leave,
-          label: 'Site Leave',
-          toneClass: 'text-brand',
-          onClick: () => setLeaveListOpen(true),
-        },
-        {
-          id: 'h-sup-pend',
-          value: pendingLeavesCount,
-          label: 'Approvals',
-          toneClass: 'text-danger',
-          onClick: () => setLeaveListOpen(true),
-        },
-        {
-          id: 'h-sup-rate',
-          value: `${supervisorTeamStats.rate}%`,
-          label: 'Site Rate',
-          toneClass: 'text-sky',
-          onClick: () => navigate('/hr/attendance'),
-        },
-      ]
-    }
-    if (activeRole.id === 'recruitment-staff') {
-      return [
-        {
-          id: 'h-rec-cand',
-          value: recruitmentStats.totalCandidates,
-          label: 'Candidates',
-          toneClass: 'text-sage',
-          onClick: () => navigate('/recruitment/candidates'),
-        },
-        {
-          id: 'h-rec-jobs',
-          value: recruitmentStats.openJobs,
-          label: 'Open Jobs',
-          toneClass: 'text-brand',
-          onClick: () => navigate('/recruitment/job-requirements'),
-        },
-        {
-          id: 'h-rec-short',
-          value: recruitmentStats.shortlisted,
-          label: 'Shortlisted',
-          toneClass: 'text-sky',
-          onClick: () => navigate('/recruitment/shortlisted'),
-        },
-        {
-          id: 'h-rec-follow',
-          value: recruitmentStats.pendingFollowUps,
-          label: 'Follow-Ups',
-          toneClass: 'text-danger',
-          onClick: () => navigate('/recruitment/follow-ups'),
-        },
-      ]
-    }
-    return [
-      {
-        id: 'h-present',
-        value: attendanceStats.presentCount,
-        label: 'Present',
-        toneClass: 'text-sage',
-        onClick: () => {
-          setAttFilterStatus('present')
-          document.getElementById('dash-analytics')?.scrollIntoView({ behavior: 'smooth' })
-        },
-      },
-      {
-        id: 'h-leave',
-        value: attendanceStats.leaveCount,
-        label: 'On Leave',
-        toneClass: 'text-brand',
-        onClick: () => setLeaveListOpen(true),
-      },
-      {
-        id: 'h-absent',
-        value: attendanceStats.absentCount,
-        label: 'Absent',
-        toneClass: 'text-danger',
-        onClick: () => {
-          setAttFilterStatus('absent')
-          document.getElementById('dash-analytics')?.scrollIntoView({ behavior: 'smooth' })
-        },
-      },
-      {
-        id: 'h-half',
-        value: attendanceStats.halfLateCount,
-        label: 'Half Day',
-        toneClass: 'text-sky',
-        onClick: () => navigate('/hr/attendance'),
-      },
-    ]
-  })()
 
   const defaultOverviewCards: MobileOverviewCard[] = [
     {
@@ -1638,22 +1495,6 @@ export function DashboardPage() {
                 options={availableDates.map((d) => ({ value: d, label: d }))}
               />
             )}
-          </div>
-
-          <div className="mt-3 pt-3 border-t border-line/70 grid grid-cols-4 divide-x divide-line/70 text-center">
-            {heroStats.map((stat) => (
-              <button
-                key={stat.id}
-                type="button"
-                onClick={stat.onClick}
-                className="tap-press px-1 py-0.5"
-              >
-                <p className={`font-display text-base font-bold tabular-nums leading-tight ${stat.toneClass}`}>
-                  {stat.value}
-                </p>
-                <p className="text-[10px] font-medium text-muted mt-0.5 truncate">{stat.label}</p>
-              </button>
-            ))}
           </div>
         </Card>
 
