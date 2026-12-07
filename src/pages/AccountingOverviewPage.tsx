@@ -204,7 +204,7 @@ export function AccountingOverviewPage() {
         })}
       </Card>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className={`grid gap-5 ${isMobileShell ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-2'}`}>
         <Card className="p-5 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -238,7 +238,7 @@ export function AccountingOverviewPage() {
               <h2 className="font-display text-base font-semibold text-ink">Statutory & Compliance Shortcuts</h2>
             </div>
           </div>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <div className={`grid gap-2 ${isMobileShell ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-3'}`}>
             <Button variant="secondary" size="sm" onClick={() => navigate('/accounting/gst')}>
               <Percent className="h-3.5 w-3.5 mr-1.5" /> GST Records
             </Button>
@@ -264,7 +264,7 @@ export function AccountingOverviewPage() {
       </div>
 
       {/* Payment Records & Expense Records */}
-      <div className="grid gap-5 lg:grid-cols-2 mt-5">
+      <div className={`grid gap-5 mt-5 ${isMobileShell ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-2'}`}>
         <Card className="p-5 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">

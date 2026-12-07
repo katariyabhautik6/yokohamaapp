@@ -32,6 +32,7 @@ import { useApp } from '../../context/AppContext'
 import { navItems } from '../../data/navigation'
 import { canAccessPath, PROJECT_ROLES, type RoleId } from '../../data/roles'
 import { getRoleVisualMeta } from '../../lib/roleMeta'
+import { LANGUAGE_LABELS } from '../../lib/i18n'
 import { readJson } from '../../lib/storage'
 import type { Candidate, Employee } from '../../types'
 import { Avatar } from '../ui/Avatar'
@@ -39,7 +40,7 @@ import { Badge } from '../ui/Badge'
 import { Modal } from '../ui/Modal'
 import { Select } from '../ui/Select'
 
-type ProfileTab = 'overview' | 'salary' | 'attendance' | 'support'
+type ProfileTab = 'overview' | 'roles' | 'salary' | 'attendance' | 'support'
 
 const SUBPAGE_TITLES: Record<string, string> = {
   '/menu': 'All Modules',
@@ -84,6 +85,8 @@ export function TopNav() {
     setActiveRoleId,
     setPinLoginOpen,
     logout,
+    language,
+    setLanguage,
     notify,
   } = useApp()
   const navigate = useNavigate()
@@ -230,148 +233,84 @@ export function TopNav() {
 
   const profileInnerContent = (
     <>
-      {/* Employee Identity Header + Switch Role View + Appearance */}
-      <div className="border-b border-line bg-canvas/60 p-4 space-y-3">
-        <div className="flex items-start gap-3">
-          <Avatar name={activeRole.userName} label={activeRole.avatarCode} size="md" />
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <p className="text-sm font-semibold text-ink truncate">{activeRole.userName}</p>
-              <Badge tone={activeRole.tone} className="inline-flex items-center gap-1">
-                <ActiveRoleIcon className="h-3 w-3" aria-hidden />
-                <span>{activeRole.name}</span>
-              </Badge>
-            </div>
-            <p className="mt-0.5 text-xs text-muted truncate">
-              {activeRole.profile.employeeCode} · {activeRole.profile.designation}
-            </p>
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-faint">
-              <span className="inline-flex items-center gap-1">
-                <Phone className="h-3 w-3" aria-hidden />
-                {activeRole.profile.mobile}
+      {/* Unique Digital Staff Pass Header Card (Matched to Yokohama colors, zero truncation) */}
+      <div className="border-b border-line bg-gradient-to-br from-brand/10 via-canvas/70 to-surface p-4 space-y-3">
+        <div className="rounded-2xl border border-brand/25 bg-surface/95 p-3.5 shadow-card space-y-3">
+          <div className="flex items-center justify-between gap-2 border-b border-line/60 pb-2">
+            <div className="flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-brand" />
+              <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-brand">
+                Yokohama HRM · Digital Pass
               </span>
-              <Badge tone={activeRole.profile.employmentStatus === 'active' ? 'sage' : 'gold'}>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Badge tone={activeRole.profile.employmentStatus === 'active' ? 'sage' : 'gold'} dot>
                 {activeRole.profile.employmentStatus === 'active' ? 'Active' : activeRole.profile.employmentStatus}
               </Badge>
+              <button
+                type="button"
+                onClick={() => goTo('/settings')}
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-line bg-canvas text-muted hover:text-ink"
+                aria-label="Workspace Settings"
+              >
+                <Settings className="h-3.5 w-3.5" />
+              </button>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => goTo('/settings')}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-muted hover:text-ink"
-            aria-label="Workspace Settings"
-          >
-            <Settings className="h-4 w-4" />
-          </button>
-        </div>
 
-        {/* Switch Role View with Role Logos */}
-        <div>
-          <p className="text-[10px] font-bold uppercase tracking-wider text-faint mb-2">
-            Switch Role View
-          </p>
-          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-            {PROJECT_ROLES.map((role) => {
-              const meta = getRoleVisualMeta(role.id)
-              const RoleIcon = meta.icon
-              const isSelected = role.id === activeRole.id
-              return (
-                <button
-                  key={role.id}
-                  type="button"
-                  onClick={() => handleSelectRole(role.id)}
-                  className={`tap-press flex items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left transition-all ${
-                    isSelected
-                      ? 'border-brand bg-brand-soft/60 shadow-sm'
-                      : 'border-line bg-surface hover:border-brand/40 hover:bg-canvas/70'
-                  }`}
+          <div className="flex items-start gap-3">
+            <Avatar name={activeRole.userName} label={activeRole.avatarCode} size="lg" />
+            <div className="min-w-0 flex-1 space-y-1">
+              <p className="font-display text-base font-bold text-ink leading-tight">
+                {activeRole.userName}
+              </p>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${activeRoleMeta.badgeBg} ${activeRoleMeta.badgeText}`}
                 >
-                  <span
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-                      isSelected ? 'bg-brand text-white' : `${meta.badgeBg} ${meta.badgeText}`
-                    }`}
-                  >
-                    <RoleIcon className="h-4 w-4" aria-hidden />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className={`text-xs font-semibold truncate ${isSelected ? 'text-brand' : 'text-ink'}`}>
-                      {role.name}
-                    </p>
-                    <p className="text-[10px] text-muted truncate">
-                      {role.userName} · {role.profile.employeeCode}
-                    </p>
-                  </div>
-                  {isSelected && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-brand" aria-hidden />}
-                </button>
-              )
-            })}
+                  <ActiveRoleIcon className="h-3 w-3 shrink-0" aria-hidden />
+                  <span>{activeRole.name}</span>
+                </span>
+                <span className="rounded-md bg-canvas px-1.5 py-0.5 font-mono text-[10px] font-semibold text-ink border border-line">
+                  {activeRole.profile.employeeCode}
+                </span>
+              </div>
+              <p className="text-[11px] text-muted">
+                {activeRole.profile.designation} · {activeRole.profile.workSite.split('·')[0].trim()}
+              </p>
+              <p className="inline-flex items-center gap-1 text-[11px] text-faint">
+                <Phone className="h-3 w-3 shrink-0" aria-hidden />
+                <span>{activeRole.profile.mobile}</span>
+              </p>
+            </div>
+          </div>
+
+          {/* 3-Metric Quick Pass Ribbon */}
+          <div className="grid grid-cols-3 gap-2 pt-2 border-t border-line/60 text-center">
+            <div className="rounded-xl bg-canvas/70 px-2 py-1.5">
+              <span className="block text-[10px] text-faint">Attendance</span>
+              <span className="font-display text-xs font-bold text-sage">{activeRole.attendance.recordedPercent}%</span>
+            </div>
+            <div className="rounded-xl bg-canvas/70 px-2 py-1.5">
+              <span className="block text-[10px] text-faint">Net Pay</span>
+              <span className="font-display text-xs font-bold text-brand">{formatINR(activeRole.salary.netPayable)}</span>
+            </div>
+            <div className="rounded-xl bg-canvas/70 px-2 py-1.5">
+              <span className="block text-[10px] text-faint">Bank KYC</span>
+              <span className="font-display text-xs font-bold text-ink">{activeRole.bank.status}</span>
+            </div>
           </div>
         </div>
 
-        {/* Appearance Switcher */}
-        <div className="flex items-center justify-between gap-2 pt-2 border-t border-line/70">
-          <span className="text-xs font-semibold text-ink">Appearance</span>
-          <div className="inline-flex rounded-xl border border-line bg-surface p-0.5">
-            {(
-              [
-                { id: 'light', label: 'Light', icon: Sun },
-                { id: 'dark', label: 'Dark', icon: Moon },
-                { id: 'system', label: 'System', icon: Monitor },
-              ] as const
-            ).map((mode) => {
-              const Icon = mode.icon
-              const active = theme === mode.id
-              return (
-                <button
-                  key={mode.id}
-                  type="button"
-                  onClick={() => setTheme(mode.id)}
-                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                    active ? 'bg-brand text-white shadow-sm' : 'text-muted hover:text-ink'
-                  }`}
-                >
-                  <Icon className="h-3 w-3" />
-                  <span>{mode.label}</span>
-                </button>
-              )
-            })}
-          </div>
-        </div>
-
-        {/* Quick PIN Login & Logout Strip */}
-        <div className="flex items-center justify-between gap-2 pt-2 border-t border-line/70">
-          <button
-            type="button"
-            onClick={() => {
-              setProfileOpen(false)
-              setPinLoginOpen(true)
-            }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-1.5 text-[11px] font-semibold text-ink hover:border-brand/50"
-          >
-            <KeyRound className="h-3.5 w-3.5 text-brand" />
-            <span>Login by ID &amp; PIN</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setProfileOpen(false)
-              logout()
-            }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-danger/30 bg-danger/10 px-3 py-1.5 text-[11px] font-semibold text-danger hover:bg-danger hover:text-white transition-colors"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            <span>Logout</span>
-          </button>
-        </div>
-
-        {/* Section Tabs */}
-        <div className="grid grid-cols-4 gap-1 rounded-xl border border-line bg-surface p-1">
+        {/* Clean 5-Tab Bar */}
+        <div className="grid grid-cols-5 gap-1 rounded-xl border border-line bg-surface p-1">
           {(
             [
-              { id: 'overview', label: 'Profile', icon: User },
+              { id: 'overview', label: 'ID Pass', icon: User },
+              { id: 'roles', label: 'Roles', icon: UserCog },
               { id: 'salary', label: 'Salary', icon: Wallet },
               { id: 'attendance', label: 'Attend.', icon: CalendarClock },
-              { id: 'support', label: 'Bank', icon: Landmark },
+              { id: 'support', label: 'Prefs', icon: Landmark },
             ] as const
           ).map((tab) => {
             const Icon = tab.icon
@@ -381,14 +320,14 @@ export function TopNav() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold transition-colors ${
+                className={`inline-flex flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 text-[10px] font-semibold transition-colors ${
                   isSelected
                     ? 'bg-brand text-white shadow-sm'
                     : 'text-muted hover:bg-canvas hover:text-ink'
                 }`}
               >
-                <Icon className="h-3 w-3 shrink-0" aria-hidden />
-                <span className="truncate">{tab.label}</span>
+                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                <span>{tab.label}</span>
               </button>
             )
           })}
@@ -670,7 +609,43 @@ export function TopNav() {
               {profileInnerContent}
 
               {/* Scrollable Tab Body */}
-              <div className="max-h-[calc(100vh-22rem)] overflow-y-auto p-4 space-y-4">
+              <div className="max-h-[calc(100vh-24rem)] overflow-y-auto p-4 space-y-4">
+                {activeTab === 'roles' && (
+                  <div className="space-y-2">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-faint">
+                      Switch Workspace Role
+                    </p>
+                    <div className="grid grid-cols-1 gap-2">
+                      {PROJECT_ROLES.map((role) => {
+                        const meta = getRoleVisualMeta(role.id)
+                        const RoleIcon = meta.icon
+                        const isSelected = role.id === activeRole.id
+                        return (
+                          <button
+                            key={role.id}
+                            type="button"
+                            onClick={() => handleSelectRole(role.id)}
+                            className={`tap-press flex items-center gap-3 rounded-xl border p-2.5 text-left transition-all ${
+                              isSelected
+                                ? 'border-brand bg-brand-soft/60 shadow-sm'
+                                : 'border-line bg-surface hover:border-brand/40'
+                            }`}
+                          >
+                            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${isSelected ? 'bg-brand text-white' : `${meta.badgeBg} ${meta.badgeText}`}`}>
+                              <RoleIcon className="h-4 w-4" aria-hidden />
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <p className={`text-xs font-bold ${isSelected ? 'text-brand' : 'text-ink'}`}>{role.name}</p>
+                              <p className="text-[11px] text-muted">{role.userName} · {role.profile.employeeCode}</p>
+                            </div>
+                            {isSelected && <CheckCircle2 className="h-4 w-4 shrink-0 text-brand" />}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 {activeTab === 'overview' && (
                   <>
                     {/* Concise Role Scope */}
@@ -1005,6 +980,67 @@ export function TopNav() {
                       <p className="text-xs text-ink truncate">Latest: {activeRole.queries.lastSubject}</p>
                     </div>
 
+                    <div className="rounded-xl border border-line bg-surface p-3 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-ink">Appearance</span>
+                        <div className="inline-flex rounded-xl border border-line bg-canvas p-0.5">
+                          {([
+                            { id: 'light', label: 'Light', icon: Sun },
+                            { id: 'dark', label: 'Dark', icon: Moon },
+                            { id: 'system', label: 'System', icon: Monitor },
+                          ] as const).map((mode) => {
+                            const Icon = mode.icon
+                            const active = theme === mode.id
+                            return (
+                              <button
+                                key={mode.id}
+                                type="button"
+                                onClick={() => setTheme(mode.id)}
+                                className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold ${active ? 'bg-brand text-white' : 'text-muted'}`}
+                              >
+                                <Icon className="h-3 w-3" />
+                                <span>{mode.label}</span>
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-line/60">
+                        <span className="text-xs font-semibold text-ink">Language</span>
+                        <div className="inline-flex rounded-xl border border-line bg-canvas p-0.5">
+                          {(['en', 'simple-hi', 'gu'] as const).map((lang) => (
+                            <button
+                              key={lang}
+                              type="button"
+                              onClick={() => setLanguage(lang)}
+                              className={`rounded-lg px-2 py-1 text-[11px] font-semibold ${language === lang ? 'bg-brand text-white' : 'text-muted'}`}
+                            >
+                              {LANGUAGE_LABELS[lang]}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => { setProfileOpen(false); setPinLoginOpen(true) }}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink hover:border-brand/50"
+                      >
+                        <KeyRound className="h-3.5 w-3.5 text-brand" />
+                        <span>ID &amp; PIN Login</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setProfileOpen(false); logout() }}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-xs font-semibold text-danger"
+                      >
+                        <LogOut className="h-3.5 w-3.5" />
+                        <span>Logout</span>
+                      </button>
+                    </div>
+
                     <div className="grid grid-cols-3 gap-2">
                       <button
                         type="button"
@@ -1074,7 +1110,7 @@ export function TopNav() {
         <Modal
           open={profileOpen}
           onClose={() => setProfileOpen(false)}
-          title="Profile & Role Switcher"
+          title="Digital Staff Pass"
           size="md"
           footer={
             <div className="flex w-full items-center gap-2">
@@ -1109,9 +1145,46 @@ export function TopNav() {
             </div>
           }
         >
-          <div className="-mx-5 -mt-5 sm:-mx-6">
+          <div className="-mx-5 -mt-5">
             {profileInnerContent}
             <div className="p-4 space-y-4">
+              {activeTab === 'roles' && (
+                <div className="space-y-2.5">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-faint">
+                    Choose Active Role View
+                  </p>
+                  <div className="grid grid-cols-1 gap-2">
+                    {PROJECT_ROLES.map((role) => {
+                      const meta = getRoleVisualMeta(role.id)
+                      const RoleIcon = meta.icon
+                      const isSelected = role.id === activeRole.id
+                      return (
+                        <button
+                          key={role.id}
+                          type="button"
+                          onClick={() => handleSelectRole(role.id)}
+                          className={`tap-press flex items-center gap-3 rounded-2xl border p-3 text-left transition-all ${
+                            isSelected
+                              ? 'border-brand bg-brand-soft/60 shadow-sm'
+                              : 'border-line bg-surface hover:border-brand/40'
+                          }`}
+                        >
+                          <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${isSelected ? 'bg-brand text-white' : `${meta.badgeBg} ${meta.badgeText}`}`}>
+                            <RoleIcon className="h-5 w-5" aria-hidden />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className={`text-sm font-bold ${isSelected ? 'text-brand' : 'text-ink'}`}>{role.name}</p>
+                            <p className="text-xs text-muted">{role.userName} · {role.profile.employeeCode}</p>
+                            <p className="text-[11px] text-faint">{role.profile.workSite}</p>
+                          </div>
+                          {isSelected && <CheckCircle2 className="h-4 w-4 shrink-0 text-brand" />}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+
               {activeTab === 'overview' && (
                 <>
                   <div>
@@ -1196,7 +1269,7 @@ export function TopNav() {
               )}
 
               {activeTab === 'support' && (
-                <div className="space-y-3">
+                <div className="space-y-3.5">
                   <div className="rounded-xl border border-line bg-canvas/50 p-3 text-xs space-y-1">
                     <div className="flex justify-between">
                       <span className="font-semibold text-ink">{activeRole.bank.bankName}</span>
@@ -1204,6 +1277,71 @@ export function TopNav() {
                     </div>
                     <p className="text-muted">{activeRole.bank.accountNumberMasked} · {activeRole.bank.ifscCode}</p>
                   </div>
+
+                  {/* Appearance & Language */}
+                  <div className="rounded-xl border border-line bg-surface p-3 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-ink">Appearance</span>
+                      <div className="inline-flex rounded-xl border border-line bg-canvas p-0.5">
+                        {([
+                          { id: 'light', label: 'Light', icon: Sun },
+                          { id: 'dark', label: 'Dark', icon: Moon },
+                          { id: 'system', label: 'System', icon: Monitor },
+                        ] as const).map((mode) => {
+                          const Icon = mode.icon
+                          const active = theme === mode.id
+                          return (
+                            <button
+                              key={mode.id}
+                              type="button"
+                              onClick={() => setTheme(mode.id)}
+                              className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold ${active ? 'bg-brand text-white' : 'text-muted'}`}
+                            >
+                              <Icon className="h-3 w-3" />
+                              <span>{mode.label}</span>
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-line/60">
+                      <span className="text-xs font-semibold text-ink">Language</span>
+                      <div className="inline-flex rounded-xl border border-line bg-canvas p-0.5">
+                        {(['en', 'simple-hi', 'gu'] as const).map((lang) => (
+                          <button
+                            key={lang}
+                            type="button"
+                            onClick={() => setLanguage(lang)}
+                            className={`rounded-lg px-2 py-1 text-[11px] font-semibold ${language === lang ? 'bg-brand text-white' : 'text-muted'}`}
+                          >
+                            {LANGUAGE_LABELS[lang]}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* PIN Login & Logout */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => { setProfileOpen(false); setPinLoginOpen(true) }}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink hover:border-brand/50"
+                    >
+                      <KeyRound className="h-3.5 w-3.5 text-brand" />
+                      <span>ID &amp; PIN Login</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setProfileOpen(false); logout() }}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-xs font-semibold text-danger"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      <span>Logout</span>
+                    </button>
+                  </div>
+
                   <div className="grid grid-cols-3 gap-2">
                     <button type="button" onClick={() => goTo('/support/bank-details')} className="rounded-xl border border-line bg-surface px-2 py-2 text-[11px] font-semibold text-ink hover:bg-canvas">Bank</button>
                     <button type="button" onClick={() => goTo('/support/advance-salary')} className="rounded-xl border border-line bg-surface px-2 py-2 text-[11px] font-semibold text-ink hover:bg-canvas">Advances</button>

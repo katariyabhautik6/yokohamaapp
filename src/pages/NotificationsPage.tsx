@@ -383,7 +383,7 @@ export function NotificationsPage() {
           icon={<BellRing className="h-5 w-5" />}
         >
           <form onSubmit={handleSendNow} className="space-y-3.5">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className={`grid gap-3 ${isMobileShell ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-3'}`}>
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1">Notification Type</label>
                 <Select
@@ -483,7 +483,7 @@ export function NotificationsPage() {
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <div className={`grid gap-3 ${isMobileShell ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2'}`}>
             {filteredTemplates.map((tpl) => (
               <Card key={tpl.id} className="p-4 flex flex-col justify-between gap-3">
                 <div className="space-y-1.5">

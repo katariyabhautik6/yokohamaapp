@@ -22,7 +22,7 @@ import {
 
 export function CandidateProfilePage() {
   const { id } = useParams<{ id: string }>()
-  const { notify } = useApp()
+  const { notify, isMobileShell } = useApp()
   const {
     candidates,
     jobRequirements,
@@ -114,7 +114,7 @@ export function CandidateProfilePage() {
             </div>
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-2 w-full">
+          <div className={`grid gap-3 w-full ${isMobileShell ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-2'}`}>
             <div className="p-4 rounded-xl border border-line bg-surface">
               <p className="text-xs font-semibold uppercase tracking-wider text-faint">Mobile</p>
               <p className="text-sm font-medium text-ink">{candidate.mobile}</p>
@@ -136,7 +136,7 @@ export function CandidateProfilePage() {
       </Card>
 
       {/* Details Grid */}
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <div className={`grid ${isMobileShell ? 'grid-cols-1 gap-4' : 'gap-6 md:grid-cols-2 lg:grid-cols-3'}`}>
         {/* Contact Details */}
         <Card>
           <div className="p-5">

@@ -159,7 +159,7 @@ export function PayrollPage() {
         })}
       </Card>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className={`grid gap-6 ${isMobileShell ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-2'}`}>
         {/* Payroll Cycles */}
         <Card className="p-5 space-y-4">
           <div className="flex items-center justify-between">

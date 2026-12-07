@@ -30,7 +30,7 @@ const formatINR = (amount: number) =>
   }).format(amount)
 
 export function RolesPermissionsPage() {
-  const { activeRole, setActiveRoleId, notify } = useApp()
+  const { activeRole, setActiveRoleId, notify, isMobileShell } = useApp()
   const navigate = useNavigate()
   const [customRoles, setCustomRoles] = useState<CustomRoleRecord[]>(
     () => readJson<CustomRoleRecord[]>('admin.customRoles', [], (v): v is CustomRoleRecord[] => Array.isArray(v)) || [],
@@ -99,7 +99,7 @@ export function RolesPermissionsPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5 mb-5 sm:grid-cols-4">
+      <div className={`grid gap-2.5 mb-5 ${isMobileShell ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4'}`}>
         {[
           { label: 'Admin Access', scope: 'Full System & Settings', tone: 'sage' as const, roleId: 'management-accounts' as RoleId },
           { label: 'HR Access', scope: 'Employees, Payroll & Support', tone: 'brand' as const, roleId: 'back-office' as RoleId },
@@ -121,7 +121,7 @@ export function RolesPermissionsPage() {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <div className={`grid ${isMobileShell ? 'grid-cols-1 gap-3.5' : 'grid-cols-1 gap-5 lg:grid-cols-2'}`}>
         {PROJECT_ROLES.map((role) => {
           const isCurrent = role.id === activeRole.id
           const meta = getRoleVisualMeta(role.id)

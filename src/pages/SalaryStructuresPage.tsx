@@ -143,7 +143,7 @@ export function SalaryStructuresPage() {
 
       {/* Filters */}
       <Card className="p-4 mb-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className={`grid gap-3 ${isMobileShell ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
           <div className="relative">
             <Search className="absolute left-3 top-3 h-4 w-4 text-muted" />
             <Input
@@ -181,7 +181,7 @@ export function SalaryStructuresPage() {
           }}
         />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className={`grid gap-4 ${isMobileShell ? 'grid-cols-1' : 'sm:grid-cols-2 lg:grid-cols-3'}`}>
           {filteredStructures.map((structure) => (
             <Card key={structure.id} className="p-4">
               <div className="flex items-start justify-between">

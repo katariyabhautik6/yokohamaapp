@@ -106,7 +106,7 @@ export function SitesCompaniesPage() {
 
       {/* Companies Grid */}
       <h2 className="font-display text-base font-semibold text-ink mb-3">Companies ({companies.length})</h2>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3 mb-6">
+      <div className={`grid gap-4 mb-6 ${isMobileShell ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-3'}`}>
         {companies.map((comp) => (
           <Card key={comp.id} className="p-4 space-y-2">
             <div className="flex items-start justify-between gap-2">

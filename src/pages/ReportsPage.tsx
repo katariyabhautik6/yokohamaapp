@@ -361,7 +361,7 @@ export function ReportsPage() {
     >
       {/* Filters & Quick Actions */}
       <Card className="p-4 mb-5">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end">
+        <div className={`grid gap-3 items-end ${isMobileShell ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'}`}>
           <div>
             <label className="text-xs font-medium text-muted mb-1 block">Company</label>
             <Select
@@ -425,8 +425,8 @@ export function ReportsPage() {
         </div>
       </Card>
 
-      {/* Available Report Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 mb-6">
+      {/* Available Report Cards (1-col in mobile shell so titles never squeeze or overlap) */}
+      <div className={`grid mb-6 ${isMobileShell ? 'grid-cols-1 gap-3' : 'grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'}`}>
         {visibleReports.map((rep) => {
           const Icon = rep.icon
           const isSelected = activeReportDef.id === rep.id
@@ -440,16 +440,16 @@ export function ReportsPage() {
             >
               <div className="space-y-2">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                  <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
                       <Icon className="h-4 w-4" aria-hidden />
                     </span>
-                    <div>
-                      <p className="text-sm font-semibold text-ink">{rep.title}</p>
-                      <Badge tone={rep.tone}>{rep.category}</Badge>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-ink leading-snug break-words">{rep.title}</p>
+                      <Badge tone={rep.tone} className="mt-1">{rep.category}</Badge>
                     </div>
                   </div>
-                  <span className="text-xs font-semibold text-muted">{rowCount} rows</span>
+                  <span className="text-xs font-semibold text-muted shrink-0 whitespace-nowrap">{rowCount} rows</span>
                 </div>
                 <p className="text-xs leading-relaxed text-muted">{rep.description}</p>
               </div>
