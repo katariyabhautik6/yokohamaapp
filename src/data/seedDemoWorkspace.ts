@@ -21,7 +21,7 @@ export interface AppUserRecord {
   id: string
   name: string
   email: string
-  role: 'Employee' | 'Supervisor' | 'Recruitment Staff' | 'Back Office' | 'Management/Accounts'
+  role: 'Employee' | 'Supervisor' | 'Recruitment Staff' | 'HR' | 'Back Office' | 'Management/Accounts' | 'Admin'
   company: string
   workSite: string
   status: 'active' | 'invited' | 'inactive'

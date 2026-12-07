@@ -54,6 +54,7 @@ interface AppContextValue {
   setSearchOpen: (value: boolean) => void
   language: AppLanguage
   setLanguage: (lang: AppLanguage) => void
+  isAuthenticated: boolean
   isLoggedOut: boolean
   pinLoginOpen: boolean
   setPinLoginOpen: (open: boolean) => void
@@ -148,6 +149,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     'app.language',
     'en',
     (v): v is AppLanguage => v === 'en' || v === 'simple-hi' || v === 'gu',
+  )
+  const [isAuthenticated, setIsAuthenticated] = usePersistentState<boolean>(
+    'auth.authenticated',
+    false,
+    isBoolean,
   )
   const [isLoggedOut, setIsLoggedOut] = usePersistentState<boolean>(
     'auth.loggedOut',
@@ -365,10 +371,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
     'YOK-EMP-108': '1234',
     'YOK-SUP-042': '2345',
     'YOK-REC-028': '3456',
+    'YOK-HR-009': '6789',
     'YOK-BO-014': '4567',
     'YOK-MGT-003': '5678',
     'YOK-ADM-001': '9999',
   }
+
+  const selectRoleAndAuth = useCallback(
+    (roleId: RoleId) => {
+      setActiveRoleId(roleId)
+      setIsAuthenticated(true)
+      setIsLoggedOut(false)
+    },
+    [setActiveRoleId, setIsAuthenticated, setIsLoggedOut],
+  )
 
   const loginWithPin = useCallback(
     (employeeCode: string, pin: string) => {
@@ -376,7 +392,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const cleanPin = pin.trim()
       const role = PROJECT_ROLES.find((r) => r.profile.employeeCode.toUpperCase() === code)
       if (!role) {
-        return { ok: false, message: 'Employee ID not found. Try YOK-EMP-108, YOK-SUP-042, or YOK-BO-014.' }
+        return { ok: false, message: 'Employee ID not found. Try YOK-EMP-108, YOK-SUP-042, or YOK-HR-009.' }
       }
       const savedPins = readJson<Record<string, string>>('auth.pins', DEFAULT_PINS)
       const expected = savedPins[code] ?? DEFAULT_PINS[code] ?? '1234'
@@ -384,6 +400,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return { ok: false, message: 'Incorrect 4-digit PIN. Please check and try again.' }
       }
       setActiveRoleId(role.id)
+      setIsAuthenticated(true)
       setIsLoggedOut(false)
       setPinLoginOpen(false)
       notify({
@@ -393,7 +410,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       })
       return { ok: true, message: 'Signed in' }
     },
-    [notify, setActiveRoleId, setIsLoggedOut],
+    [notify, setActiveRoleId, setIsAuthenticated, setIsLoggedOut],
   )
 
   const changePin = useCallback(
@@ -419,14 +436,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
   )
 
   const logout = useCallback(() => {
-    setIsLoggedOut(true)
+    setIsAuthenticated(false)
+    setIsLoggedOut(false)
     setPinLoginOpen(true)
     notify({
       tone: 'info',
       title: 'Signed out safely',
-      description: 'Enter your Employee ID & 4-digit PIN anytime to sign back in.',
+      description: 'All modules preview active. Sign in with Employee ID & PIN to lock by role.',
     })
-  }, [notify, setIsLoggedOut])
+  }, [notify, setIsAuthenticated, setIsLoggedOut])
 
   const unreadCount = useMemo(
     () => notifications.filter((item) => !item.read).length,
@@ -454,6 +472,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setSearchOpen,
     language,
     setLanguage,
+    isAuthenticated,
     isLoggedOut,
     pinLoginOpen,
     setPinLoginOpen,
@@ -462,7 +481,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     logout,
     activeRoleId,
     activeRole,
-    setActiveRoleId,
+    setActiveRoleId: selectRoleAndAuth,
     dashboard,
     notifications,
     unreadCount,

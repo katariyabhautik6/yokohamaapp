@@ -2,6 +2,7 @@ export type RoleId =
   | 'employee'
   | 'supervisor'
   | 'recruitment-staff'
+  | 'hr'
   | 'back-office'
   | 'management-accounts'
   | 'admin'
@@ -267,7 +268,7 @@ export const PROJECT_ROLES: ProjectRole[] = [
   },
   {
     id: 'recruitment-staff',
-    name: 'Recruitment Staff',
+    name: 'Recruitment',
     avatarCode: 'RS',
     userName: 'Rahul Verma',
     userEmail: 'recruitment@yokohama-hr.demo',
@@ -346,6 +347,89 @@ export const PROJECT_ROLES: ProjectRole[] = [
       openCount: 0,
       resolvedCount: 1,
       lastSubject: 'Nov referral incentive payout check',
+    },
+  },
+  {
+    id: 'hr',
+    name: 'HR',
+    avatarCode: 'HR',
+    userName: 'Meera Joshi',
+    userEmail: 'hr@yokohama-hr.demo',
+    department: 'Human Resources',
+    tone: 'brand',
+    approvalLimit: 'HR Ops, Recruitment, Payroll & Compliance Challans',
+    modules: [
+      { name: 'Employees & Attendance', access: 'Full' },
+      { name: 'Recruitment Pipeline', access: 'Full' },
+      { name: 'Payroll & Payslips', access: 'Manage' },
+      { name: 'Advance & Queries', access: 'Approve' },
+    ],
+    responsibilities: [
+      'Oversee employee onboarding, attendance logs and daily workforce attendance.',
+      'Manage job requirements, candidates, interviews, payroll runs and payslips.',
+      'Resolve employee queries, approve advance salary requests and review challans.',
+    ],
+    profile: {
+      employeeCode: 'YOK-HR-009',
+      mobile: '+91 98188 33401',
+      alternateMobile: '+91 98188 33402',
+      gender: 'Female',
+      dateOfBirth: '19 Sep 1991',
+      qualification: 'MBA (HR)',
+      company: 'Yokohama India Pvt. Ltd.',
+      workSite: 'Head Office · Gurugram',
+      designation: 'HR Manager',
+      joiningDate: '15 Feb 2023',
+      supervisor: 'Sandeep Nair',
+      city: 'Gurugram',
+      state: 'Haryana',
+      address: 'DLF Phase IV, Gurugram',
+      employmentStatus: 'active',
+    },
+    attendance: {
+      month: 'Nov 2026',
+      workingDays: 26,
+      presentDays: 25,
+      absentDays: 0,
+      halfDays: 1,
+      leaveDays: 0,
+      recordedPercent: 98,
+    },
+    salary: {
+      structureName: 'HR Management · Grade B+',
+      monthlyGross: 68000,
+      basicSalary: 40000,
+      hra: 16000,
+      conveyance: 4000,
+      specialAllowance: 8000,
+      pfDeduction: 3600,
+      rationDeduction: 0,
+      advanceDeduction: 0,
+      totalDeductions: 3600,
+      netPayable: 64400,
+      perDayWage: 2615,
+      payCycle: 'Nov 2026',
+      paymentStatus: 'Processed',
+    },
+    bank: {
+      bankName: 'HDFC Bank',
+      branchName: 'Golf Course Road, Gurugram',
+      accountNumberMasked: '•••• •••• 7742',
+      ifscCode: 'HDFC0001248',
+      accountType: 'Savings',
+      status: 'Verified',
+    },
+    advance: {
+      totalTaken: 0,
+      totalRecovered: 0,
+      remainingBalance: 0,
+      monthlyRecovery: 0,
+      status: 'Clear',
+    },
+    queries: {
+      openCount: 0,
+      resolvedCount: 6,
+      lastSubject: 'Monthly HR audit completed',
     },
   },
   {
@@ -433,8 +517,8 @@ export const PROJECT_ROLES: ProjectRole[] = [
   },
   {
     id: 'management-accounts',
-    name: 'Management/Accounts',
-    avatarCode: 'MA',
+    name: 'Accounting',
+    avatarCode: 'AC',
     userName: 'Anjali Mehta',
     userEmail: 'accounts@yokohama-hr.demo',
     department: 'Management & Accounting',
@@ -602,7 +686,7 @@ export const PROJECT_ROLES: ProjectRole[] = [
 export const DEFAULT_ROLE_ID: RoleId = 'admin'
 
 export function getRoleById(id: string): ProjectRole {
-  return PROJECT_ROLES.find((role) => role.id === id) ?? PROJECT_ROLES[5]
+  return PROJECT_ROLES.find((role) => role.id === id) ?? PROJECT_ROLES[PROJECT_ROLES.length - 1]
 }
 
 export function isProjectRoleId(value: unknown): value is RoleId {
@@ -617,46 +701,46 @@ interface RouteRule {
 
 const ROUTE_RULES: RouteRule[] = [
   // Shared dashboard & settings
-  { pattern: '/', exact: true, allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
-  { pattern: '/dashboard', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
-  { pattern: '/menu', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
-  { pattern: '/settings', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
+  { pattern: '/', exact: true, allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'hr', 'back-office', 'management-accounts', 'admin'] },
+  { pattern: '/dashboard', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'hr', 'back-office', 'management-accounts', 'admin'] },
+  { pattern: '/menu', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'hr', 'back-office', 'management-accounts', 'admin'] },
+  { pattern: '/settings', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'hr', 'back-office', 'management-accounts', 'admin'] },
 
   // Employee self-service & shared support modules
-  { pattern: '/hr/attendance/import', allowedRoles: ['supervisor', 'back-office', 'management-accounts', 'admin'] },
-  { pattern: '/hr/attendance', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
-  { pattern: '/hr/payslips', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
-  { pattern: '/hr/salary-status', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
-  { pattern: '/support/advance-salary', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
-  { pattern: '/support/queries', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
-  { pattern: '/support/bank-details', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
+  { pattern: '/hr/attendance/import', allowedRoles: ['supervisor', 'hr', 'back-office', 'management-accounts', 'admin'] },
+  { pattern: '/hr/attendance', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'hr', 'back-office', 'management-accounts', 'admin'] },
+  { pattern: '/hr/payslips', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'hr', 'back-office', 'management-accounts', 'admin'] },
+  { pattern: '/hr/salary-status', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'hr', 'back-office', 'management-accounts', 'admin'] },
+  { pattern: '/support/advance-salary', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'hr', 'back-office', 'management-accounts', 'admin'] },
+  { pattern: '/support/queries', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'hr', 'back-office', 'management-accounts', 'admin'] },
+  { pattern: '/support/bank-details', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'hr', 'back-office', 'management-accounts', 'admin'] },
 
-  // Referrals (available to all roles)
-  { pattern: '/recruitment/referrals', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
+  // Referrals & Notifications (available to all roles incl. Employee)
+  { pattern: '/recruitment/referrals', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'hr', 'back-office', 'management-accounts', 'admin'] },
+  { pattern: '/notifications', allowedRoles: ['employee', 'supervisor', 'recruitment-staff', 'hr', 'back-office', 'management-accounts', 'admin'] },
 
-  // Supervisor + higher roles
-  { pattern: '/hr/employees', allowedRoles: ['supervisor', 'recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
-  { pattern: '/recruitment/job-requirements', allowedRoles: ['supervisor', 'recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
+  // Supervisor + HR + higher roles
+  { pattern: '/hr/employees', allowedRoles: ['supervisor', 'recruitment-staff', 'hr', 'back-office', 'management-accounts', 'admin'] },
+  { pattern: '/recruitment/job-requirements', allowedRoles: ['supervisor', 'recruitment-staff', 'hr', 'back-office', 'management-accounts', 'admin'] },
 
-  // Recruitment Staff + Back Office + Management/Accounts + Admin
-  { pattern: '/recruitment', exact: true, allowedRoles: ['recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
-  { pattern: '/recruitment/candidates', allowedRoles: ['recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
-  { pattern: '/recruitment/follow-ups', allowedRoles: ['recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
-  { pattern: '/recruitment/shortlisted', allowedRoles: ['recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
+  // Recruitment + HR + Back Office + Admin
+  { pattern: '/recruitment', exact: true, allowedRoles: ['recruitment-staff', 'hr', 'back-office', 'admin'] },
+  { pattern: '/recruitment/candidates', allowedRoles: ['recruitment-staff', 'hr', 'back-office', 'admin'] },
+  { pattern: '/recruitment/follow-ups', allowedRoles: ['recruitment-staff', 'hr', 'back-office', 'admin'] },
+  { pattern: '/recruitment/shortlisted', allowedRoles: ['recruitment-staff', 'hr', 'back-office', 'admin'] },
 
-  // Back Office + Management/Accounts + Admin
-  { pattern: '/hr/payroll', allowedRoles: ['back-office', 'management-accounts', 'admin'] },
-  { pattern: '/notifications', allowedRoles: ['supervisor', 'recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
-  { pattern: '/reports', allowedRoles: ['supervisor', 'recruitment-staff', 'back-office', 'management-accounts', 'admin'] },
-  { pattern: '/admin/users', allowedRoles: ['back-office', 'management-accounts', 'admin'] },
-  { pattern: '/admin/roles', allowedRoles: ['back-office', 'management-accounts', 'admin'] },
-  { pattern: '/admin/sites', allowedRoles: ['back-office', 'management-accounts', 'admin'] },
+  // HR + Back Office + Accounting + Admin
+  { pattern: '/hr/payroll', allowedRoles: ['hr', 'back-office', 'management-accounts', 'admin'] },
+  { pattern: '/reports', allowedRoles: ['supervisor', 'recruitment-staff', 'hr', 'back-office', 'management-accounts', 'admin'] },
+  { pattern: '/admin/users', allowedRoles: ['hr', 'back-office', 'admin'] },
+  { pattern: '/admin/roles', allowedRoles: ['back-office', 'admin'] },
+  { pattern: '/admin/sites', allowedRoles: ['hr', 'back-office', 'management-accounts', 'admin'] },
 
-  // Challans & Compliance Docs (Supervisors can view & share Challans/C1-C8 per client requirement)
-  { pattern: '/accounting/pf-esic', allowedRoles: ['supervisor', 'management-accounts', 'admin'] },
-  { pattern: '/accounting/compliance', allowedRoles: ['supervisor', 'management-accounts', 'admin'] },
+  // Challans & Compliance Docs (Supervisors & HR can view & share Challans/C1-C8 per client requirement)
+  { pattern: '/accounting/pf-esic', allowedRoles: ['supervisor', 'hr', 'management-accounts', 'admin'] },
+  { pattern: '/accounting/compliance', allowedRoles: ['supervisor', 'hr', 'management-accounts', 'admin'] },
 
-  // Accounting Overview, Invoices & GST (Accounts & Admin)
+  // Accounting Overview, Invoices & GST (Accounting & Admin)
   { pattern: '/accounting', allowedRoles: ['management-accounts', 'admin'] },
 ]
 

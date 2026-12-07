@@ -16,16 +16,20 @@ const ROLE_OPTIONS: AppUserRecord['role'][] = [
   'Employee',
   'Supervisor',
   'Recruitment Staff',
+  'HR',
   'Back Office',
   'Management/Accounts',
+  'Admin',
 ]
 
 const ROLE_TONES: Record<AppUserRecord['role'], 'sky' | 'gold' | 'plum' | 'brand' | 'sage'> = {
   Employee: 'sky',
   Supervisor: 'gold',
   'Recruitment Staff': 'plum',
+  HR: 'brand',
   'Back Office': 'brand',
   'Management/Accounts': 'sage',
+  Admin: 'brand',
 }
 
 export function UserManagementPage() {

@@ -90,7 +90,15 @@ const STATUS_LABEL: Record<AttendanceStatus, string> = {
 }
 
 export function DashboardPage() {
-  const { activeRole, notify, isMobileShell, setLeaveModalOpen, language } = useApp()
+  const {
+    activeRole,
+    isAuthenticated,
+    setPinLoginOpen,
+    notify,
+    isMobileShell,
+    setLeaveModalOpen,
+    language,
+  } = useApp()
   const labels = getLabels(language)
   const navigate = useNavigate()
   const dashboardData = useHRDashboard()
@@ -105,11 +113,13 @@ export function DashboardPage() {
         .map((section) => ({
           ...section,
           items: section.items.filter(
-            (item) => item.path !== '/dashboard' && canAccessPath(activeRole.id, item.path),
+            (item) =>
+              item.path !== '/dashboard' &&
+              (!isAuthenticated || canAccessPath(activeRole.id, item.path)),
           ),
         }))
         .filter((section) => section.items.length > 0),
-    [activeRole.id],
+    [activeRole.id, isAuthenticated],
   )
 
   const totalAccessibleModulesCount = useMemo(
@@ -117,13 +127,18 @@ export function DashboardPage() {
     [accessibleModuleSections],
   )
 
-  const visibleModuleSections = useMemo(
-    () =>
+  const flatVisibleModules = useMemo(() => {
+    const sections =
       activeModuleSection === 'all'
         ? accessibleModuleSections
-        : accessibleModuleSections.filter((section) => section.id === activeModuleSection),
-    [accessibleModuleSections, activeModuleSection],
-  )
+        : accessibleModuleSections.filter((section) => section.id === activeModuleSection)
+    return sections.flatMap((section) =>
+      section.items.map((item) => ({
+        ...item,
+        sectionLabel: section.label,
+      })),
+    )
+  }, [accessibleModuleSections, activeModuleSection])
 
   // Live LocalStorage workspace data (memoized so filters/scroll never re-parse JSON)
   const employeesList = useMemo(
@@ -359,6 +374,7 @@ export function DashboardPage() {
 
   const canMarkAttendance =
     canAccessPath(activeRole.id, '/hr/attendance/import') ||
+    activeRole.id === 'hr' ||
     activeRole.id === 'back-office' ||
     activeRole.id === 'management-accounts' ||
     activeRole.id === 'admin'
@@ -1392,24 +1408,36 @@ export function DashboardPage() {
     <div className="min-w-0">
       {/* ==================== MOBILE CLEAN HOME (Date Bar + Pure All Modules Grid Only) ==================== */}
       {isMobileShell && (
-        <div className="space-y-4">
-          {/* Compact Date, Role & 1-Tap Dashboard Summary Bar */}
+        <div className="space-y-3.5">
+          {/* Compact Date, Position/Guest & Login/Overview Bar */}
           <div className="flex items-center justify-between gap-2 rounded-2xl border border-line bg-surface px-3.5 py-2.5 shadow-card">
             <div className="flex items-center gap-2 min-w-0">
               <Calendar className="h-4 w-4 text-brand shrink-0" aria-hidden />
               <span className="text-xs font-semibold text-ink truncate">
-                Today, {formattedSelectedDate} · {activeRole.name}
+                {isAuthenticated
+                  ? `${activeRole.name} · ${formattedSelectedDate}`
+                  : `All Modules · ${formattedSelectedDate}`}
               </span>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => setSummaryModalOpen(true)}
-                className="inline-flex h-7 items-center gap-1 rounded-lg border border-brand/30 bg-brand-soft px-2.5 text-[11px] font-semibold text-brand hover:bg-brand hover:text-white transition-colors"
-              >
-                <span>Overview</span>
-              </button>
-              {availableDates.length > 0 && (
+              {!isAuthenticated ? (
+                <button
+                  type="button"
+                  onClick={() => setPinLoginOpen(true)}
+                  className="inline-flex h-7 items-center gap-1 rounded-lg bg-brand px-3 text-[11px] font-semibold text-white shadow-sm hover:bg-brand-deep transition-colors"
+                >
+                  <span>Login</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setSummaryModalOpen(true)}
+                  className="inline-flex h-7 items-center gap-1 rounded-lg border border-brand/30 bg-brand-soft px-2.5 text-[11px] font-semibold text-brand hover:bg-brand hover:text-white transition-colors"
+                >
+                  <span>Overview</span>
+                </button>
+              )}
+              {availableDates.length > 0 && isAuthenticated && (
                 <Select
                   value={selectedDate}
                   onChange={(e) => setSelectedDate(e.target.value)}
@@ -1421,22 +1449,34 @@ export function DashboardPage() {
             </div>
           </div>
 
-          {/* All Modules Categorized Icon Grid Directly on Home */}
+          {/* Gap-Free Continuous All Modules Grid */}
           <section id="all-modules-section" aria-label="All Modules" className="space-y-3">
             <div className="flex items-center justify-between gap-2 px-0.5">
               <div className="flex items-center gap-2">
-                <h2 className="font-display text-sm font-bold text-ink">All Modules</h2>
+                <h2 className="font-display text-sm font-bold text-ink">
+                  {isAuthenticated ? `${activeRole.name} Modules` : 'All Modules'}
+                </h2>
                 <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[10.5px] font-bold text-brand tabular-nums">
                   {totalAccessibleModulesCount}
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={() => setLeaveModalOpen(true)}
-                className="text-xs font-semibold text-brand hover:underline"
-              >
-                Leave Approvals
-              </button>
+              {isAuthenticated ? (
+                <button
+                  type="button"
+                  onClick={() => setPinLoginOpen(true)}
+                  className="text-xs font-semibold text-brand hover:underline"
+                >
+                  Switch Role
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setLeaveModalOpen(true)}
+                  className="text-xs font-semibold text-brand hover:underline"
+                >
+                  Leave Approvals
+                </button>
+              )}
             </div>
 
             {/* Category Filter Chips */}
@@ -1470,45 +1510,54 @@ export function DashboardPage() {
               </div>
             )}
 
-            {/* Categorized 3-Column Icon Tiles */}
-            <div className="space-y-3.5">
-              {visibleModuleSections.map((section) => {
-                const iconTones = [
-                  'bg-brand-soft text-brand',
-                  'bg-sky-soft text-sky',
-                  'bg-sage-soft text-sage',
-                  'bg-gold-soft text-gold',
-                  'bg-plum/15 text-plum',
-                ]
-                return (
-                  <div key={section.id}>
-                    <h3 className="px-0.5 mb-2 text-[10.5px] font-bold uppercase tracking-wider text-faint">
-                      {section.label}
-                    </h3>
-                    <div className="grid grid-cols-3 gap-2.5">
-                      {section.items.map((item, idx) => {
-                        const Icon = item.icon
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => navigate(item.path)}
-                            className="tap-press flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-line bg-surface py-3 px-2 text-center shadow-card hover:border-brand/40"
-                          >
-                            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${iconTones[idx % iconTones.length]}`}>
-                              <Icon className="h-[18px] w-[18px]" aria-hidden />
-                            </span>
-                            <span className="text-[11px] font-semibold text-ink leading-tight break-words w-full">
-                              {item.label}
-                            </span>
-                          </button>
-                        )
-                      })}
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
+            {/* Continuous 6-Column Grid (3 per row, auto-stretches last 1 or 2 cards so ZERO empty gaps ever appear) */}
+            {(() => {
+              const iconTones = [
+                'bg-brand-soft text-brand',
+                'bg-sky-soft text-sky',
+                'bg-sage-soft text-sage',
+                'bg-gold-soft text-gold',
+                'bg-plum/15 text-plum',
+              ]
+              const count = flatVisibleModules.length
+              const rem = count % 3
+              const lastRowStart = count - rem
+
+              return (
+                <div className="grid grid-cols-6 gap-2.5">
+                  {flatVisibleModules.map((item, idx) => {
+                    const Icon = item.icon
+                    const isLastRow = rem !== 0 && idx >= lastRowStart
+                    const spanClass = isLastRow
+                      ? rem === 2
+                        ? 'col-span-3 flex-col items-center justify-center text-center py-3 px-2'
+                        : 'col-span-6 flex-row items-center justify-between text-left px-4 py-3'
+                      : 'col-span-2 flex-col items-center justify-center text-center py-3 px-2'
+
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => navigate(item.path)}
+                        className={`tap-press flex gap-1.5 rounded-2xl border border-line bg-surface shadow-card hover:border-brand/40 ${spanClass}`}
+                      >
+                        <div className={`flex ${isLastRow && rem === 1 ? 'flex-row items-center gap-3' : 'flex-col items-center gap-1.5 w-full'}`}>
+                          <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${iconTones[idx % iconTones.length]}`}>
+                            <Icon className="h-[18px] w-[18px]" aria-hidden />
+                          </span>
+                          <span className={`text-[11px] font-semibold text-ink leading-tight break-words ${isLastRow && rem === 1 ? '' : 'w-full'}`}>
+                            {item.label}
+                          </span>
+                        </div>
+                        {isLastRow && rem === 1 && (
+                          <span className="text-[11px] font-semibold text-brand shrink-0">Open →</span>
+                        )}
+                      </button>
+                    )
+                  })}
+                </div>
+              )
+            })()}
           </section>
         </div>
       )}

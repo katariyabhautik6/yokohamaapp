@@ -11,18 +11,19 @@ const DEMO_PIN_HINTS: Record<string, string> = {
   'YOK-EMP-108': '1234',
   'YOK-SUP-042': '2345',
   'YOK-REC-028': '3456',
+  'YOK-HR-009': '6789',
   'YOK-BO-014': '4567',
   'YOK-MGT-003': '5678',
   'YOK-ADM-001': '9999',
 }
 
 export function PinLoginModal() {
-  const { isLoggedOut, pinLoginOpen, setPinLoginOpen, loginWithPin, language, setLanguage } = useApp()
+  const { pinLoginOpen, setPinLoginOpen, loginWithPin, language, setLanguage } = useApp()
   const [employeeCode, setEmployeeCode] = useState('YOK-EMP-108')
   const [pin, setPin] = useState('1234')
   const [error, setError] = useState('')
 
-  const visible = isLoggedOut || pinLoginOpen
+  const visible = pinLoginOpen
   const isHindi = language === 'simple-hi'
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -39,10 +40,8 @@ export function PinLoginModal() {
     <Modal
       open={visible}
       onClose={() => {
-        if (!isLoggedOut) {
-          setPinLoginOpen(false)
-          setError('')
-        }
+        setPinLoginOpen(false)
+        setError('')
       }}
       title={isHindi ? 'कर्मचारी लॉगिन (Employee ID + PIN)' : 'Employee ID & PIN Login'}
       description={
@@ -127,10 +126,23 @@ export function PinLoginModal() {
           </div>
         )}
 
-        <Button type="submit" variant="primary" className="w-full h-12 text-sm font-bold">
-          <LogIn className="h-4 w-4 mr-2" />
-          {isHindi ? 'लॉगिन करें (Sign In)' : 'Sign In with PIN'}
-        </Button>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Button type="submit" variant="primary" className="flex-1 h-12 text-sm font-bold">
+            <LogIn className="h-4 w-4 mr-2" />
+            {isHindi ? 'लॉगिन करें (Sign In)' : 'Sign In with PIN'}
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            className="h-12 text-xs font-semibold"
+            onClick={() => {
+              setPinLoginOpen(false)
+              setError('')
+            }}
+          >
+            {isHindi ? 'सभी मॉड्यूल्स देखें' : 'Browse All Modules'}
+          </Button>
+        </div>
 
         {/* 1-Tap Quick Demo Fill */}
         <div className="pt-2 border-t border-line/70">

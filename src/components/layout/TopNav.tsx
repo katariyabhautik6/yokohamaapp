@@ -63,6 +63,7 @@ export function TopNav() {
     markNotificationRead,
     markAllNotificationsRead,
     activeRole,
+    isAuthenticated,
     setActiveRoleId,
     setPinLoginOpen,
     logout,
@@ -242,7 +243,7 @@ export function TopNav() {
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="inline-flex items-center gap-1 rounded-full bg-[#F26522]/20 border border-[#F26522]/40 px-2 py-0.5 text-[10.5px] font-semibold text-[#FFA574]">
                 <ActiveRoleIcon className="h-3 w-3 shrink-0" aria-hidden />
-                <span>{activeRole.name}</span>
+                <span>{isAuthenticated ? activeRole.name : 'Guest (All Modules)'}</span>
               </span>
               <span className="rounded-md bg-white/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-white/90">
                 {activeRole.profile.employeeCode}

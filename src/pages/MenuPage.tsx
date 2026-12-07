@@ -17,7 +17,7 @@ import { canAccessPath } from '../data/roles'
 import { Card } from '../components/ui/Card'
 
 export function MenuPage() {
-  const { activeRole, resetDemoData, setLeaveModalOpen } = useApp()
+  const { activeRole, isAuthenticated, resetDemoData, setLeaveModalOpen } = useApp()
   const navigate = useNavigate()
   const location = useLocation()
   const [query, setQuery] = useState('')
@@ -27,7 +27,7 @@ export function MenuPage() {
     return navSections
       .map((section) => {
         const items = section.items.filter((item) => {
-          if (!canAccessPath(activeRole.id, item.path)) return false
+          if (isAuthenticated && !canAccessPath(activeRole.id, item.path)) return false
           if (!q) return true
           return (
             item.label.toLowerCase().includes(q) ||
@@ -38,7 +38,7 @@ export function MenuPage() {
         return { ...section, items }
       })
       .filter((section) => section.items.length > 0)
-  }, [activeRole.id, query])
+  }, [activeRole.id, isAuthenticated, query])
 
   const quickShortcuts = [
     {
@@ -135,19 +135,23 @@ export function MenuPage() {
         </section>
       )}
 
-      {/* Categorized All Modules Visual App Grid (Clean Icon Tiles, Zero Cluttered Text) */}
+      {/* Categorized All Modules Visual App Grid (Gap-Free 6-Col Flex Span Grid) */}
       <div className="space-y-4">
         {filteredSections.length === 0 ? (
           <Card className="p-8 text-center text-xs text-muted">
             No modules match &ldquo;{query}&rdquo;.
           </Card>
         ) : (
-          filteredSections.map((section) => (
+          filteredSections.map((section) => {
+            const count = section.items.length
+            const rem = count % 3
+            const lastRowStart = count - rem
+            return (
             <section key={section.id}>
               <h2 className="px-1 mb-2 text-[11px] font-bold uppercase tracking-wider text-faint">
                 {section.label}
               </h2>
-              <div className="grid grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-6 gap-2.5">
                 {section.items.map((item, idx) => {
                   const Icon = item.icon
                   const isOverview = item.path === '/recruitment' || item.path === '/accounting'
@@ -161,33 +165,45 @@ export function MenuPage() {
                     'bg-gold-soft text-gold',
                     'bg-plum/15 text-plum',
                   ]
+                  const isLastRow = rem !== 0 && idx >= lastRowStart
+                  const spanClass = isLastRow
+                    ? rem === 2
+                      ? 'col-span-3 flex-col items-center justify-center text-center'
+                      : 'col-span-6 flex-row items-center justify-between text-left px-4'
+                    : 'col-span-2 flex-col items-center justify-center text-center'
                   return (
                     <button
                       key={item.id}
                       type="button"
                       onClick={() => navigate(item.path)}
-                      className={`tap-press flex flex-col items-center justify-center gap-1.5 rounded-2xl border p-3 text-center transition-all ${
+                      className={`tap-press flex gap-1.5 rounded-2xl border p-3 transition-all ${spanClass} ${
                         isActive
                           ? 'border-brand bg-brand-soft/50 shadow-sm'
                           : 'border-line bg-surface shadow-card hover:border-brand/40'
                       }`}
                     >
-                      <span
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-                          isActive ? 'bg-brand text-white' : pastelTones[idx % pastelTones.length]
-                        }`}
-                      >
-                        <Icon className="h-[18px] w-[18px]" aria-hidden />
-                      </span>
-                      <span className="text-[11px] font-semibold text-ink leading-tight break-words w-full">
-                        {item.label}
-                      </span>
+                      <div className={`flex ${isLastRow && rem === 1 ? 'flex-row items-center gap-3' : 'flex-col items-center gap-1.5 w-full'}`}>
+                        <span
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                            isActive ? 'bg-brand text-white' : pastelTones[idx % pastelTones.length]
+                          }`}
+                        >
+                          <Icon className="h-[18px] w-[18px]" aria-hidden />
+                        </span>
+                        <span className={`text-[11px] font-semibold text-ink leading-tight break-words ${isLastRow && rem === 1 ? '' : 'w-full'}`}>
+                          {item.label}
+                        </span>
+                      </div>
+                      {isLastRow && rem === 1 && (
+                        <span className="text-[11px] font-semibold text-brand shrink-0">Open →</span>
+                      )}
                     </button>
                   )
                 })}
               </div>
             </section>
-          ))
+            )
+          })
         )}
       </div>
 

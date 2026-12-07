@@ -5,6 +5,7 @@ import {
   Crown,
   ShieldCheck,
   UserCheck,
+  UserCog,
   type LucideIcon,
 } from 'lucide-react'
 import type { RoleId } from '../data/roles'
@@ -39,19 +40,26 @@ export const ROLE_VISUAL_META: Record<RoleId, RoleVisualMeta> = {
     badgeText: 'text-plum',
     tagline: 'Hiring · Candidates, Jobs & Interviews',
   },
+  hr: {
+    icon: UserCog,
+    shortName: 'HR',
+    badgeBg: 'bg-brand-soft',
+    badgeText: 'text-brand',
+    tagline: 'HR · Employees, Payroll, Hiring & Support',
+  },
   'back-office': {
     icon: Building2,
     shortName: 'Back Office',
-    badgeBg: 'bg-brand-soft',
-    badgeText: 'text-brand',
-    tagline: 'HR Ops · Payroll, Advances & Master Data',
+    badgeBg: 'bg-gold/15',
+    badgeText: 'text-gold',
+    tagline: 'Back Office · Master Data & Operations',
   },
   'management-accounts': {
     icon: Crown,
-    shortName: 'Accounts',
+    shortName: 'Accounting',
     badgeBg: 'bg-sage/15',
     badgeText: 'text-sage',
-    tagline: 'Accounts · Billing, GST, PF/ESIC & Compliance',
+    tagline: 'Accounting · Invoices, GST, PF/ESIC & C1–C8',
   },
   admin: {
     icon: ShieldCheck,

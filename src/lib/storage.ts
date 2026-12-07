@@ -40,6 +40,7 @@ export const STORAGE_KEYS = {
   notificationsHistory: 'notifications.history',
   hrEmployeeDocs: 'hr.employeeDocs',
   authPins: 'auth.pins',
+  authAuthenticated: 'auth.authenticated',
   authLoggedOut: 'auth.loggedOut',
   appLanguage: 'app.language',
 } as const

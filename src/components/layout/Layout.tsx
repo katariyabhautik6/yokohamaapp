@@ -15,7 +15,7 @@ import { Button } from '../ui/Button'
 // Desktop sidebar component
 function DesktopSidebar() {
   const location = useLocation()
-  const { sidebarCollapsed, toggleSidebar, activeRole } = useApp()
+  const { sidebarCollapsed, toggleSidebar, activeRole, isAuthenticated } = useApp()
 
   return (
     <aside
@@ -65,8 +65,8 @@ function DesktopSidebar() {
       {/* Navigation */}
       <nav className="flex-1 overflow-y-auto px-2.5 py-3">
         {navSections.map((section) => {
-          const allowedItems = section.items.filter((item) =>
-            canAccessPath(activeRole.id, item.path),
+          const allowedItems = section.items.filter(
+            (item) => !isAuthenticated || canAccessPath(activeRole.id, item.path),
           )
           if (allowedItems.length === 0) return null
 
@@ -168,6 +168,7 @@ function AccessRestrictedView() {
 export function Layout() {
   const {
     activeRole,
+    isAuthenticated,
     setActiveRoleId,
     isMobileShell,
     mobilePreview,
@@ -179,7 +180,7 @@ export function Layout() {
   } = useApp()
   const location = useLocation()
   const navigate = useNavigate()
-  const hasAccess = canAccessPath(activeRole.id, location.pathname)
+  const hasAccess = !isAuthenticated || canAccessPath(activeRole.id, location.pathname)
 
   const showDesktopFrame = !isNarrowViewport && mobilePreview
 

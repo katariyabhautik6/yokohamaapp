@@ -117,7 +117,7 @@ export function RolesPermissionsPage() {
       <div className={`grid gap-2.5 mb-5 ${isMobileShell ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4'}`}>
         {[
           { label: 'Admin Access', scope: 'Full System, Users & Security', tone: 'brand' as const, roleId: 'admin' as RoleId },
-          { label: 'HR Access', scope: 'Employees, Payroll & Support', tone: 'gold' as const, roleId: 'back-office' as RoleId },
+          { label: 'HR Access', scope: 'Employees, Hiring, Payroll & Support', tone: 'gold' as const, roleId: 'hr' as RoleId },
           { label: 'Recruitment Access', scope: 'Vacancies, Candidates & Calls', tone: 'plum' as const, roleId: 'recruitment-staff' as RoleId },
           { label: 'Accounting Access', scope: 'Invoices, GST, PF/ESIC & C1–C8', tone: 'sage' as const, roleId: 'management-accounts' as RoleId },
         ].map((acc) => (
