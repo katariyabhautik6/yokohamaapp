@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { readFileAsDataUrl } from '../lib/fileDataUrl'
+import { readFileAsDataUrl } from '../lib/utils'
 import {
   readJson,
   writeJson,

@@ -2,8 +2,7 @@ import { useEffect } from 'react'
 import { AppProvider, useApp } from './context/AppContext'
 import { BrowserRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom'
 import { Layout } from './components/layout/Layout'
-import { ComingSoonDialog } from './components/ui/ComingSoonDialog'
-import { ToastViewport } from './components/ui/ToastViewport'
+import { ComingSoonDialog, ToastViewport } from './components/ui/Modal'
 import { LoginScreen, PinLoginModal } from './components/auth/PinLoginModal'
 
 // Page imports

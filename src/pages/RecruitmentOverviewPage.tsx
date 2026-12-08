@@ -11,7 +11,7 @@ import {
 import { useApp } from '../context/AppContext'
 import { useNavigate } from 'react-router-dom'
 import { Card, SectionCard } from '../components/ui/Card'
-import { IconTile } from '../components/ui/IconTile'
+import { IconTile } from '../components/ui/Badge'
 import { PageShell } from '../components/layout/PageShell'
 import { Button } from '../components/ui/Button'
 import { useRecruitmentStorage } from '../hooks/useRecruitmentStorage'

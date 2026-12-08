@@ -3,7 +3,7 @@ import { Users, UserPlus, Search, SortAsc, SortDesc, ChevronLeft, ChevronRight, 
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { useEmployeeMaster, type Employee } from '../hooks/useEmployeeMaster'
-import { readFileAsDataUrl } from '../lib/fileDataUrl'
+import { readFileAsDataUrl } from '../lib/utils'
 import { readJson, writeJson } from '../lib/storage'
 import { Avatar } from '../components/ui/Avatar'
 import { Button } from '../components/ui/Button'

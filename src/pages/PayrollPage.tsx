@@ -8,7 +8,7 @@ import { useCompanySiteData } from '../hooks/useEmployeeMaster'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
-import { ProgressBar } from '../components/ui/ProgressBar'
+import { ProgressBar } from '../components/ui/Badge'
 import { Select } from '../components/ui/Select'
 import { PageShell } from '../components/layout/PageShell'
 

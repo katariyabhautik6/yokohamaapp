@@ -1,7 +1,7 @@
 {
-  "name": "Yokohama HR Management",
-  "short_name": "Yokohama HR",
-  "description": "Enterprise HR, Attendance, Payroll, Recruitment and Compliance mobile workspace.",
+  "name": "Crown Pvt. Ltd. · Enterprise Suite",
+  "short_name": "Crown Pvt. Ltd.",
+  "description": "Crown Pvt. Ltd. Enterprise Suite — HR, Attendance, Payroll, Recruitment and Compliance mobile workspace.",
   "start_url": "/dashboard",
   "display": "standalone",
   "background_color": "#0D1219",
@@ -9,7 +9,7 @@
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/yokohama-logo.svg",
+      "src": "/crown-logo.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

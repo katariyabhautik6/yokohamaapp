@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback } from 'react'
-import { readFileAsDataUrl } from '../lib/fileDataUrl'
+import { readFileAsDataUrl } from '../lib/utils'
 import { readJson, writeJson } from '../lib/storage'
 import type { BankDetailExtended, BankDetailFormData, BankDetailWorkflowStatus, Company, WorkSite, Employee as EmployeeType } from '../types'
 

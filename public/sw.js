@@ -1,5 +1,5 @@
-const CACHE_NAME = 'yokohama-hr-v1'
-const CORE_ASSETS = ['/', '/index.html', '/manifest.json', '/yokohama-logo.svg']
+const CACHE_NAME = 'crown-enterprise-v1'
+const CORE_ASSETS = ['/', '/index.html', '/manifest.json', '/crown-logo.svg']
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
