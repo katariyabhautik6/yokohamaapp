@@ -4,6 +4,7 @@ node_modules/
 # Build output
 dist/
 dist-ssr/
+android/
 
 # TypeScript build cache
 *.tsbuildinfo
