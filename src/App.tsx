@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { AppProvider, useApp } from './context/AppContext'
-import { BrowserRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Layout } from './components/layout/Layout'
 import { ComingSoonDialog, ToastViewport } from './components/ui/Modal'
 import { LoginScreen, PinLoginModal } from './components/auth/PinLoginModal'
@@ -41,7 +41,7 @@ import { ReportsPage } from './pages/ReportsPage'
 import { MenuPage } from './pages/MenuPage'
 
 function AuthRouteSync() {
-  const { isLoggedOut, pinLoginOpen, setPinLoginOpen } = useApp()
+  const { isAuthenticated, isLoggedOut, pinLoginOpen, setPinLoginOpen } = useApp()
   const location = useLocation()
   const navigate = useNavigate()
 
@@ -50,13 +50,29 @@ function AuthRouteSync() {
       location.pathname === '/public-referral' ||
       location.pathname === '/apply' ||
       location.pathname === '/login'
-    if (isLoggedOut && !isPublic) {
+    if ((!isAuthenticated || isLoggedOut) && !isPublic) {
       if (pinLoginOpen) setPinLoginOpen(false)
       navigate('/login', { replace: true })
     }
-  }, [isLoggedOut, location.pathname, navigate, pinLoginOpen, setPinLoginOpen])
+  }, [isAuthenticated, isLoggedOut, location.pathname, navigate, pinLoginOpen, setPinLoginOpen])
 
   return null
+}
+
+function LoginRouteGuard() {
+  const { isAuthenticated } = useApp()
+  if (isAuthenticated) {
+    return <Navigate to="/dashboard" replace />
+  }
+  return <LoginScreen standalonePage />
+}
+
+function ProtectedLayout() {
+  const { isAuthenticated } = useApp()
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />
+  }
+  return <Layout />
 }
 
 function App() {
@@ -71,9 +87,9 @@ function App() {
           {/* Public referral / direct candidate application - outside main layout */}
           <Route path="public-referral" element={<PublicReferralPage />} />
           <Route path="apply" element={<PublicReferralPage />} />
-          <Route path="login" element={<LoginScreen standalonePage />} />
+          <Route path="login" element={<LoginRouteGuard />} />
 
-          <Route path="/" element={<Layout />}>
+          <Route path="/" element={<ProtectedLayout />}>
             <Route index element={<DashboardPage />} />
             <Route path="dashboard" element={<DashboardPage />} />
             <Route path="recruitment" element={<RecruitmentOverviewPage />} />

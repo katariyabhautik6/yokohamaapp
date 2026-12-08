@@ -1,4 +1,4 @@
-const CACHE_NAME = 'crown-enterprise-v1'
+const CACHE_NAME = 'crown-enterprise-v2'
 const CORE_ASSETS = ['/', '/index.html', '/manifest.json', '/crown-logo.svg']
 
 self.addEventListener('install', (event) => {
