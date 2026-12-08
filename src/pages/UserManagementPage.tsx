@@ -65,10 +65,22 @@ export function UserManagementPage() {
 
   const handleResetUserPin = (user: AppUserRecord) => {
     const nextPin = String(1000 + Math.floor(Math.random() * 8999))
+    const savedPins = readJson<Record<string, string>>('auth.pins', {}) || {}
+    const roleMap: Record<string, string> = {
+      Employee: 'YOK-EMP-108',
+      Supervisor: 'YOK-SUP-042',
+      'Recruitment Staff': 'YOK-REC-028',
+      HR: 'YOK-HR-009',
+      'Back Office': 'YOK-BO-014',
+      'Management/Accounts': 'YOK-MGT-003',
+      Admin: 'YOK-ADM-001',
+    }
+    const targetCode = roleMap[user.role] ?? user.email.toUpperCase()
+    writeJson('auth.pins', { ...savedPins, [targetCode]: nextPin, [user.email.toUpperCase()]: nextPin })
     notify({
       tone: 'success',
-      title: '4-Digit Login PIN Reset',
-      description: `Temporary PIN ${nextPin} issued for ${user.name} (existing session invalidated).`,
+      title: '4-Digit Login PIN Reset & Saved',
+      description: `New PIN ${nextPin} saved for ${user.name} (${targetCode}).`,
     })
   }
 

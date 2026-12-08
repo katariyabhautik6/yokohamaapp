@@ -3,6 +3,7 @@ import { Users, UserPlus, Search, SortAsc, SortDesc, ChevronLeft, ChevronRight, 
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { useEmployeeMaster, type Employee } from '../hooks/useEmployeeMaster'
+import { readFileAsDataUrl } from '../lib/fileDataUrl'
 import { readJson, writeJson } from '../lib/storage'
 import { Avatar } from '../components/ui/Avatar'
 import { Button } from '../components/ui/Button'
@@ -20,6 +21,7 @@ interface EmployeeDocumentRecord {
   name: string
   category: string
   uploadedAt: string
+  url?: string
 }
 
 export function EmployeesPage() {
@@ -62,13 +64,15 @@ export function EmployeesPage() {
   )
   const [docCategory, setDocCategory] = useState('Aadhaar / ID Card')
 
-  const handleUploadEmpDoc = (employeeId: string, file: File) => {
+  const handleUploadEmpDoc = async (employeeId: string, file: File) => {
+    const url = await readFileAsDataUrl(file)
     const nextDoc: EmployeeDocumentRecord = {
       id: `edoc-${Date.now().toString(36)}`,
       employeeId,
       name: file.name,
       category: docCategory,
       uploadedAt: new Date().toLocaleDateString('en-IN'),
+      url,
     }
     const updated = [nextDoc, ...empDocs]
     setEmpDocs(updated)
@@ -615,14 +619,21 @@ export function EmployeesPage() {
                   {empDocs
                     .filter((d) => d.employeeId === profileEmployee.id)
                     .map((doc) => (
-                      <div key={doc.id} className="flex items-center justify-between rounded-lg border border-line bg-canvas/50 px-3 py-2 text-xs">
-                        <div>
-                          <p className="font-semibold text-ink">{doc.name}</p>
+                      <div key={doc.id} className="flex items-center justify-between gap-2 rounded-lg border border-line bg-canvas/50 px-3 py-2 text-xs">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-ink truncate">{doc.name}</p>
                           <p className="text-[11px] text-muted">{doc.category} · {doc.uploadedAt}</p>
                         </div>
-                        <button type="button" onClick={() => handleRemoveEmpDoc(doc.id)} className="text-danger">
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        <div className="flex items-center gap-2 shrink-0">
+                          {doc.url && (
+                            <a href={doc.url} download={doc.name} className="font-semibold text-brand hover:underline">
+                              View
+                            </a>
+                          )}
+                          <button type="button" onClick={() => handleRemoveEmpDoc(doc.id)} className="text-danger">
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
                       </div>
                     ))}
                 </div>

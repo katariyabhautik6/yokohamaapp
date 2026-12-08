@@ -8,6 +8,7 @@ import { Card } from '../components/ui/Card'
 import { PageShell } from '../components/layout/PageShell'
 import { EmptyState } from '../components/ui/EmptyState'
 import { useRecruitmentStorage } from '../hooks/useRecruitmentStorage'
+import { readFileAsDataUrl } from '../lib/fileDataUrl'
 import { CandidateForm } from '../components/recruitment/CandidateForm'
 import { FollowUpForm } from '../components/recruitment/FollowUpForm'
 import { ShortlistForm } from '../components/recruitment/ShortlistForm'
@@ -229,10 +230,10 @@ export function CandidateProfilePage() {
                   type="file"
                   accept=".pdf,.doc,.docx"
                   className="hidden"
-                  onChange={(e) => {
+                  onChange={async (e) => {
                     const file = e.target.files?.[0]
                     if (!file) return
-                    const url = URL.createObjectURL(file)
+                    const url = await readFileAsDataUrl(file)
                     updateCandidate(candidate.id, { resumeFileName: file.name, resumeUrl: url })
                     notify({ tone: 'success', title: 'Resume uploaded', description: file.name })
                   }}
@@ -287,9 +288,10 @@ export function CandidateProfilePage() {
                     type="file"
                     accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
                     className="hidden"
-                    onChange={(e) => {
+                    onChange={async (e) => {
                       const file = e.target.files?.[0]
                       if (!file) return
+                      const url = await readFileAsDataUrl(file)
                       const nextDocs = [
                         ...(candidate.documents || []),
                         {
@@ -297,6 +299,7 @@ export function CandidateProfilePage() {
                           name: file.name,
                           category: docCategory,
                           uploadedAt: new Date().toLocaleDateString('en-IN'),
+                          url,
                         },
                       ]
                       updateCandidate(candidate.id, { documents: nextDocs })
@@ -313,17 +316,28 @@ export function CandidateProfilePage() {
                         <p className="font-medium text-ink truncate">{doc.name}</p>
                         <p className="text-[10px] text-muted">{doc.category} · {doc.uploadedAt}</p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const nextDocs = (candidate.documents || []).filter((d) => d.id !== doc.id)
-                          updateCandidate(candidate.id, { documents: nextDocs })
-                        }}
-                        className="text-danger hover:opacity-80"
-                        aria-label="Remove document"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {doc.url && (
+                          <a
+                            href={doc.url}
+                            download={doc.name}
+                            className="text-[11px] font-semibold text-brand hover:underline"
+                          >
+                            View
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const nextDocs = (candidate.documents || []).filter((d) => d.id !== doc.id)
+                            updateCandidate(candidate.id, { documents: nextDocs })
+                          }}
+                          className="text-danger hover:opacity-80"
+                          aria-label="Remove document"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -450,7 +464,7 @@ export function CandidateProfilePage() {
 
       {showFollowUp && (
         <FollowUpForm
-          initialData={undefined}
+          initialData={{ candidateId: candidate.id }}
           candidates={candidates}
           jobs={jobRequirements}
           onSave={(data) => {
@@ -465,7 +479,7 @@ export function CandidateProfilePage() {
 
       {showShortlist && (
         <ShortlistForm
-          initialData={undefined}
+          initialData={{ candidateId: candidate.id }}
           candidates={candidates}
           jobs={jobRequirements}
           onSave={(data) => {

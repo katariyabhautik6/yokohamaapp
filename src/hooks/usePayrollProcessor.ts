@@ -55,9 +55,13 @@ export function usePayrollProcessor() {
         ? monthMatchedAttendance
         : attendance.filter((a) => a.status !== 'pending')
 
+    const savedEntries =
+      readJson<PayrollEntry[]>(PAYROLL_ENTRIES_KEY, [], (v: unknown): v is PayrollEntry[] => Array.isArray(v)) || []
+
     return activeEmployees.map((emp) => {
-      // Find salary structure
+      // Find active salary structure
       const salaryStruct = salaryStructures.find((s) => {
+        if (!s.isActive) return false
         if (s.company && s.company !== emp.company) return false
         if (s.site && s.site !== emp.workSite) return false
         return true
@@ -82,9 +86,13 @@ export function usePayrollProcessor() {
         perDayRate > 0
           ? Math.round(effectivePaidDays * perDayRate)
           : Math.round((basicSalary / workingDays) * effectivePaidDays)
-      const totalAllowances = salaryStruct
+      const hraAllowance = salaryStruct?.allowanceHra || 0
+      const conveyanceAllowance = salaryStruct?.allowanceConveyance || 0
+      const specialAllowance = salaryStruct?.allowanceSpecial || 0
+      const extraAllowances = salaryStruct
         ? Object.values(salaryStruct.otherAllowances || {}).reduce((sum, v) => sum + (v || 0), 0)
         : 0
+      const totalAllowances = hraAllowance + conveyanceAllowance + specialAllowance + extraAllowances
 
       // Calculate deductions
       const pfDeduction = salaryStruct?.pfDeduction || 0
@@ -126,8 +134,18 @@ export function usePayrollProcessor() {
       const totalDeductions = pfDeduction + rationDeduction + otherDeductions + totalAdvanceDeduction
       const netPayable = Math.max(0, totalEarnings - totalDeductions)
 
+      const persisted = savedEntries.find(
+        (p) => p.payrollCycleId === cycleId && p.employeeId === emp.id,
+      )
+      const isCycleFinalized = cycle?.status === 'finalized'
+      const allowancesMap: Record<string, number> = {}
+      if (hraAllowance) allowancesMap.HRA = hraAllowance
+      if (conveyanceAllowance) allowancesMap.Conveyance = conveyanceAllowance
+      if (specialAllowance) allowancesMap.Special = specialAllowance
+      if (extraAllowances) allowancesMap.Other = extraAllowances
+
       return {
-        id: crypto.randomUUID(),
+        id: persisted?.id || `pe-${cycleId}-${emp.id}`,
         payrollCycleId: cycleId,
         employeeId: emp.id,
         employeeCode: emp.employeeCode,
@@ -140,7 +158,7 @@ export function usePayrollProcessor() {
         halfDays,
         leaveDays,
         basicSalary,
-        allowances: totalAllowances ? { 'Other': totalAllowances } : {},
+        allowances: allowancesMap,
         otherEarnings: {},
         totalEarnings,
         pfDeduction,
@@ -149,8 +167,8 @@ export function usePayrollProcessor() {
         advanceDeductions: totalAdvanceDeduction,
         totalDeductions,
         netPayable,
-        paymentStatus: 'pending',
-        status: 'processing',
+        paymentStatus: isCycleFinalized ? 'paid' : (persisted?.paymentStatus ?? 'pending'),
+        status: isCycleFinalized ? 'finalized' : (persisted?.status ?? 'processing'),
         // Store advance deduction details for tracking
         advanceDeductionDetails,
       }
@@ -230,11 +248,15 @@ export function usePayrollProcessor() {
   }, [])
 
   const finalizePayroll = useCallback((cycleId: string, userId: string) => {
+    const activeCount = employees.filter((e) => e.employmentStatus === 'active').length
     const updated = payrollCycles.map((c) =>
       c.id === cycleId
         ? {
             ...c,
             status: 'finalized' as PayrollStatus,
+            processed: activeCount || c.total || 1,
+            total: activeCount || c.total || 1,
+            progress: 100,
             finalizedBy: userId,
             finalizedAt: new Date().toISOString(),
           }
@@ -242,7 +264,17 @@ export function usePayrollProcessor() {
     )
     setPayrollCycles(updated)
     writeJson(PAYROLL_CYCLES_KEY, updated)
-  }, [payrollCycles])
+    const savedEntries =
+      readJson<PayrollEntry[]>(PAYROLL_ENTRIES_KEY, [], (v: unknown): v is PayrollEntry[] => Array.isArray(v)) || []
+    if (savedEntries.length > 0) {
+      writeJson(
+        PAYROLL_ENTRIES_KEY,
+        savedEntries.map((p) =>
+          p.payrollCycleId === cycleId ? { ...p, status: 'finalized', paymentStatus: 'paid' } : p,
+        ),
+      )
+    }
+  }, [employees, payrollCycles])
 
   return {
     payrollCycles,

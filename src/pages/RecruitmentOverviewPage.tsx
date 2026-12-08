@@ -15,7 +15,7 @@ import { IconTile } from '../components/ui/IconTile'
 import { PageShell } from '../components/layout/PageShell'
 import { Button } from '../components/ui/Button'
 import { useRecruitmentStorage } from '../hooks/useRecruitmentStorage'
-import { formatDate, STATUS_CONFIG, StatusBadge } from '../components/recruitment/recruitmentUtils'
+import { FOLLOWUP_STATUS_CONFIG, formatDate, STATUS_CONFIG, StatusBadge } from '../components/recruitment/recruitmentUtils'
 import type { ActivityKind } from '../types'
 
 export function RecruitmentOverviewPage() {
@@ -123,7 +123,7 @@ export function RecruitmentOverviewPage() {
                     {item.callStatus} • {formatDate(item.followUpDate)}
                   </p>
                 </div>
-                <StatusBadge status={item.callStatus} config={{}} />
+                <StatusBadge status={item.callStatus} config={FOLLOWUP_STATUS_CONFIG} />
               </div>
             ))
           ) : (

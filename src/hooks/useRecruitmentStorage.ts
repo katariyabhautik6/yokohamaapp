@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { readFileAsDataUrl } from '../lib/fileDataUrl'
 import {
   readJson,
   writeJson,
@@ -86,6 +87,15 @@ export function useRecruitmentStorage() {
       }
       const next = [candidate, ...candidates]
       saveCandidates(next)
+      if (form.resume) {
+        void readFileAsDataUrl(form.resume).then((dataUrl) => {
+          setCandidates((prev) => {
+            const updated = prev.map((c) => (c.id === candidate.id ? { ...c, resumeUrl: dataUrl } : c))
+            writeJson(STORAGE_KEYS.candidates, updated)
+            return updated
+          })
+        })
+      }
       return candidate
     },
     [candidates, saveCandidates],

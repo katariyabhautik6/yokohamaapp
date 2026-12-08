@@ -478,8 +478,8 @@ export function AdvanceSalaryPage() {
                       <div className="text-xs text-muted">{entry.employeeCode}</div>
                     </td>
                     <td className="px-4 py-3 min-w-0">
-                      <div className="text-sm">{entry.company}</div>
-                      <div className="text-xs text-muted">{entry.site}</div>
+                      <div className="text-sm">{companies.find((c) => c.id === entry.company)?.name ?? entry.company}</div>
+                      <div className="text-xs text-muted">{sites.find((s) => s.id === entry.site)?.name ?? entry.site}</div>
                     </td>
                     <td className="px-4 py-3 text-right font-medium text-ink min-w-0">{formatCurrency(entry.amount)}</td>
                     <td className="px-4 py-3 text-right min-w-0">
@@ -496,12 +496,28 @@ export function AdvanceSalaryPage() {
                           <Eye className="h-4 w-4" />
                         </Button>
                         {entry.status === 'pending' && (
-                          <Button size="icon-sm" variant="soft" title="Verify" onClick={() => verifyAdvance(entry.id, 'current-user')}>
+                          <Button
+                            size="icon-sm"
+                            variant="soft"
+                            title="Verify"
+                            onClick={() => {
+                              verifyAdvance(entry.id, 'current-user')
+                              notify({ tone: 'success', title: 'Advance verified', description: `${entry.employeeName} request verified.` })
+                            }}
+                          >
                             <CheckCircle className="h-4 w-4" />
                           </Button>
                         )}
                         {entry.status === 'verified' && (
-                          <Button size="icon-sm" variant="soft" title="Approve" onClick={() => approveAdvance(entry.id, 'current-user')}>
+                          <Button
+                            size="icon-sm"
+                            variant="soft"
+                            title="Approve"
+                            onClick={() => {
+                              approveAdvance(entry.id, 'current-user')
+                              notify({ tone: 'success', title: 'Advance approved', description: `${entry.employeeName} advance approved.` })
+                            }}
+                          >
                             <CheckCircle className="h-4 w-4 text-sage" />
                           </Button>
                         )}
@@ -689,7 +705,10 @@ export function AdvanceSalaryPage() {
                 </div>
                 <div>
                   <p className="text-xs text-muted">Company / Site</p>
-                  <p>{selectedEntry.company} / {selectedEntry.site}</p>
+                  <p>
+                    {companies.find((c) => c.id === selectedEntry.company)?.name ?? selectedEntry.company} /{' '}
+                    {sites.find((s) => s.id === selectedEntry.site)?.name ?? selectedEntry.site}
+                  </p>
                 </div>
                 <div>
                   <p className="text-xs text-muted">Advance Date</p>

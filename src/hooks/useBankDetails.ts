@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback } from 'react'
+import { readFileAsDataUrl } from '../lib/fileDataUrl'
 import { readJson, writeJson } from '../lib/storage'
 import type { BankDetailExtended, BankDetailFormData, BankDetailWorkflowStatus, Company, WorkSite, Employee as EmployeeType } from '../types'
 
@@ -133,6 +134,13 @@ export function useBankDetails() {
     // Update history with correct ID
     newDetail.history[0].bankDetailId = newDetail.id
 
+    if (data.document) {
+      void readFileAsDataUrl(data.document).then((dataUrl) => {
+        const current = readJson<BankDetailExtended[]>(BANK_DETAILS_KEY, [], (v: unknown): v is BankDetailExtended[] => Array.isArray(v)) || []
+        saveDetails(current.map((d) => (d.id === newDetail.id ? { ...d, documentUrl: dataUrl } : d)))
+      })
+    }
+
     const allDetails = readJson<BankDetailExtended[]>(BANK_DETAILS_KEY, [], (v: unknown): v is BankDetailExtended[] => Array.isArray(v)) || []
     const updated = [...allDetails.filter(d => d.employeeId !== employee.id), newDetail]
     saveDetails(updated)
@@ -240,10 +248,10 @@ export function useBankDetails() {
       throw new Error('Verified bank details cannot be updated directly. Mark as update-required first.')
     }
 
-    // Validate account numbers if both provided
-    if (data.accountNumber && data.confirmAccountNumber) {
-      if (!validateAccountNumbersMatch(data.accountNumber, data.confirmAccountNumber)) {
-        throw new Error('Account numbers do not match')
+    // Validate account numbers whenever either field is filled during edit
+    if (data.accountNumber || data.confirmAccountNumber) {
+      if (!data.accountNumber || !data.confirmAccountNumber || !validateAccountNumbersMatch(data.accountNumber, data.confirmAccountNumber)) {
+        throw new Error('Both Account Number and Confirm Account Number must match')
       }
     }
 
@@ -288,6 +296,12 @@ export function useBankDetails() {
         : d
     )
     saveDetails(updated)
+    if (data.document) {
+      void readFileAsDataUrl(data.document).then((dataUrl) => {
+        const current = readJson<BankDetailExtended[]>(BANK_DETAILS_KEY, [], (v: unknown): v is BankDetailExtended[] => Array.isArray(v)) || []
+        saveDetails(current.map((d) => (d.id === id ? { ...d, documentUrl: dataUrl } : d)))
+      })
+    }
   }, [saveDetails])
 
   // Mark as update required

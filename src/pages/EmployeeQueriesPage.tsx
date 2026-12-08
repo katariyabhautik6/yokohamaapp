@@ -47,8 +47,10 @@ export function EmployeeQueriesPage() {
   const [isInternalReply, setIsInternalReply] = useState(false)
   const [isAssignOpen, setIsAssignOpen] = useState(false)
   const [assignTo, setAssignTo] = useState('')
+  const [assignNote, setAssignNote] = useState('')
   const [isStatusOpen, setIsStatusOpen] = useState(false)
   const [newStatus, setNewStatus] = useState('')
+  const [statusChangeNote, setStatusChangeNote] = useState('')
 
   // Form state
   const [formData, setFormData] = useState<QueryFormData>({
@@ -171,8 +173,12 @@ export function EmployeeQueriesPage() {
   const handleAssignQuery = () => {
     if (selectedQuery && assignTo.trim()) {
       assignQuery(selectedQuery.id, assignTo)
+      if (assignNote.trim()) {
+        addReply(selectedQuery.id, 'System', 'staff', `Assigned to ${assignTo}: ${assignNote.trim()}`, true)
+      }
       setIsAssignOpen(false)
       setAssignTo('')
+      setAssignNote('')
     }
   }
 
@@ -180,8 +186,12 @@ export function EmployeeQueriesPage() {
   const handleStatusChange = () => {
     if (selectedQuery && newStatus) {
       updateQueryStatus(selectedQuery.id, newStatus as any, 'current-user')
+      if (statusChangeNote.trim()) {
+        addReply(selectedQuery.id, 'System', 'staff', `Status changed to ${newStatus}: ${statusChangeNote.trim()}`, true)
+      }
       setIsStatusOpen(false)
       setNewStatus('')
+      setStatusChangeNote('')
     }
   }
 
@@ -585,9 +595,9 @@ export function EmployeeQueriesPage() {
                 </div>
                 <div>
                   <p className="text-xs text-muted">Status</p>
-                  <span className={`text-${getStatusTone(selectedQuery.status)} font-medium text-sm`}>
+                  <Badge tone={STATUS_TONES[selectedQuery.status] ?? 'neutral'} dot>
                     {selectedQuery.status}
-                  </span>
+                  </Badge>
                 </div>
                 <div>
                   <p className="text-xs text-muted">Created</p>
@@ -665,6 +675,8 @@ export function EmployeeQueriesPage() {
           <div className="mt-4">
             <p className="text-xs text-muted mb-1">Reason for assignment</p>
             <textarea
+              value={assignNote}
+              onChange={(e) => setAssignNote(e.target.value)}
               className="flex h-16 w-full rounded-xl border bg-surface px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand/30"
               placeholder="Assignment reason..."
             />
@@ -692,6 +704,8 @@ export function EmployeeQueriesPage() {
           </Select>
           <p className="text-xs text-muted mb-1">Reason for status change</p>
           <textarea
+            value={statusChangeNote}
+            onChange={(e) => setStatusChangeNote(e.target.value)}
             className="flex h-16 w-full rounded-xl border bg-surface px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand/30"
             placeholder="Status change reason..."
           />

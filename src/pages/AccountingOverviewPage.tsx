@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowRight, BookOpen, ChevronRight, Download, FileText, FolderCheck, Percent, Plus, Receipt, ShieldCheck, Wallet } from 'lucide-react'
+import { ArrowRight, BookOpen, ChevronRight, Download, FileText, FolderCheck, Percent, Plus, Receipt, ShieldCheck, Trash2, Wallet } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import type { ComplianceDocRecord, GstRecord, InvoiceRecord, PfEsicRecord } from '../data/seedDemoWorkspace'
@@ -105,6 +105,20 @@ export function AccountingOverviewPage() {
     setExpTitle('')
     setExpAmount('')
     notify({ tone: 'success', title: 'Expense recorded', description: `${next.title} (${formatINR(next.amount)}) saved.` })
+  }
+
+  const handleDeletePayment = (id: string) => {
+    const updated = payments.filter((p) => p.id !== id)
+    setPayments(updated)
+    writeJson('accounting.payments', updated)
+    notify({ tone: 'info', title: 'Payment record removed' })
+  }
+
+  const handleDeleteExpense = (id: string) => {
+    const updated = expenses.filter((e) => e.id !== id)
+    setExpenses(updated)
+    writeJson('accounting.expenses', updated)
+    notify({ tone: 'info', title: 'Expense record removed' })
   }
 
   const handleExportFinancialReport = () => {
@@ -276,12 +290,17 @@ export function AccountingOverviewPage() {
             </Button>
           </div>
           {payments.map((p) => (
-            <div key={p.id} className="flex items-center justify-between rounded-xl border border-line bg-canvas/50 px-3 py-2.5 text-xs">
-              <div>
-                <p className="font-semibold text-ink">{p.reference} · {p.party}</p>
+            <div key={p.id} className="flex items-center justify-between gap-2 rounded-xl border border-line bg-canvas/50 px-3 py-2.5 text-xs">
+              <div className="min-w-0">
+                <p className="font-semibold text-ink truncate">{p.reference} · {p.party}</p>
                 <p className="text-muted">{p.date} · Mode: {p.mode}</p>
               </div>
-              <span className="font-display text-sm font-bold text-sage">{formatINR(p.amount)}</span>
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="font-display text-sm font-bold text-sage">{formatINR(p.amount)}</span>
+                <button type="button" onClick={() => handleDeletePayment(p.id)} className="text-danger hover:opacity-80" aria-label="Delete payment">
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
           ))}
         </Card>
@@ -297,12 +316,17 @@ export function AccountingOverviewPage() {
             </Button>
           </div>
           {expenses.map((ex) => (
-            <div key={ex.id} className="flex items-center justify-between rounded-xl border border-line bg-canvas/50 px-3 py-2.5 text-xs">
-              <div>
-                <p className="font-semibold text-ink">{ex.title}</p>
-                <p className="text-muted">{ex.category} · {ex.workSite} · {ex.date}</p>
+            <div key={ex.id} className="flex items-center justify-between gap-2 rounded-xl border border-line bg-canvas/50 px-3 py-2.5 text-xs">
+              <div className="min-w-0">
+                <p className="font-semibold text-ink truncate">{ex.title}</p>
+                <p className="text-muted truncate">{ex.category} · {ex.workSite} · {ex.date}</p>
               </div>
-              <span className="font-display text-sm font-bold text-danger">-{formatINR(ex.amount)}</span>
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="font-display text-sm font-bold text-danger">-{formatINR(ex.amount)}</span>
+                <button type="button" onClick={() => handleDeleteExpense(ex.id)} className="text-danger hover:opacity-80" aria-label="Delete expense">
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
           ))}
         </Card>

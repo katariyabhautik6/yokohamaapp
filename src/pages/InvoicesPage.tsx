@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { FileText, Plus } from 'lucide-react'
+import { Download, FileText, Plus } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import type { InvoiceRecord } from '../data/seedDemoWorkspace'
@@ -55,6 +55,22 @@ export function InvoicesPage() {
     writeJson('accounting.invoices', updated)
   }
 
+  const handleExportCsv = () => {
+    const rows = [
+      ['Invoice Number', 'Client Company', 'Work Site', 'Billing Period', 'Amount (INR)', 'Due Date', 'Status'],
+      ...invoices.map((i) => [i.invoiceNumber, i.clientCompany, i.workSite, i.billingPeriod, i.amount, i.dueDate, i.status]),
+    ]
+    const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'yokohama-invoices.csv'
+    link.click()
+    URL.revokeObjectURL(url)
+    notify({ tone: 'success', title: 'Invoices exported', description: `${invoices.length} invoice records downloaded.` })
+  }
+
   return (
     <PageShell
       title="Invoices & Billing"
@@ -65,6 +81,9 @@ export function InvoicesPage() {
       <div className="flex flex-wrap items-center gap-2 mb-5">
         <Button variant="primary" onClick={() => setOpen(true)}>
           <Plus className="h-4 w-4 mr-2" /> Create Invoice
+        </Button>
+        <Button variant="secondary" onClick={handleExportCsv}>
+          <Download className="h-4 w-4 mr-2" /> Export CSV
         </Button>
         <Button onClick={() => navigate('/accounting')}>Back to Overview</Button>
       </div>

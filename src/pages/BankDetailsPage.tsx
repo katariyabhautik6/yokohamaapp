@@ -411,9 +411,9 @@ export function BankDetailsPage() {
                       <div className="text-sm">{detail.ifscCode || '-'}</div>
                     </td>
                     <td className="px-4 py-3 min-w-0">
-                      <span className={`text-${getStatusTone(detail.status)} font-medium text-sm`}>
+                      <Badge tone={STATUS_TONES[detail.status] ?? 'neutral'} dot>
                         {detail.status}
-                      </span>
+                      </Badge>
                     </td>
                     <td className="px-4 py-3 text-center min-w-0">
                       <div className="flex items-center justify-center gap-1">
@@ -554,6 +554,19 @@ export function BankDetailsPage() {
             </div>
 
             <div className="md:col-span-2">
+              <label className="text-xs text-muted mb-1 block">Passbook / Cancelled Cheque Proof (Optional)</label>
+              <input
+                type="file"
+                accept=".pdf,.jpg,.jpeg,.png"
+                onChange={(e) => setFormData(prev => ({ ...prev, document: e.target.files?.[0] }))}
+                className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs text-ink"
+              />
+              {formData.document && (
+                <p className="mt-1 text-[11px] text-sage font-medium">Selected: {formData.document.name}</p>
+              )}
+            </div>
+
+            <div className="md:col-span-2">
               <label className="text-xs text-muted mb-1 block">Company</label>
               <Input value={formData.company} readOnly />
             </div>
@@ -600,14 +613,28 @@ export function BankDetailsPage() {
                 </div>
                 <div>
                   <p className="text-xs text-muted">Status</p>
-                  <span className={`text-${getStatusTone(selectedDetail.status)} font-medium text-sm`}>
+                  <Badge tone={STATUS_TONES[selectedDetail.status] ?? 'neutral'} dot>
                     {selectedDetail.status}
-                  </span>
+                  </Badge>
                 </div>
                 <div>
                   <p className="text-xs text-muted">Created</p>
                   <p>{new Date(selectedDetail.createdAt).toLocaleDateString()}</p>
                 </div>
+                {selectedDetail.documentFileName && (
+                  <div className="md:col-span-2 flex items-center justify-between rounded-xl border border-line bg-canvas/50 px-3 py-2 text-xs">
+                    <span className="truncate font-medium text-ink">{selectedDetail.documentFileName}</span>
+                    {selectedDetail.documentUrl && (
+                      <a
+                        href={selectedDetail.documentUrl}
+                        download={selectedDetail.documentFileName}
+                        className="font-semibold text-brand hover:underline shrink-0 ml-2"
+                      >
+                        Download Proof
+                      </a>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div>

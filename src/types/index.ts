@@ -186,6 +186,7 @@ export interface CandidateDocument {
   name: string
   category: string
   uploadedAt: string
+  url?: string
 }
 
 export interface Candidate {

@@ -67,8 +67,8 @@ export function PayslipsPage() {
       ...payrollEntries.map((e) => [
         e.employeeCode,
         e.employeeName,
-        e.company,
-        e.workSite,
+        companyLabel(e.company),
+        siteLabel(e.workSite),
         e.presentDays,
         e.totalEarnings,
         e.totalDeductions,
@@ -327,7 +327,7 @@ export function PayslipsPage() {
                           <Button variant="ghost" size="icon" onClick={() => setSelectedEntry(entry)} title="Preview Payslip">
                             <Eye className="h-4 w-4" />
                           </Button>
-                          <Button variant="ghost" size="icon" onClick={() => window.print()} title="Print">
+                          <Button variant="ghost" size="icon" onClick={() => handleDownloadPdf(entry)} title="Print / Save Payslip">
                             <Printer className="h-4 w-4" />
                           </Button>
                           <Button variant="ghost" size="icon" onClick={() => handleDownloadPdf(entry)} title="Download PDF / Print">

@@ -89,8 +89,9 @@ export function TopNav() {
 
   useEffect(() => {
     const handlePointerDown = (event: MouseEvent) => {
-      const target = event.target as Node
-      if (profileRef.current && !profileRef.current.contains(target)) {
+      const target = event.target as HTMLElement | null
+      // Do not close mobile bottom-sheet modal (which portals into document.body outside profileRef)
+      if (profileRef.current && !profileRef.current.contains(target) && !target?.closest('[role="dialog"]')) {
         setProfileOpen(false)
       }
       if (notifRef.current && !notifRef.current.contains(target)) {

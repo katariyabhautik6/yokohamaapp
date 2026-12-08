@@ -8,6 +8,7 @@ import { Modal } from '../components/ui/Modal'
 import { Select } from '../components/ui/Select'
 import { Badge } from '../components/ui/Badge'
 import { Card } from '../components/ui/Card'
+import { Toggle } from '../components/ui/Toggle'
 import { PageShell } from '../components/layout/PageShell'
 import { EmptyState } from '../components/ui/EmptyState'
 
@@ -36,6 +37,7 @@ export function SalaryStructuresPage() {
   const [formConveyance, setFormConveyance] = useState('')
   const [formPf, setFormPf] = useState('')
   const [formRation, setFormRation] = useState('')
+  const [formActive, setFormActive] = useState(true)
 
   const openAdd = () => {
     setEditingId(null)
@@ -48,6 +50,7 @@ export function SalaryStructuresPage() {
     setFormConveyance('')
     setFormPf('')
     setFormRation('')
+    setFormActive(true)
     setShowForm(true)
   }
 
@@ -62,6 +65,7 @@ export function SalaryStructuresPage() {
     setFormConveyance(String(st.allowanceConveyance || ''))
     setFormPf(String(st.pfDeduction || ''))
     setFormRation(String(st.rationDeduction || ''))
+    setFormActive(st.isActive !== false)
     setShowForm(true)
   }
 
@@ -91,7 +95,7 @@ export function SalaryStructuresPage() {
       allowanceConveyance: parseFloat(formConveyance) || 0,
       pfDeduction: parseFloat(formPf) || 0,
       rationDeduction: parseFloat(formRation) || 0,
-      isActive: true,
+      isActive: formActive,
     }
     if (editingId) {
       updateStructure(editingId, payload)
@@ -317,6 +321,14 @@ export function SalaryStructuresPage() {
             <span className="font-display text-sm font-bold text-sage tabular-nums">
               ₹{Math.max(0, (parseFloat(formBasic) || 0) + (parseFloat(formHra) || 0) + (parseFloat(formConveyance) || 0) - (parseFloat(formPf) || 0) - (parseFloat(formRation) || 0)).toLocaleString('en-IN')}
             </span>
+          </div>
+          <div className="sm:col-span-2">
+            <Toggle
+              checked={formActive}
+              onChange={setFormActive}
+              label="Active Structure"
+              description="Only active structures are applied during payroll calculation"
+            />
           </div>
         </div>
       </Modal>

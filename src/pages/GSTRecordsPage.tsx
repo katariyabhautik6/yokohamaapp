@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Percent, Plus } from 'lucide-react'
+import { Download, Percent, Plus } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import type { GstRecord } from '../data/seedDemoWorkspace'
@@ -55,6 +55,22 @@ export function GSTRecordsPage() {
     writeJson('accounting.gst', updated)
   }
 
+  const handleExportCsv = () => {
+    const rows = [
+      ['Period', 'Return Type', 'Company', 'Taxable Value', 'GST (18%)', 'Due Date', 'Status'],
+      ...records.map((r) => [r.period, r.returnType, r.company, r.taxableValue, r.gstAmount, r.dueDate, r.status]),
+    ]
+    const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'yokohama-gst-records.csv'
+    link.click()
+    URL.revokeObjectURL(url)
+    notify({ tone: 'success', title: 'GST Records Exported', description: `${records.length} records downloaded.` })
+  }
+
   return (
     <PageShell
       title="GST Records"
@@ -65,6 +81,9 @@ export function GSTRecordsPage() {
       <div className="flex flex-wrap items-center gap-2 mb-5">
         <Button variant="primary" onClick={() => setOpen(true)}>
           <Plus className="h-4 w-4 mr-2" /> Add GST Record
+        </Button>
+        <Button variant="secondary" onClick={handleExportCsv}>
+          <Download className="h-4 w-4 mr-2" /> Export GST CSV
         </Button>
         <Button onClick={() => navigate('/accounting')}>Back to Overview</Button>
       </div>

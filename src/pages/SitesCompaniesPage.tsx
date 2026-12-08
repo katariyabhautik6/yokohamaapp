@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Building2, MapPin, Plus } from 'lucide-react'
+import { Building2, MapPin, Plus, Trash2 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { readJson, writeJson } from '../lib/storage'
 import type { Company, WorkSite } from '../types'
@@ -35,6 +35,22 @@ export function SitesCompaniesPage() {
   const [compAddress, setCompAddress] = useState('')
 
   const companyLabel = (id: string) => companies.find((c) => c.id === id)?.name ?? id
+
+  const handleDeleteCompany = (id: string, name: string) => {
+    if (!window.confirm(`Remove company "${name}"?`)) return
+    const updated = companies.filter((c) => c.id !== id)
+    setCompanies(updated)
+    writeJson('hr.companies', updated)
+    notify({ tone: 'info', title: 'Company removed', description: name })
+  }
+
+  const handleDeleteSite = (id: string, name: string) => {
+    if (!window.confirm(`Remove work site "${name}"?`)) return
+    const updated = sites.filter((s) => s.id !== id)
+    setSites(updated)
+    writeJson('hr.sites', updated)
+    notify({ tone: 'info', title: 'Work site removed', description: name })
+  }
 
   const handleAddSite = () => {
     if (!siteName.trim() || !siteCode.trim() || !siteCompany) return
@@ -118,7 +134,17 @@ export function SitesCompaniesPage() {
             </div>
             <div className="pt-2 border-t border-line/70 flex items-center justify-between text-xs text-muted">
               <span>GST: {comp.gstNumber || 'N/A'}</span>
-              <span>{sites.filter((s) => s.company === comp.id).length} sites</span>
+              <div className="flex items-center gap-2">
+                <span>{sites.filter((s) => s.company === comp.id).length} sites</span>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteCompany(comp.id, comp.name)}
+                  className="text-danger hover:opacity-80"
+                  aria-label={`Delete ${comp.name}`}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
           </Card>
         ))}
@@ -144,7 +170,17 @@ export function SitesCompaniesPage() {
               </div>
               <div className="flex items-center justify-between text-[11px] text-muted pt-1 border-t border-line/70">
                 <span className="truncate">Manager: <strong className="text-ink">{site.siteManager || '—'}</strong></span>
-                <span className="truncate ml-2">{site.address || '—'}</span>
+                <div className="flex items-center gap-2">
+                  <span className="truncate ml-2">{site.address || '—'}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteSite(site.id, site.name)}
+                    className="text-danger hover:opacity-80 shrink-0"
+                    aria-label={`Delete ${site.name}`}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
             </Card>
           ))}
@@ -160,6 +196,7 @@ export function SitesCompaniesPage() {
                 <th>Site Manager</th>
                 <th>Address</th>
                 <th>Attendance Rate</th>
+                <th className="text-right">Action</th>
               </tr>
             </thead>
             <tbody>
@@ -179,6 +216,16 @@ export function SitesCompaniesPage() {
                   <td className="text-xs text-muted">{site.address || '—'}</td>
                   <td>
                     <Badge tone="sage">{site.attendanceRate ?? 94}%</Badge>
+                  </td>
+                  <td className="text-right">
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteSite(site.id, site.name)}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-danger hover:bg-danger/10"
+                      aria-label={`Delete ${site.name}`}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
                   </td>
                 </tr>
               ))}

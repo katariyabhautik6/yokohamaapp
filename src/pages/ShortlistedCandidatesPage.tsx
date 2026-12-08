@@ -273,7 +273,27 @@ export function ShortlistedCandidatesPage() {
                     <StatusBadge status={s.interviewStatus} config={INTERVIEW_STATUS_CONFIG} />
                   </td>
                   <td className="border-b border-line/70 px-5 py-4 align-middle text-right min-w-0">
-                    <div className="flex items-center justify-end gap-2">
+                    <div className="flex items-center justify-end gap-1.5">
+                      <Button
+                        variant="soft"
+                        size="sm"
+                        onClick={() => {
+                          updateShortlistInterviewStatus(s.id, 'passed')
+                          notify({ tone: 'success', title: 'Candidate Selected', description: `${s.candidateName} marked Selected.` })
+                        }}
+                      >
+                        Select
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          updateShortlistInterviewStatus(s.id, 'failed')
+                          notify({ tone: 'info', title: 'Marked Rejected', description: `${s.candidateName} marked Rejected.` })
+                        }}
+                      >
+                        Reject
+                      </Button>
                       <Button variant="ghost" size="icon-sm" onClick={() => handleEdit(s.id)} aria-label="Edit">
                         <Edit2 className="h-4 w-4" />
                       </Button>

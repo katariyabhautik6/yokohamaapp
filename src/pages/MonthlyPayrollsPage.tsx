@@ -314,8 +314,8 @@ export function MonthlyPayrollsPage() {
                       {entry.employeeName} ({entry.employeeCode})
                     </td>
                     <td className="px-4 py-3 min-w-0">
-                      <div className="text-sm">{entry.company}</div>
-                      <div className="text-xs text-muted">{entry.workSite}</div>
+                      <div className="text-sm">{companies.find((c) => c.id === entry.company)?.name ?? entry.company}</div>
+                      <div className="text-xs text-muted">{sites.find((s) => s.id === entry.workSite)?.name ?? entry.workSite}</div>
                     </td>
                     <td className="px-4 py-3 text-right font-medium text-ink min-w-0">{formatCurrency(entry.basicSalary)}</td>
                     <td className="px-4 py-3 text-right font-medium text-ink min-w-0">{formatCurrency(entry.netPayable)}</td>
