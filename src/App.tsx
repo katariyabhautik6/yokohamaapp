@@ -1,5 +1,6 @@
-import { AppProvider } from './context/AppContext'
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { useEffect } from 'react'
+import { AppProvider, useApp } from './context/AppContext'
+import { BrowserRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom'
 import { Layout } from './components/layout/Layout'
 import { ComingSoonDialog } from './components/ui/ComingSoonDialog'
 import { ToastViewport } from './components/ui/ToastViewport'
@@ -40,12 +41,32 @@ import { NotificationsPage } from './pages/NotificationsPage'
 import { ReportsPage } from './pages/ReportsPage'
 import { MenuPage } from './pages/MenuPage'
 
+function AuthRouteSync() {
+  const { isLoggedOut, pinLoginOpen, setPinLoginOpen } = useApp()
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    const isPublic =
+      location.pathname === '/public-referral' ||
+      location.pathname === '/apply' ||
+      location.pathname === '/login'
+    if (isLoggedOut && !isPublic) {
+      if (pinLoginOpen) setPinLoginOpen(false)
+      navigate('/login', { replace: true })
+    }
+  }, [isLoggedOut, location.pathname, navigate, pinLoginOpen, setPinLoginOpen])
+
+  return null
+}
+
 function App() {
   return (
     <AppProvider>
       <ComingSoonDialog />
       <ToastViewport />
       <BrowserRouter>
+        <AuthRouteSync />
         <PinLoginModal />
         <Routes>
           {/* Public referral / direct candidate application - outside main layout */}

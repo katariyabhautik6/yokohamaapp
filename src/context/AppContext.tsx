@@ -507,8 +507,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(() => {
     setIsAuthenticated(false)
-    setIsLoggedOut(false)
-    setPinLoginOpen(true)
+    setIsLoggedOut(true)
+    setPinLoginOpen(false)
     notify({
       tone: 'info',
       title: 'Signed out',
