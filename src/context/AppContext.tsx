@@ -379,6 +379,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setPreferences({ ...demoPreferences })
     setQuickEntries([])
     setHiddenModules([])
+    writeJson('auth.pins', DEFAULT_PINS)
+    writeJson('auth.passwords', {})
     setSidebarCollapsed(false)
     setActiveRoleId(DEFAULT_ROLE_ID)
     setMobileNavOpen(false)
@@ -445,12 +447,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       const code = role.profile.employeeCode.toUpperCase()
       const savedPins = readJson<Record<string, string>>('auth.pins', DEFAULT_PINS)
+      const savedPasswords = readJson<Record<string, string>>('auth.passwords', {})
       const expectedPin = savedPins[code] ?? DEFAULT_PINS[code] ?? '1234'
-      const expectedPassword = DEFAULT_ROLE_CREDENTIALS[role.id]?.password ?? expectedPin
+      const expectedPassword = savedPasswords[code] ?? DEFAULT_ROLE_CREDENTIALS[role.id]?.password ?? expectedPin
       if (cleanSecret !== expectedPassword && cleanSecret !== expectedPin) {
         return {
           ok: false,
-          message: `Incorrect password. Use ${expectedPassword} (or PIN ${expectedPin}) for ${role.name}.`,
+          message: `Incorrect password or PIN for ${role.name}.`,
         }
       }
       setActiveRoleId(role.id)
@@ -468,25 +471,38 @@ export function AppProvider({ children }: { children: ReactNode }) {
   )
 
   const changePin = useCallback(
-    (currentPin: string, newPin: string) => {
+    (currentSecret: string, newSecret: string) => {
       const code = activeRole.profile.employeeCode.toUpperCase()
       const savedPins = readJson<Record<string, string>>('auth.pins', DEFAULT_PINS)
-      const expected = savedPins[code] ?? DEFAULT_PINS[code] ?? '1234'
-      if (currentPin.trim() !== expected) {
-        return { ok: false, message: 'Current PIN does not match.' }
+      const savedPasswords = readJson<Record<string, string>>('auth.passwords', {})
+      const expectedPin = savedPins[code] ?? DEFAULT_PINS[code] ?? '1234'
+      const expectedPassword =
+        savedPasswords[code] ?? DEFAULT_ROLE_CREDENTIALS[activeRole.id]?.password ?? expectedPin
+      const trimmedCurrent = currentSecret.trim()
+      const trimmedNew = newSecret.trim()
+
+      if (trimmedCurrent !== expectedPin && trimmedCurrent !== expectedPassword) {
+        return { ok: false, message: 'Current Password or 4-digit PIN does not match.' }
       }
-      if (!/^\d{4}$/.test(newPin.trim())) {
-        return { ok: false, message: 'New PIN / Password must be 4 digits (e.g. 4321).' }
+      if (trimmedNew.length < 4) {
+        return {
+          ok: false,
+          message: 'New Password or PIN must be at least 4 characters (or 4 digits).',
+        }
       }
-      writeJson('auth.pins', { ...DEFAULT_PINS, ...savedPins, [code]: newPin.trim() })
+      if (/^\d{4}$/.test(trimmedNew)) {
+        writeJson('auth.pins', { ...DEFAULT_PINS, ...savedPins, [code]: trimmedNew })
+      } else {
+        writeJson('auth.passwords', { ...savedPasswords, [code]: trimmedNew })
+      }
       notify({
         tone: 'success',
-        title: 'PIN updated',
-        description: `Login PIN changed for ${code}.`,
+        title: /^\d{4}$/.test(trimmedNew) ? 'Login PIN updated' : 'Login password updated',
+        description: `Credentials saved for ${activeRole.userName} (${code}).`,
       })
-      return { ok: true, message: 'PIN updated' }
+      return { ok: true, message: 'Credentials updated' }
     },
-    [activeRole.profile.employeeCode, notify],
+    [activeRole.id, activeRole.profile.employeeCode, activeRole.userName, notify],
   )
 
   const logout = useCallback(() => {

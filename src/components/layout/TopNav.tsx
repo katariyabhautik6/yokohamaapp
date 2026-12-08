@@ -195,7 +195,26 @@ export function TopNav() {
   const activeRoleMeta = getRoleVisualMeta(activeRole.id)
   const ActiveRoleIcon = activeRoleMeta.icon
 
-  const profileInnerContent = (
+  const profileInnerContent = !isAuthenticated ? (
+    <div className="p-4 border-b border-line bg-canvas/50">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#141F2E] via-[#1B2C40] to-[#0E1622] text-white p-4 shadow-pop border border-white/10">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#F26522] via-[#FF8A4C] to-[#F26522]" />
+        <div className="flex items-center gap-3">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#F26522]/20 border border-[#F26522]/40 text-[#FFA574]">
+            <User className="h-5 w-5" aria-hidden />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-base font-bold text-white truncate">
+              Not Signed In
+            </p>
+            <p className="text-[11px] text-white/75 leading-snug mt-0.5">
+              Select your role on Sign In to view your profile details.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  ) : (
     <div className="p-3.5 space-y-3 border-b border-line bg-canvas/50">
       {/* Compact Yokohama Verified Staff Pass */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#141F2E] via-[#1B2C40] to-[#0E1622] text-white p-3.5 shadow-pop border border-white/10">
@@ -225,7 +244,7 @@ export function TopNav() {
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="inline-flex items-center gap-1 rounded-full bg-[#F26522]/20 border border-[#F26522]/40 px-2 py-0.5 text-[10.5px] font-semibold text-[#FFA574]">
                 <ActiveRoleIcon className="h-3 w-3 shrink-0" aria-hidden />
-                <span>{isAuthenticated ? activeRole.name : 'Guest (All Modules)'}</span>
+                <span>{activeRole.name}</span>
               </span>
               <span className="rounded-md bg-white/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-white/90">
                 {activeRole.profile.employeeCode}
@@ -268,7 +287,69 @@ export function TopNav() {
     </div>
   )
 
-  const profileTabBody = (
+  const profileTabBody = !isAuthenticated ? (
+    <div className="space-y-3">
+      <div className="rounded-2xl border border-dashed border-line bg-canvas/60 p-4 text-center space-y-3">
+        <p className="text-xs text-muted leading-relaxed">
+          Profile details such as Employee ID, Department, Work Site, and Contact info appear after signing in with your role.
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            setProfileOpen(false)
+            setPinLoginOpen(true)
+          }}
+          className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-brand hover:bg-brand-hover px-3.5 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors cursor-pointer"
+        >
+          <KeyRound className="h-3.5 w-3.5" aria-hidden />
+          <span>Select Role &amp; Sign In</span>
+        </button>
+      </div>
+
+      <div className="rounded-xl border border-line bg-surface p-3 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-ink">Appearance</span>
+          <div className="inline-flex rounded-xl border border-line bg-canvas p-0.5">
+            {([
+              { id: 'light', label: 'Light', icon: Sun },
+              { id: 'dark', label: 'Dark', icon: Moon },
+              { id: 'system', label: 'System', icon: Monitor },
+            ] as const).map((mode) => {
+              const Icon = mode.icon
+              const active = theme === mode.id
+              return (
+                <button
+                  key={mode.id}
+                  type="button"
+                  onClick={() => setTheme(mode.id)}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold ${active ? 'bg-brand text-white' : 'text-muted'}`}
+                >
+                  <Icon className="h-3 w-3" />
+                  <span>{mode.label}</span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-2 pt-2 border-t border-line/60">
+          <span className="text-xs font-semibold text-ink">Language</span>
+          <div className="inline-flex rounded-xl border border-line bg-canvas p-0.5">
+            {(['en', 'simple-hi', 'gu'] as const).map((lang) => (
+              <button
+                key={lang}
+                type="button"
+                onClick={() => setLanguage(lang)}
+                className={`rounded-lg px-2 py-1 text-[11px] font-semibold ${language === lang ? 'bg-brand text-white' : 'text-muted'}`}
+              >
+                {LANGUAGE_LABELS[lang]}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  ) : (
     <div className="space-y-3">
       {activeTab === 'overview' && (
         <div className="rounded-2xl border border-line bg-surface divide-y divide-line/60 text-xs">
@@ -587,12 +668,18 @@ export function TopNav() {
               setNotifOpen(false)
             }}
             className="focus-ring inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted transition-transform hover:scale-105"
-            aria-label={`${activeRole.name} profile, salary and role`}
+            aria-label={isAuthenticated ? `${activeRole.name} profile` : 'Sign in to view profile'}
             aria-expanded={profileOpen}
             aria-haspopup="dialog"
-            title={`${activeRole.name} · ${activeRole.userName}`}
+            title={isAuthenticated ? `${activeRole.name} · ${activeRole.userName}` : 'Not Signed In'}
           >
-            <Avatar name={activeRole.userName} label={activeRole.avatarCode} size="sm" />
+            {isAuthenticated ? (
+              <Avatar name={activeRole.userName} label={activeRole.avatarCode} size="sm" />
+            ) : (
+              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-line bg-canvas text-muted">
+                <User className="h-4 w-4" aria-hidden />
+              </span>
+            )}
           </button>
 
           {profileOpen && !isMobileShell && (

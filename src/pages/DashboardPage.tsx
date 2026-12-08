@@ -1641,20 +1641,30 @@ export function DashboardPage() {
                     <div className="flex items-center gap-3.5 min-w-0">
                       <button
                         type="button"
-                        onClick={() => navigate('/hr/salary-status')}
+                        onClick={() =>
+                          isAuthenticated
+                            ? navigate('/hr/salary-status')
+                            : setPinLoginOpen(true)
+                        }
                         className="shrink-0 rounded-full ring-2 ring-brand/20 transition-transform duration-300 hover:scale-105"
-                        title="View Salary & Profile Status"
+                        title={isAuthenticated ? 'View Salary & Profile Status' : 'Sign In to Select Role'}
                       >
-                        <Avatar name={activeRole.userName} label={activeRole.avatarCode} size="lg" />
+                        {isAuthenticated ? (
+                          <Avatar name={activeRole.userName} label={activeRole.avatarCode} size="lg" />
+                        ) : (
+                          <Avatar name="Yokohama HR" label="Y" size="lg" />
+                        )}
                       </button>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <h2 className="font-display text-lg font-bold text-ink truncate">
-                            Welcome Back, {activeRole.userName}
+                            {isAuthenticated
+                              ? `Welcome Back, ${activeRole.userName}`
+                              : 'Welcome to Yokohama HRM'}
                           </h2>
-                          <Badge tone={activeRole.tone}>
+                          <Badge tone={isAuthenticated ? activeRole.tone : 'neutral'}>
                             <RoleIcon className="h-3 w-3 shrink-0" aria-hidden />
-                            <span>{activeRole.name}</span>
+                            <span>{isAuthenticated ? activeRole.name : 'All Modules Preview'}</span>
                           </Badge>
                         </div>
                         <p className="mt-1 text-xs sm:text-sm text-muted">
