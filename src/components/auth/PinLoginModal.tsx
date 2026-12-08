@@ -67,8 +67,8 @@ export function LoginScreen({ onClose, standalonePage = false }: LoginScreenProp
     <div
       className={
         standalonePage
-          ? 'min-h-screen w-full bg-canvas flex items-center justify-center p-3 sm:p-6'
-          : 'fixed inset-0 z-[100] bg-black/55 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto'
+          ? 'min-h-screen w-full bg-canvas flex items-center justify-center p-3 sm:p-6 pt-safe pb-safe'
+          : 'fixed inset-0 z-[100] bg-canvas flex items-center justify-center p-3 sm:p-6 pt-safe pb-safe overflow-y-auto'
       }
       role="dialog"
       aria-modal={!standalonePage}
@@ -76,34 +76,34 @@ export function LoginScreen({ onClose, standalonePage = false }: LoginScreenProp
     >
       <div className="relative w-full max-w-[900px] my-auto overflow-hidden rounded-3xl border border-line bg-surface shadow-2xl grid grid-cols-1 md:grid-cols-[0.95fr_1.15fr] animate-scale-in">
         {/* Left Navy Brand Panel (matches reference layout in Yokohama colors) */}
-        <div className="relative flex flex-col items-center justify-center text-center px-7 py-10 md:py-14 bg-gradient-to-br from-[#141F2E] via-[#1B2B40] to-[#0E1622] text-white overflow-hidden">
+        <div className="relative flex flex-col items-center justify-center text-center px-6 py-6 sm:px-7 sm:py-10 md:py-14 bg-gradient-to-br from-[#141F2E] via-[#1B2B40] to-[#0E1622] text-white overflow-hidden">
           <div className="pointer-events-none absolute -top-24 -left-24 h-64 w-64 rounded-full bg-[#F26522]/15 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-24 -right-20 h-64 w-64 rounded-full bg-[#F26522]/12 blur-3xl" />
 
           <div className="relative z-10 flex flex-col items-center max-w-[260px]">
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#F26522] shadow-lg shadow-[#F26522]/30 ring-4 ring-white/10">
-              <span className="font-display text-3xl font-extrabold tracking-tight text-white">
+            <div className="flex h-12 w-12 sm:h-16 sm:w-16 items-center justify-center rounded-2xl bg-[#F26522] shadow-lg shadow-[#F26522]/30 ring-4 ring-white/10">
+              <span className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
                 Y
               </span>
             </div>
 
-            <h2 className="mt-5 font-display text-2xl sm:text-[26px] font-bold tracking-tight text-white">
+            <h2 className="mt-3 sm:mt-5 font-display text-xl sm:text-[26px] font-bold tracking-tight text-white">
               Yokohama HR
             </h2>
-            <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-[0.26em] text-white/70">
+            <p className="mt-1 sm:mt-1.5 text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-[0.26em] text-white/70">
               Secure Access
             </p>
 
-            <div className="my-4 h-0.5 w-10 rounded-full bg-[#F26522]/80" />
+            <div className="my-2.5 sm:my-4 h-0.5 w-10 rounded-full bg-[#F26522]/80" />
 
-            <p className="text-xs leading-relaxed text-white/75">
+            <p className="text-[11px] sm:text-xs leading-relaxed text-white/75">
               Workforce, attendance, payroll &amp; compliance — shopfloor to dispatch.
             </p>
           </div>
         </div>
 
         {/* Right Sign-In Form Card */}
-        <div className="relative flex flex-col justify-center bg-surface px-6 py-8 sm:px-10 sm:py-10">
+        <div className="relative flex flex-col justify-center bg-surface px-5 py-6 sm:px-10 sm:py-10">
           {!standalonePage && (
             <button
               type="button"
