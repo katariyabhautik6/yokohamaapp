@@ -303,7 +303,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setToasts((current) => [...current, { ...toast, id }].slice(-3))
     const timer = window.setTimeout(() => {
       setToasts((current) => current.filter((item) => item.id !== id))
-    }, 4800)
+    }, toast.durationMs ?? 4800)
     timers.current.push(timer)
   }, [])
 
@@ -464,6 +464,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         tone: 'success',
         title: `Welcome, ${role.userName}`,
         description: `Signed in as ${role.name} · Role modules activated`,
+        durationMs: 1000,
       })
       return { ok: true, message: 'Signed in' }
     },
@@ -513,6 +514,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       tone: 'info',
       title: 'Signed out',
       description: 'You have been logged out. Select a role to sign in again.',
+      durationMs: 1000,
     })
   }, [notify, setIsAuthenticated, setIsLoggedOut])
 

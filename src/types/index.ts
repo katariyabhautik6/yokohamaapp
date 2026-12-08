@@ -148,6 +148,7 @@ export interface ToastMessage {
   title: string
   description?: string
   tone: 'success' | 'info' | 'warning'
+  durationMs?: number
 }
 
 export interface QuickCaptureEntry {

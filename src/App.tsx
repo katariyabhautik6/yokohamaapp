@@ -47,6 +47,7 @@ function AuthRouteSync() {
 
   useEffect(() => {
     const isPublic =
+      location.pathname === '/' ||
       location.pathname === '/public-referral' ||
       location.pathname === '/apply' ||
       location.pathname === '/login'
@@ -87,10 +88,10 @@ function App() {
           {/* Public referral / direct candidate application - outside main layout */}
           <Route path="public-referral" element={<PublicReferralPage />} />
           <Route path="apply" element={<PublicReferralPage />} />
+          <Route path="/" element={<LoginRouteGuard />} />
           <Route path="login" element={<LoginRouteGuard />} />
 
-          <Route path="/" element={<ProtectedLayout />}>
-            <Route index element={<DashboardPage />} />
+          <Route element={<ProtectedLayout />}>
             <Route path="dashboard" element={<DashboardPage />} />
             <Route path="recruitment" element={<RecruitmentOverviewPage />} />
             <Route path="recruitment/candidates" element={<CandidatesPage />} />
@@ -126,6 +127,7 @@ function App() {
             <Route path="menu" element={<MenuPage />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
+          <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
       </BrowserRouter>
     </AppProvider>
