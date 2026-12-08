@@ -126,15 +126,17 @@ export function LoginScreen({ onClose, standalonePage = false }: LoginScreenProp
           </div>
 
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-            {/* Role Selector Pill Grid ABOVE Email */}
+            {/* Role Selector Identity Grid ABOVE Email */}
             <div
-              className="rounded-2xl bg-canvas border border-line/70 p-1.5 grid grid-cols-2 sm:grid-cols-3 gap-1"
+              className="rounded-2xl bg-canvas/85 border border-line/80 p-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5"
               role="radiogroup"
               aria-label="Select Role"
             >
-              {PROJECT_ROLES.map((role) => {
+              {PROJECT_ROLES.map((role, index) => {
                 const meta = getRoleVisualMeta(role.id)
+                const RoleIcon = meta.icon
                 const active = role.id === selectedRoleId
+                const isLastFullRow = index === PROJECT_ROLES.length - 1 && PROJECT_ROLES.length % 3 === 1
                 return (
                   <button
                     key={role.id}
@@ -142,13 +144,32 @@ export function LoginScreen({ onClose, standalonePage = false }: LoginScreenProp
                     role="radio"
                     aria-checked={active}
                     onClick={() => handleSelectRole(role.id)}
-                    className={`rounded-xl px-2.5 py-2 text-xs transition-all text-center truncate cursor-pointer ${
+                    className={`group flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition-all cursor-pointer min-w-0 ${
+                      isLastFullRow ? 'col-span-2 sm:col-span-3' : ''
+                    } ${
                       active
-                        ? 'bg-surface text-brand font-bold shadow-sm border border-line/70'
-                        : 'text-muted font-medium hover:text-ink hover:bg-surface/50'
+                        ? 'border-brand bg-surface text-brand font-bold shadow-sm ring-1 ring-brand/20'
+                        : 'border-transparent bg-surface/65 text-muted font-medium hover:border-line hover:bg-surface hover:text-ink'
                     }`}
                   >
-                    {meta.shortName}
+                    <span
+                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors ${
+                        active
+                          ? 'bg-brand text-white shadow-sm shadow-brand/30'
+                          : `${meta.badgeBg} ${meta.badgeText}`
+                      }`}
+                    >
+                      <RoleIcon className="h-3.5 w-3.5" aria-hidden />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <span className="block truncate text-xs leading-tight">{meta.shortName}</span>
+                      {isLastFullRow && (
+                        <span className="block truncate text-[10px] font-normal text-faint">
+                          Full System Control · All Modules
+                        </span>
+                      )}
+                    </div>
+                    {active && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand" aria-hidden />}
                   </button>
                 )
               })}

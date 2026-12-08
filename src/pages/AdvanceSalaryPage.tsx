@@ -283,7 +283,7 @@ export function AdvanceSalaryPage() {
           </Button>
         </div>
         {/* Stats Cards (4-Col Strip on Mobile matched to Photo 1 Screen 7) */}
-        <div className={`grid gap-2.5 mb-2 ${isMobileShell ? 'grid-cols-4' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-7'}`}>
+        <div className={`grid gap-2.5 mb-2 ${isMobileShell ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-7'}`}>
           <button
             type="button"
             onClick={() => setStatusFilter('all')}

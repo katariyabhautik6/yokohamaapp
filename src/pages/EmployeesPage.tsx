@@ -510,7 +510,7 @@ export function EmployeesPage() {
             </div>
 
             {/* 4-Tab Header (Profile | Documents | Attendance | Salary — Matched to Photo 3) */}
-            <div className="grid grid-cols-4 gap-1 rounded-xl border border-line bg-canvas/70 p-1">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 rounded-xl border border-line bg-canvas/70 p-1">
               {(
                 [
                   { id: 'profile', label: 'Profile' },
@@ -523,7 +523,7 @@ export function EmployeesPage() {
                   key={t.id}
                   type="button"
                   onClick={() => setProfileTab(t.id)}
-                  className={`rounded-lg py-1.5 text-xs font-semibold transition-colors ${
+                  className={`rounded-lg px-2 py-1.5 text-xs font-semibold truncate transition-colors ${
                     profileTab === t.id ? 'bg-brand text-white shadow-sm' : 'text-muted hover:text-ink'
                   }`}
                 >

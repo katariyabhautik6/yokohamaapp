@@ -186,7 +186,7 @@ export function CandidatesPage() {
     >
       <div className="flex flex-col gap-3">
         {/* 5-Column Pastel Pipeline Summary Strip (Matched to Photos 2 & 4) */}
-        <div className="grid grid-cols-5 gap-1.5 sm:gap-2.5">
+        <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5 sm:gap-2.5">
           {[
             { label: 'Total', count: candidates.length, val: '', tone: 'bg-sky-soft/70 text-sky' },
             { label: 'Shortlist', count: candidates.filter((c) => c.status === 'shortlisted').length, val: 'shortlisted', tone: 'bg-sage-soft/70 text-sage' },

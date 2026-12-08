@@ -355,7 +355,7 @@ export function Layout() {
           <TopNav />
           <main
             className={cn(
-              'flex-1 overflow-y-auto smooth-scroll-region',
+              'flex-1 overflow-y-auto overflow-x-hidden smooth-scroll-region',
               isMobileShell ? 'px-3.5 pt-3.5 pb-6' : 'p-4 sm:p-6 lg:p-8',
             )}
           >

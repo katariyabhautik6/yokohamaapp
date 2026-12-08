@@ -716,7 +716,7 @@ export function AttendancePage() {
         </div>
 
         {/* 4-Column Summary Metric Strip */}
-        <Card className="grid grid-cols-4 divide-x divide-line/70 overflow-hidden">
+        <Card className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-line/70 overflow-hidden">
           <button
             type="button"
             onClick={() => toggleStatusFilter('present')}
