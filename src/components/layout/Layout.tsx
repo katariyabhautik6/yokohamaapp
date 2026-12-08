@@ -2,7 +2,7 @@ import { Outlet, useLocation, useNavigate, Link } from 'react-router-dom'
 import { BottomNav } from './BottomNav'
 import { TopNav } from './TopNav'
 import { LeaveRequestsModal } from '../hr/LeaveRequestsModal'
-import { ChevronLeft, ChevronRight, KeyRound, Monitor, Moon, ShieldAlert, ArrowLeft, Smartphone, Sun, Wifi, Battery } from 'lucide-react'
+import { ChevronLeft, ChevronRight, KeyRound, LogOut, Monitor, Moon, ShieldAlert, ArrowLeft, Smartphone, Sun, Wifi, Battery } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { navSections } from '../../data/navigation'
 import { canAccessPath, getAllowedRolesForPath } from '../../data/roles'
@@ -14,7 +14,7 @@ import { Button } from '../ui/Button'
 // Desktop sidebar component
 function DesktopSidebar() {
   const location = useLocation()
-  const { sidebarCollapsed, toggleSidebar, activeRole, isAuthenticated, isModuleVisible } = useApp()
+  const { sidebarCollapsed, toggleSidebar, activeRole, isAuthenticated, isModuleVisible, setPinLoginOpen, logout } = useApp()
 
   return (
     <aside
@@ -107,6 +107,39 @@ function DesktopSidebar() {
           )
         })}
       </nav>
+
+      {/* Sidebar Footer: Sign In or Logout */}
+      <div className="shrink-0 border-t border-line p-2.5">
+        {isAuthenticated ? (
+          <button
+            type="button"
+            onClick={logout}
+            className={cn(
+              'flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-semibold text-danger hover:bg-danger/10 transition-colors cursor-pointer',
+              sidebarCollapsed && 'justify-center px-0',
+            )}
+            title="Logout"
+            aria-label="Logout"
+          >
+            <LogOut className="h-[18px] w-[18px] shrink-0" aria-hidden />
+            {!sidebarCollapsed && <span>Logout</span>}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setPinLoginOpen(true)}
+            className={cn(
+              'flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-semibold text-brand hover:bg-brand-soft/60 transition-colors cursor-pointer',
+              sidebarCollapsed && 'justify-center px-0',
+            )}
+            title="Sign In"
+            aria-label="Sign In"
+          >
+            <KeyRound className="h-[18px] w-[18px] shrink-0" aria-hidden />
+            {!sidebarCollapsed && <span>Sign In</span>}
+          </button>
+        )}
+      </div>
     </aside>
   )
 }
@@ -187,6 +220,7 @@ export function Layout() {
     isAuthenticated,
     isModuleVisible,
     setPinLoginOpen,
+    logout,
     isMobileShell,
     mobilePreview,
     isNarrowViewport,
@@ -229,11 +263,22 @@ export function Layout() {
             <button
               type="button"
               onClick={() => setPinLoginOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-ink hover:border-brand/50 hover:text-brand transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-ink hover:border-brand/50 hover:text-brand transition-colors cursor-pointer"
             >
               <KeyRound className="h-3.5 w-3.5 text-brand" aria-hidden />
               <span>{isAuthenticated ? 'Switch Role' : 'Sign In'}</span>
             </button>
+
+            {isAuthenticated && (
+              <button
+                type="button"
+                onClick={logout}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-danger/30 bg-danger/10 px-3 py-1.5 text-xs font-semibold text-danger hover:bg-danger/15 transition-colors cursor-pointer"
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden />
+                <span>Logout</span>
+              </button>
+            )}
 
             <button
               type="button"

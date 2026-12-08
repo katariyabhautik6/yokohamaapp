@@ -174,7 +174,12 @@ export function SettingsPage() {
                     </p>
                   </div>
                 </div>
-                <Badge tone={activeRole.tone}>{activeRole.name}</Badge>
+                <div className="flex items-center gap-2">
+                  <Badge tone={activeRole.tone}>{activeRole.name}</Badge>
+                  <Button type="button" variant="danger" size="sm" onClick={logout}>
+                    <LogOut className="h-3.5 w-3.5 mr-1.5" /> Logout
+                  </Button>
+                </div>
               </>
             ) : (
               <>

@@ -569,14 +569,28 @@ export function TopNav() {
           )}
 
           {!isMobileShell && (
-            <button
-              type="button"
-              onClick={() => setPinLoginOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-ink hover:border-brand/50 hover:text-brand transition-colors"
-            >
-              <KeyRound className="h-3.5 w-3.5 text-brand" aria-hidden />
-              <span>{isAuthenticated ? 'Switch Role' : 'Sign In'}</span>
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setPinLoginOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-ink hover:border-brand/50 hover:text-brand transition-colors cursor-pointer"
+              >
+                <KeyRound className="h-3.5 w-3.5 text-brand" aria-hidden />
+                <span>{isAuthenticated ? 'Switch Role' : 'Sign In'}</span>
+              </button>
+              {isAuthenticated && (
+                <button
+                  type="button"
+                  onClick={logout}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-danger/30 bg-danger/10 px-3 py-1.5 text-xs font-semibold text-danger hover:bg-danger/15 transition-colors cursor-pointer"
+                  aria-label="Logout"
+                  title="Logout"
+                >
+                  <LogOut className="h-3.5 w-3.5" aria-hidden />
+                  <span>Logout</span>
+                </button>
+              )}
+            </div>
           )}
 
           <button
@@ -701,19 +715,32 @@ export function TopNav() {
                     setProfileOpen(false)
                     setPinLoginOpen(true)
                   }}
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface"
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface cursor-pointer"
                 >
                   <KeyRound className="h-3.5 w-3.5 text-brand" aria-hidden />
-                  <span>{isAuthenticated ? 'Switch Account' : 'Sign In'}</span>
+                  <span>{isAuthenticated ? 'Switch' : 'Sign In'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => goTo('/settings')}
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface"
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface cursor-pointer"
                 >
                   <Settings className="h-3.5 w-3.5 text-muted" aria-hidden />
                   <span>Settings</span>
                 </button>
+                {isAuthenticated && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileOpen(false)
+                      logout()
+                    }}
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-semibold text-danger transition-colors hover:bg-danger/10 cursor-pointer"
+                  >
+                    <LogOut className="h-3.5 w-3.5" aria-hidden />
+                    <span>Logout</span>
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -736,19 +763,32 @@ export function TopNav() {
                   setProfileOpen(false)
                   setPinLoginOpen(true)
                 }}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-2.5 py-2 text-xs font-semibold text-ink hover:bg-canvas"
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-2.5 py-2 text-xs font-semibold text-ink hover:bg-canvas cursor-pointer"
               >
                 <KeyRound className="h-3.5 w-3.5 text-brand" />
-                <span>{isAuthenticated ? 'Switch Account' : 'Sign In'}</span>
+                <span>{isAuthenticated ? 'Switch' : 'Sign In'}</span>
               </button>
               <button
                 type="button"
                 onClick={() => goTo('/settings')}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-2.5 py-2 text-xs font-semibold text-ink hover:bg-canvas"
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-2.5 py-2 text-xs font-semibold text-ink hover:bg-canvas cursor-pointer"
               >
                 <Settings className="h-3.5 w-3.5 text-muted" />
                 <span>Settings</span>
               </button>
+              {isAuthenticated && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileOpen(false)
+                    logout()
+                  }}
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-danger/30 bg-danger/10 px-2.5 py-2 text-xs font-semibold text-danger hover:bg-danger/15 cursor-pointer"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>Logout</span>
+                </button>
+              )}
             </div>
           }
         >

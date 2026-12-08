@@ -511,8 +511,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setPinLoginOpen(true)
     notify({
       tone: 'info',
-      title: 'Signed out safely',
-      description: 'All modules preview active. Sign in with Employee ID & PIN to lock by role.',
+      title: 'Signed out',
+      description: 'You have been logged out. Select a role to sign in again.',
     })
   }, [notify, setIsAuthenticated, setIsLoggedOut])
 
