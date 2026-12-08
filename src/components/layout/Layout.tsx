@@ -2,11 +2,10 @@ import { Outlet, useLocation, useNavigate, Link } from 'react-router-dom'
 import { BottomNav } from './BottomNav'
 import { TopNav } from './TopNav'
 import { LeaveRequestsModal } from '../hr/LeaveRequestsModal'
-import { ChevronLeft, ChevronRight, Monitor, Moon, ShieldAlert, ArrowLeft, Smartphone, Sun, Wifi, Battery } from 'lucide-react'
+import { ChevronLeft, ChevronRight, KeyRound, Monitor, Moon, ShieldAlert, ArrowLeft, Smartphone, Sun, Wifi, Battery } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { navSections } from '../../data/navigation'
-import { canAccessPath, getAllowedRolesForPath, PROJECT_ROLES, type RoleId } from '../../data/roles'
-import { getRoleVisualMeta } from '../../lib/roleMeta'
+import { canAccessPath, getAllowedRolesForPath } from '../../data/roles'
 import { useApp } from '../../context/AppContext'
 import { Card } from '../ui/Card'
 import { Badge } from '../ui/Badge'
@@ -15,7 +14,7 @@ import { Button } from '../ui/Button'
 // Desktop sidebar component
 function DesktopSidebar() {
   const location = useLocation()
-  const { sidebarCollapsed, toggleSidebar, activeRole, isAuthenticated } = useApp()
+  const { sidebarCollapsed, toggleSidebar, activeRole, isAuthenticated, isModuleVisible } = useApp()
 
   return (
     <aside
@@ -66,7 +65,7 @@ function DesktopSidebar() {
       <nav className="flex-1 overflow-y-auto px-2.5 py-3">
         {navSections.map((section) => {
           const allowedItems = section.items.filter(
-            (item) => !isAuthenticated || canAccessPath(activeRole.id, item.path),
+            (item) => (!isAuthenticated || canAccessPath(activeRole.id, item.path)) && isModuleVisible(item.path),
           )
           if (allowedItems.length === 0) return null
 
@@ -113,10 +112,11 @@ function DesktopSidebar() {
 }
 
 function AccessRestrictedView() {
-  const { activeRole } = useApp()
+  const { activeRole, isModuleVisible } = useApp()
   const location = useLocation()
   const navigate = useNavigate()
   const allowedRoles = getAllowedRolesForPath(location.pathname)
+  const hiddenByAccess = !isModuleVisible(location.pathname)
 
   return (
     <div className="mx-auto max-w-xl py-10">
@@ -125,18 +125,29 @@ function AccessRestrictedView() {
           <ShieldAlert className="h-7 w-7" aria-hidden />
         </div>
         <div className="mt-4 flex justify-center">
-          <Badge tone="danger" dot>
-            Permission Denied
+          <Badge tone={hiddenByAccess ? 'gold' : 'danger'} dot>
+            {hiddenByAccess ? 'Module Hidden' : 'Permission Denied'}
           </Badge>
         </div>
         <h1 className="mt-3 font-display text-xl font-semibold text-ink">
-          Access restricted for {activeRole.name}
+          {hiddenByAccess
+            ? 'This module is currently hidden'
+            : `Access restricted for ${activeRole.name}`}
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">
-          You are currently viewing as <strong className="text-ink">{activeRole.name}</strong> ({activeRole.userName}), which does not have permission to open <code className="rounded bg-canvas px-1.5 py-0.5 text-xs text-ink">{location.pathname}</code>.
+          {hiddenByAccess ? (
+            <>
+              The module at <code className="rounded bg-canvas px-1.5 py-0.5 text-xs text-ink">{location.pathname}</code> has been hidden in{' '}
+              <strong className="text-ink">Settings → Access</strong>. Click Show there to make it visible again.
+            </>
+          ) : (
+            <>
+              You are currently viewing as <strong className="text-ink">{activeRole.name}</strong> ({activeRole.userName}), which does not have permission to open <code className="rounded bg-canvas px-1.5 py-0.5 text-xs text-ink">{location.pathname}</code>.
+            </>
+          )}
         </p>
 
-        {allowedRoles.length > 0 && (
+        {!hiddenByAccess && allowedRoles.length > 0 && (
           <div className="mt-4 rounded-xl border border-line bg-canvas/50 p-3 text-xs text-muted">
             <p className="font-semibold uppercase tracking-wider text-[10px] text-faint mb-2">
               Allowed Roles for this page
@@ -152,6 +163,11 @@ function AccessRestrictedView() {
         )}
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+          {hiddenByAccess && (
+            <Button variant="secondary" onClick={() => navigate('/settings')}>
+              Open Access Settings
+            </Button>
+          )}
           <Button
             variant="primary"
             onClick={() => navigate('/dashboard')}
@@ -169,18 +185,19 @@ export function Layout() {
   const {
     activeRole,
     isAuthenticated,
-    setActiveRoleId,
+    isModuleVisible,
+    setPinLoginOpen,
     isMobileShell,
     mobilePreview,
     isNarrowViewport,
     toggleMobilePreview,
     resolvedTheme,
     toggleTheme,
-    notify,
   } = useApp()
   const location = useLocation()
-  const navigate = useNavigate()
-  const hasAccess = !isAuthenticated || canAccessPath(activeRole.id, location.pathname)
+  const hasAccess =
+    (!isAuthenticated || canAccessPath(activeRole.id, location.pathname)) &&
+    isModuleVisible(location.pathname)
 
   const showDesktopFrame = !isNarrowViewport && mobilePreview
 
@@ -209,35 +226,14 @@ export function Layout() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <div className="flex items-center gap-1 rounded-xl border border-line bg-canvas p-0.5">
-              {PROJECT_ROLES.map((r) => {
-                const RIcon = getRoleVisualMeta(r.id).icon
-                return (
-                  <button
-                    key={r.id}
-                    type="button"
-                    onClick={() => {
-                      setActiveRoleId(r.id as RoleId)
-                      if (!canAccessPath(r.id, location.pathname)) {
-                        navigate('/dashboard')
-                      }
-                      notify({
-                        tone: 'info',
-                        title: `Viewing as ${r.name}`,
-                        description: `${r.userName} (${r.profile.employeeCode})`,
-                      })
-                    }}
-                    className={cn(
-                      'inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-semibold transition-colors',
-                      r.id === activeRole.id ? 'bg-brand text-white shadow-sm' : 'text-muted hover:text-ink',
-                    )}
-                  >
-                    <RIcon className="h-3 w-3 shrink-0" aria-hidden />
-                    <span>{r.name.split('/')[0]}</span>
-                  </button>
-                )
-              })}
-            </div>
+            <button
+              type="button"
+              onClick={() => setPinLoginOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-ink hover:border-brand/50 hover:text-brand transition-colors"
+            >
+              <KeyRound className="h-3.5 w-3.5 text-brand" aria-hidden />
+              <span>{isAuthenticated ? 'Switch Role' : 'Sign In'}</span>
+            </button>
 
             <button
               type="button"

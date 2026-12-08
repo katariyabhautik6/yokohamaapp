@@ -43,6 +43,7 @@ export const STORAGE_KEYS = {
   authAuthenticated: 'auth.authenticated',
   authLoggedOut: 'auth.loggedOut',
   appLanguage: 'app.language',
+  appHiddenModules: 'app.hiddenModules',
 } as const
 
 // StorageKey is the full key string (with dots for HR keys)

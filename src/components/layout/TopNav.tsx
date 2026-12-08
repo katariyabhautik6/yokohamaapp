@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import {
   Bell,
   CalendarPlus,
-  CheckCircle2,
   ChevronLeft,
   KeyRound,
   LogOut,
@@ -15,21 +14,19 @@ import {
   Sparkles,
   Sun,
   User,
-  UserCog,
   X,
 } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import { navItems } from '../../data/navigation'
-import { canAccessPath, PROJECT_ROLES, type RoleId } from '../../data/roles'
+import { canAccessPath } from '../../data/roles'
 import { getRoleVisualMeta } from '../../lib/roleMeta'
 import { LANGUAGE_LABELS } from '../../lib/i18n'
 import { readJson } from '../../lib/storage'
 import type { Candidate, Employee } from '../../types'
 import { Avatar } from '../ui/Avatar'
 import { Modal } from '../ui/Modal'
-import { Select } from '../ui/Select'
 
-type ProfileTab = 'overview' | 'roles' | 'support'
+type ProfileTab = 'overview' | 'support'
 
 const SUBPAGE_TITLES: Record<string, string> = {
   '/menu': 'All Modules',
@@ -64,12 +61,11 @@ export function TopNav() {
     markAllNotificationsRead,
     activeRole,
     isAuthenticated,
-    setActiveRoleId,
+    isModuleVisible,
     setPinLoginOpen,
     logout,
     language,
     setLanguage,
-    notify,
   } = useApp()
   const navigate = useNavigate()
   const location = useLocation()
@@ -130,7 +126,7 @@ export function TopNav() {
     const results: Array<{ id: string; title: string; subtitle: string; path: string }> = []
 
     navItems
-      .filter((item) => canAccessPath(activeRole.id, item.path))
+      .filter((item) => (!isAuthenticated || canAccessPath(activeRole.id, item.path)) && isModuleVisible(item.path))
       .forEach((item) => {
         if (item.label.toLowerCase().includes(q) || item.description.toLowerCase().includes(q)) {
           results.push({
@@ -142,7 +138,7 @@ export function TopNav() {
         }
       })
 
-    if (canAccessPath(activeRole.id, '/hr/employees')) {
+    if ((!isAuthenticated || canAccessPath(activeRole.id, '/hr/employees')) && isModuleVisible('/hr/employees')) {
       const emps = readJson<Employee[]>('hr.employees', [], (v): v is Employee[] => Array.isArray(v)) || []
       emps
         .filter(
@@ -162,7 +158,7 @@ export function TopNav() {
         })
     }
 
-    if (canAccessPath(activeRole.id, '/recruitment/candidates')) {
+    if ((!isAuthenticated || canAccessPath(activeRole.id, '/recruitment/candidates')) && isModuleVisible('/recruitment/candidates')) {
       const cands = readJson<Candidate[]>('candidates', [], (v): v is Candidate[] => Array.isArray(v)) || []
       cands
         .filter(
@@ -183,22 +179,7 @@ export function TopNav() {
     }
 
     return results.slice(0, 8)
-  }, [searchQuery, activeRole.id])
-
-  const handleSelectRole = (roleId: RoleId) => {
-    const selected = PROJECT_ROLES.find((role) => role.id === roleId)
-    setActiveRoleId(roleId)
-    if (!canAccessPath(roleId, location.pathname)) {
-      navigate('/dashboard')
-    }
-    if (selected) {
-      notify({
-        tone: 'info',
-        title: `Viewing as ${selected.name}`,
-        description: `${selected.userName} (${selected.profile.employeeCode}) · ${selected.profile.workSite}`,
-      })
-    }
-  }
+  }, [searchQuery, activeRole.id, isAuthenticated, isModuleVisible])
 
   const goTo = (path: string) => {
     setProfileOpen(false)
@@ -257,12 +238,11 @@ export function TopNav() {
         </div>
       </div>
 
-      {/* Simple 3-Tab Bar: Details | Roles | Prefs */}
-      <div className="grid grid-cols-3 gap-1 rounded-xl border border-line bg-surface p-1">
+      {/* Simple 2-Tab Bar: Details | Prefs (Roles moved to Sign In page) */}
+      <div className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-surface p-1">
         {(
           [
             { id: 'overview', label: 'Details', icon: User },
-            { id: 'roles', label: 'Roles', icon: UserCog },
             { id: 'support', label: 'Prefs', icon: Sparkles },
           ] as const
         ).map((tab) => {
@@ -305,54 +285,6 @@ export function TopNav() {
               <span className="font-semibold text-ink text-right">{row.value}</span>
             </div>
           ))}
-        </div>
-      )}
-
-      {activeTab === 'roles' && (
-        <div className="space-y-2">
-          <div className="flex items-center justify-between px-0.5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-faint">
-              Switch Role ({PROJECT_ROLES.length} Roles)
-            </p>
-            <span className="text-[11px] font-semibold text-brand">Tap to switch</span>
-          </div>
-          <div className="grid grid-cols-1 gap-2">
-            {PROJECT_ROLES.map((role) => {
-              const meta = getRoleVisualMeta(role.id)
-              const RoleIcon = meta.icon
-              const isSelected = role.id === activeRole.id
-              return (
-                <button
-                  key={role.id}
-                  type="button"
-                  onClick={() => handleSelectRole(role.id)}
-                  className={`tap-press flex items-center gap-3 rounded-2xl border p-2.5 text-left transition-all ${
-                    isSelected
-                      ? 'border-brand bg-brand-soft/60 shadow-sm'
-                      : 'border-line bg-surface hover:border-brand/40'
-                  }`}
-                >
-                  <span
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-                      isSelected ? 'bg-brand text-white' : `${meta.badgeBg} ${meta.badgeText}`
-                    }`}
-                  >
-                    <RoleIcon className="h-4 w-4" aria-hidden />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className={`text-xs font-bold ${isSelected ? 'text-brand' : 'text-ink'}`}>
-                      {role.name}
-                    </p>
-                    <p className="text-[11px] text-muted truncate">
-                      {role.userName} · {role.profile.employeeCode}
-                    </p>
-                    <p className="text-[10px] text-faint truncate">{meta.tagline}</p>
-                  </div>
-                  {isSelected && <CheckCircle2 className="h-4 w-4 shrink-0 text-brand" />}
-                </button>
-              )
-            })}
-          </div>
         </div>
       )}
 
@@ -408,7 +340,7 @@ export function TopNav() {
               className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink hover:border-brand/50"
             >
               <KeyRound className="h-3.5 w-3.5 text-brand" />
-              <span>ID &amp; PIN Login</span>
+              <span>Sign In / Switch</span>
             </button>
             <button
               type="button"
@@ -556,22 +488,14 @@ export function TopNav() {
           )}
 
           {!isMobileShell && (
-          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-            <label htmlFor="topnav-view-as" className="hidden sm:inline text-xs font-medium text-muted whitespace-nowrap">
-              View as
-            </label>
-            <Select
-              id="topnav-view-as"
-              value={activeRole.id}
-              onChange={(e) => handleSelectRole(e.target.value as RoleId)}
-              className="h-9 w-[6.75rem] sm:w-[10.5rem] lg:w-[11.5rem] px-2.5 text-xs sm:text-sm font-medium"
-              aria-label="View as role"
-              options={PROJECT_ROLES.map((role) => ({
-                value: role.id,
-                label: role.name,
-              }))}
-            />
-          </div>
+            <button
+              type="button"
+              onClick={() => setPinLoginOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-ink hover:border-brand/50 hover:text-brand transition-colors"
+            >
+              <KeyRound className="h-3.5 w-3.5 text-brand" aria-hidden />
+              <span>{isAuthenticated ? 'Switch Role' : 'Sign In'}</span>
+            </button>
           )}
 
           <button
@@ -630,7 +554,11 @@ export function TopNav() {
                       onClick={() => {
                         markNotificationRead(item.id)
                         setNotifOpen(false)
-                        if (item.path && canAccessPath(activeRole.id, item.path)) {
+                        if (
+                          item.path &&
+                          (!isAuthenticated || canAccessPath(activeRole.id, item.path)) &&
+                          isModuleVisible(item.path)
+                        ) {
                           navigate(item.path)
                         }
                       }}
@@ -680,16 +608,17 @@ export function TopNav() {
               </div>
 
               <div className="border-t border-line bg-canvas/40 px-3 py-2 flex items-center justify-between gap-2">
-                {canAccessPath(activeRole.id, '/admin/roles') && (
-                  <button
-                    type="button"
-                    onClick={() => goTo('/admin/roles')}
-                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface"
-                  >
-                    <UserCog className="h-3.5 w-3.5 text-brand" aria-hidden />
-                    <span>All Roles</span>
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileOpen(false)
+                    setPinLoginOpen(true)
+                  }}
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface"
+                >
+                  <KeyRound className="h-3.5 w-3.5 text-brand" aria-hidden />
+                  <span>{isAuthenticated ? 'Switch Account' : 'Sign In'}</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => goTo('/settings')}
@@ -710,20 +639,21 @@ export function TopNav() {
         <Modal
           open={profileOpen}
           onClose={() => setProfileOpen(false)}
-          title="My Profile & Roles"
+          title="My Profile"
           size="md"
           footer={
             <div className="flex w-full items-center gap-2">
-              {canAccessPath(activeRole.id, '/admin/roles') && (
-                <button
-                  type="button"
-                  onClick={() => goTo('/admin/roles')}
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-2.5 py-2 text-xs font-semibold text-ink hover:bg-canvas"
-                >
-                  <UserCog className="h-3.5 w-3.5 text-brand" />
-                  <span>Role Permissions</span>
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setProfileOpen(false)
+                  setPinLoginOpen(true)
+                }}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-2.5 py-2 text-xs font-semibold text-ink hover:bg-canvas"
+              >
+                <KeyRound className="h-3.5 w-3.5 text-brand" />
+                <span>{isAuthenticated ? 'Switch Account' : 'Sign In'}</span>
+              </button>
               <button
                 type="button"
                 onClick={() => goTo('/settings')}

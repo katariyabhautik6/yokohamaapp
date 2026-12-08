@@ -98,6 +98,7 @@ export function DashboardPage() {
     isMobileShell,
     setLeaveModalOpen,
     language,
+    isModuleVisible,
   } = useApp()
   const labels = getLabels(language)
   const navigate = useNavigate()
@@ -115,11 +116,12 @@ export function DashboardPage() {
           items: section.items.filter(
             (item) =>
               item.path !== '/dashboard' &&
-              (!isAuthenticated || canAccessPath(activeRole.id, item.path)),
+              (!isAuthenticated || canAccessPath(activeRole.id, item.path)) &&
+              isModuleVisible(item.path),
           ),
         }))
         .filter((section) => section.items.length > 0),
-    [activeRole.id, isAuthenticated],
+    [activeRole.id, isAuthenticated, isModuleVisible],
   )
 
   const totalAccessibleModulesCount = useMemo(

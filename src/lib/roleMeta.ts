@@ -73,3 +73,13 @@ export const ROLE_VISUAL_META: Record<RoleId, RoleVisualMeta> = {
 export function getRoleVisualMeta(roleId: RoleId): RoleVisualMeta {
   return ROLE_VISUAL_META[roleId] ?? ROLE_VISUAL_META['back-office']
 }
+
+export const DEFAULT_ROLE_CREDENTIALS: Record<RoleId, { pin: string; password: string }> = {
+  employee: { pin: '1234', password: 'Emp@1234' },
+  supervisor: { pin: '2345', password: 'Sup@2345' },
+  'recruitment-staff': { pin: '3456', password: 'Rec@3456' },
+  hr: { pin: '6789', password: 'Hr@6789' },
+  'back-office': { pin: '4567', password: 'Bo@4567' },
+  'management-accounts': { pin: '5678', password: 'Acc@5678' },
+  admin: { pin: '9999', password: 'Adm@9999' },
+}

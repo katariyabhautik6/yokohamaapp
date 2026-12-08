@@ -10,16 +10,24 @@ import { QuickActionSheet } from './QuickActionSheet'
 export function BottomNav() {
   const location = useLocation()
   const navigate = useNavigate()
-  const { activeRole, language } = useApp()
+  const { activeRole, isAuthenticated, isModuleVisible, language } = useApp()
   const labels = getLabels(language)
 
   const [quickOpen, setQuickOpen] = useState(false)
 
   const isDashboard = location.pathname === '/' || location.pathname === '/dashboard'
   const isAttendance = location.pathname.startsWith('/hr/attendance')
-  const employeesTarget = canAccessPath(activeRole.id, '/hr/employees')
-    ? '/hr/employees'
-    : '/hr/salary-status'
+  const showAttendanceTab =
+    (!isAuthenticated || canAccessPath(activeRole.id, '/hr/attendance')) &&
+    isModuleVisible('/hr/attendance')
+  const showEmployeesOption =
+    (!isAuthenticated || canAccessPath(activeRole.id, '/hr/employees')) &&
+    isModuleVisible('/hr/employees')
+  const showSalaryOption =
+    (!isAuthenticated || canAccessPath(activeRole.id, '/hr/salary-status')) &&
+    isModuleVisible('/hr/salary-status')
+  const showEmployeesTab = showEmployeesOption || showSalaryOption
+  const employeesTarget = showEmployeesOption ? '/hr/employees' : '/hr/salary-status'
   const isEmployees =
     location.pathname.startsWith('/hr/employees') ||
     location.pathname.startsWith('/hr/salary-status')
@@ -53,19 +61,21 @@ export function BottomNav() {
             <span>{labels.dashboard}</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => navigate('/hr/attendance')}
-            className={navItemClass(isAttendance)}
-            aria-current={isAttendance ? 'page' : undefined}
-          >
-            <CalendarDays
-              className="h-5 w-5"
-              strokeWidth={isAttendance ? 2.2 : 1.75}
-              aria-hidden
-            />
-            <span>{labels.attendance}</span>
-          </button>
+          {showAttendanceTab && (
+            <button
+              type="button"
+              onClick={() => navigate('/hr/attendance')}
+              className={navItemClass(isAttendance)}
+              aria-current={isAttendance ? 'page' : undefined}
+            >
+              <CalendarDays
+                className="h-5 w-5"
+                strokeWidth={isAttendance ? 2.2 : 1.75}
+                aria-hidden
+              />
+              <span>{labels.attendance}</span>
+            </button>
+          )}
 
           {/* Elevated Center Floating Action Button (+) */}
           <div className="flex flex-1 items-center justify-center">
@@ -79,19 +89,21 @@ export function BottomNav() {
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => navigate(employeesTarget)}
-            className={navItemClass(isEmployees)}
-            aria-current={isEmployees ? 'page' : undefined}
-          >
-            <Users
-              className="h-5 w-5"
-              strokeWidth={isEmployees ? 2.2 : 1.75}
-              aria-hidden
-            />
-            <span>{canAccessPath(activeRole.id, '/hr/employees') ? labels.employees : labels.mySalary}</span>
-          </button>
+          {showEmployeesTab && (
+            <button
+              type="button"
+              onClick={() => navigate(employeesTarget)}
+              className={navItemClass(isEmployees)}
+              aria-current={isEmployees ? 'page' : undefined}
+            >
+              <Users
+                className="h-5 w-5"
+                strokeWidth={isEmployees ? 2.2 : 1.75}
+                aria-hidden
+              />
+              <span>{showEmployeesOption ? labels.employees : labels.mySalary}</span>
+            </button>
+          )}
 
           <button
             type="button"

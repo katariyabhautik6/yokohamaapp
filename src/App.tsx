@@ -3,7 +3,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { Layout } from './components/layout/Layout'
 import { ComingSoonDialog } from './components/ui/ComingSoonDialog'
 import { ToastViewport } from './components/ui/ToastViewport'
-import { PinLoginModal } from './components/auth/PinLoginModal'
+import { LoginScreen, PinLoginModal } from './components/auth/PinLoginModal'
 
 // Page imports
 import { DashboardPage } from './pages/DashboardPage'
@@ -51,6 +51,7 @@ function App() {
           {/* Public referral / direct candidate application - outside main layout */}
           <Route path="public-referral" element={<PublicReferralPage />} />
           <Route path="apply" element={<PublicReferralPage />} />
+          <Route path="login" element={<LoginScreen standalonePage />} />
 
           <Route path="/" element={<Layout />}>
             <Route index element={<DashboardPage />} />

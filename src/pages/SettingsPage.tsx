@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Settings, Moon, Sun, RefreshCw, AlertTriangle, CheckCircle2, Building2, MapPin, UserCheck, Lock, LogOut, Languages, KeyRound, ChevronRight, Shield, UserCog, BellRing } from 'lucide-react'
 import { useApp } from '../context/AppContext'
+import { Eye } from 'lucide-react'
+import { ModuleAccessModal } from '../components/settings/ModuleAccessModal'
 import { canAccessPath } from '../data/roles'
 import { Avatar } from '../components/ui/Avatar'
 import { Button } from '../components/ui/Button'
@@ -12,6 +14,7 @@ import { Badge } from '../components/ui/Badge'
 import { PageShell } from '../components/layout/PageShell'
 
 export function SettingsPage() {
+  const [accessOpen, setAccessOpen] = useState(false)
   const navigate = useNavigate()
   const {
     activeRole,
@@ -27,6 +30,7 @@ export function SettingsPage() {
     changePin,
     logout,
     setPinLoginOpen,
+    hiddenModules,
     notify,
   } = useApp()
 
@@ -74,6 +78,35 @@ export function SettingsPage() {
             <Badge tone={activeRole.tone}>{activeRole.name}</Badge>
           </div>
           <div className="divide-y divide-line/60">
+            <div className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-1">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                  <Eye className="h-4.5 w-4.5" aria-hidden />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-semibold text-ink">Access</p>
+                    {hiddenModules.length > 0 && (
+                      <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[10px] font-bold text-warning">
+                        {hiddenModules.length} Hidden
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-muted">
+                    Show or hide modules across Dashboard, Sidebar, and All Modules
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAccessOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-brand hover:bg-brand-hover px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors cursor-pointer"
+              >
+                <Eye className="h-3.5 w-3.5" aria-hidden />
+                <span>Access</span>
+              </button>
+              <ModuleAccessModal open={accessOpen} onClose={() => setAccessOpen(false)} />
+            </div>
             {[
               { label: 'User Management', desc: 'Manage system users & invitations', icon: UserCog, path: '/admin/users', show: canAccessPath(activeRole.id, '/admin/users') },
               { label: 'Roles & Permissions', desc: 'Admin, HR, Recruitment & Department access', icon: Shield, path: '/admin/roles', show: canAccessPath(activeRole.id, '/admin/roles') },

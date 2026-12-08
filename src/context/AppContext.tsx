@@ -10,9 +10,10 @@ import {
 } from 'react'
 import { demoDashboard, demoNotifications, demoPreferences } from '../data/demoData'
 import { DEFAULT_ROLE_ID, getRoleById, isProjectRoleId, PROJECT_ROLES, type ProjectRole, type RoleId } from '../data/roles'
+import { DEFAULT_ROLE_CREDENTIALS } from '../lib/roleMeta'
 import { seedDemoWorkspace } from '../data/seedDemoWorkspace'
 import type { AppLanguage } from '../lib/i18n'
-import { isBoolean, isDashboardShape, isNotificationsShape, isPreferencesShape, isThemeMode, readJson, writeJson } from '../lib/storage'
+import { isBoolean, isDashboardShape, isNotificationsShape, isPreferencesShape, isThemeMode, readJson, STORAGE_KEYS, writeJson } from '../lib/storage'
 import { makeId } from '../lib/utils'
 import { usePersistentState } from '../hooks/usePersistentState'
 import type {
@@ -58,9 +59,13 @@ interface AppContextValue {
   isLoggedOut: boolean
   pinLoginOpen: boolean
   setPinLoginOpen: (open: boolean) => void
-  loginWithPin: (employeeCode: string, pin: string) => { ok: boolean; message: string }
+  loginWithPin: (identifier: string, secret: string) => { ok: boolean; message: string }
   changePin: (currentPin: string, newPin: string) => { ok: boolean; message: string }
   logout: () => void
+  hiddenModules: string[]
+  isModuleVisible: (path: string) => boolean
+  setModuleHidden: (path: string, hidden: boolean) => void
+  showAllModules: () => void
   activeRoleId: RoleId
   activeRole: ProjectRole
   setActiveRoleId: (roleId: RoleId) => void
@@ -88,6 +93,9 @@ const AppContext = createContext<AppContextValue | null>(null)
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 
 const isThemePreference = (value: unknown): value is ThemeMode => isThemeMode(value)
+
+const isStringArray = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((item) => typeof item === 'string')
 
 const isQuickEntries = (value: unknown): value is QuickCaptureEntry[] =>
   Array.isArray(value) &&
@@ -138,6 +146,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     'quick-entries',
     [],
     isQuickEntries,
+  )
+  const [hiddenModules, setHiddenModules] = usePersistentState<string[]>(
+    STORAGE_KEYS.appHiddenModules,
+    [],
+    isStringArray,
   )
 
   const [mobilePreview, setMobilePreview] = usePersistentState<boolean>(
@@ -332,12 +345,40 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setComingSoon((current) => ({ ...current, open: false }))
   }, [])
 
+  const ALWAYS_VISIBLE_MODULES = useMemo(() => new Set(['/dashboard', '/settings']), [])
+
+  const isModuleVisible = useCallback(
+    (path: string) => {
+      if (ALWAYS_VISIBLE_MODULES.has(path)) return true
+      return !hiddenModules.includes(path)
+    },
+    [ALWAYS_VISIBLE_MODULES, hiddenModules],
+  )
+
+  const setModuleHidden = useCallback(
+    (path: string, hidden: boolean) => {
+      if (ALWAYS_VISIBLE_MODULES.has(path)) return
+      setHiddenModules((current) => {
+        const exists = current.includes(path)
+        if (hidden && !exists) return [...current, path]
+        if (!hidden && exists) return current.filter((p) => p !== path)
+        return current
+      })
+    },
+    [ALWAYS_VISIBLE_MODULES, setHiddenModules],
+  )
+
+  const showAllModules = useCallback(() => {
+    setHiddenModules([])
+  }, [setHiddenModules])
+
   const resetDemoData = useCallback(() => {
     seedDemoWorkspace(true)
     setDashboard(clone(demoDashboard))
     setNotifications(clone(demoNotifications))
     setPreferences({ ...demoPreferences })
     setQuickEntries([])
+    setHiddenModules([])
     setSidebarCollapsed(false)
     setActiveRoleId(DEFAULT_ROLE_ID)
     setMobileNavOpen(false)
@@ -350,6 +391,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [
     notify,
     setDashboard,
+    setHiddenModules,
     setMobileNavOpen,
     setNotifications,
     setPreferences,
@@ -387,17 +429,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
   )
 
   const loginWithPin = useCallback(
-    (employeeCode: string, pin: string) => {
-      const code = employeeCode.trim().toUpperCase()
-      const cleanPin = pin.trim()
-      const role = PROJECT_ROLES.find((r) => r.profile.employeeCode.toUpperCase() === code)
+    (identifier: string, secret: string) => {
+      const raw = identifier.trim()
+      const cleanSecret = secret.trim()
+      const role = PROJECT_ROLES.find(
+        (r) =>
+          r.profile.employeeCode.toUpperCase() === raw.toUpperCase() ||
+          r.userEmail.toLowerCase() === raw.toLowerCase(),
+      )
       if (!role) {
-        return { ok: false, message: 'Employee ID not found. Try YOK-EMP-108, YOK-SUP-042, or YOK-HR-009.' }
+        return {
+          ok: false,
+          message: 'Account not found. Select a role above or enter a valid role email / Employee ID.',
+        }
       }
+      const code = role.profile.employeeCode.toUpperCase()
       const savedPins = readJson<Record<string, string>>('auth.pins', DEFAULT_PINS)
-      const expected = savedPins[code] ?? DEFAULT_PINS[code] ?? '1234'
-      if (cleanPin !== expected) {
-        return { ok: false, message: 'Incorrect 4-digit PIN. Please check and try again.' }
+      const expectedPin = savedPins[code] ?? DEFAULT_PINS[code] ?? '1234'
+      const expectedPassword = DEFAULT_ROLE_CREDENTIALS[role.id]?.password ?? expectedPin
+      if (cleanSecret !== expectedPassword && cleanSecret !== expectedPin) {
+        return {
+          ok: false,
+          message: `Incorrect password. Use ${expectedPassword} (or PIN ${expectedPin}) for ${role.name}.`,
+        }
       }
       setActiveRoleId(role.id)
       setIsAuthenticated(true)
@@ -406,7 +460,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       notify({
         tone: 'success',
         title: `Welcome, ${role.userName}`,
-        description: `Signed in as ${role.name} (${role.profile.employeeCode})`,
+        description: `Signed in as ${role.name} · Role modules activated`,
       })
       return { ok: true, message: 'Signed in' }
     },
@@ -491,6 +545,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     preferences,
     updatePreferences,
     quickEntries,
+    hiddenModules,
+    isModuleVisible,
+    setModuleHidden,
+    showAllModules,
     addQuickEntry,
     toasts,
     notify,

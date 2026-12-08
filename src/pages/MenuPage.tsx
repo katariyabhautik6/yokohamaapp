@@ -17,7 +17,7 @@ import { canAccessPath } from '../data/roles'
 import { Card } from '../components/ui/Card'
 
 export function MenuPage() {
-  const { activeRole, isAuthenticated, resetDemoData, setLeaveModalOpen } = useApp()
+  const { activeRole, isAuthenticated, isModuleVisible, resetDemoData, setLeaveModalOpen } = useApp()
   const navigate = useNavigate()
   const location = useLocation()
   const [query, setQuery] = useState('')
@@ -28,6 +28,7 @@ export function MenuPage() {
       .map((section) => {
         const items = section.items.filter((item) => {
           if (isAuthenticated && !canAccessPath(activeRole.id, item.path)) return false
+          if (!isModuleVisible(item.path)) return false
           if (!q) return true
           return (
             item.label.toLowerCase().includes(q) ||
@@ -46,42 +47,42 @@ export function MenuPage() {
       path: '/hr/payroll',
       icon: Wallet,
       color: 'bg-brand text-white',
-      visible: canAccessPath(activeRole.id, '/hr/payroll'),
+      visible: (!isAuthenticated || canAccessPath(activeRole.id, '/hr/payroll')) && isModuleVisible('/hr/payroll'),
     },
     {
       label: 'Advance Salary',
       path: '/support/advance-salary',
       icon: HandCoins,
       color: 'bg-plum text-white',
-      visible: canAccessPath(activeRole.id, '/support/advance-salary'),
+      visible: (!isAuthenticated || canAccessPath(activeRole.id, '/support/advance-salary')) && isModuleVisible('/support/advance-salary'),
     },
     {
       label: 'HR Reports',
       path: '/reports',
       icon: BarChart3,
       color: 'bg-sage text-white',
-      visible: canAccessPath(activeRole.id, '/reports'),
+      visible: (!isAuthenticated || canAccessPath(activeRole.id, '/reports')) && isModuleVisible('/reports'),
     },
     {
       label: 'Recruitment',
       path: '/recruitment',
       icon: UserPlus,
       color: 'bg-sky text-white',
-      visible: canAccessPath(activeRole.id, '/recruitment'),
+      visible: (!isAuthenticated || canAccessPath(activeRole.id, '/recruitment')) && isModuleVisible('/recruitment'),
     },
     {
       label: 'Employees',
       path: '/hr/employees',
       icon: Users,
       color: 'bg-[#1B2E3C] text-white',
-      visible: canAccessPath(activeRole.id, '/hr/employees'),
+      visible: (!isAuthenticated || canAccessPath(activeRole.id, '/hr/employees')) && isModuleVisible('/hr/employees'),
     },
     {
       label: 'Attendance',
       path: '/hr/attendance',
       icon: CalendarDays,
       color: 'bg-gold text-white',
-      visible: true,
+      visible: (!isAuthenticated || canAccessPath(activeRole.id, '/hr/attendance')) && isModuleVisible('/hr/attendance'),
     },
   ].filter((s) => s.visible)
 
