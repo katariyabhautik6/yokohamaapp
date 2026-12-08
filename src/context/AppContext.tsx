@@ -163,16 +163,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     'en',
     (v): v is AppLanguage => v === 'en' || v === 'simple-hi' || v === 'gu',
   )
-  const [isAuthenticated, setIsAuthenticated] = usePersistentState<boolean>(
-    'auth.authenticated',
-    false,
-    isBoolean,
-  )
-  const [isLoggedOut, setIsLoggedOut] = usePersistentState<boolean>(
-    'auth.loggedOut',
-    false,
-    isBoolean,
-  )
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
+    try {
+      window.localStorage.removeItem('crown.hr.auth.authenticated')
+      window.localStorage.removeItem('yokohama.hr.auth.authenticated')
+    } catch {
+      /* ignore */
+    }
+    return false
+  })
+  const [isLoggedOut, setIsLoggedOut] = useState<boolean>(false)
   const [pinLoginOpen, setPinLoginOpen] = useState(false)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [leaveModalOpen, setLeaveModalOpen] = useState(false)

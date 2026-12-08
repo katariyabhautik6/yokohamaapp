@@ -2,7 +2,7 @@
   "name": "Crown Pvt. Ltd. · Enterprise Suite",
   "short_name": "Crown Pvt. Ltd.",
   "description": "Crown Pvt. Ltd. Enterprise Suite — HR, Attendance, Payroll, Recruitment and Compliance mobile workspace.",
-  "start_url": "/dashboard",
+  "start_url": "/login",
   "display": "standalone",
   "background_color": "#0D1219",
   "theme_color": "#F26522",
