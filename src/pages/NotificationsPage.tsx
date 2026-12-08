@@ -66,7 +66,7 @@ const DEFAULT_TEMPLATES: NotificationTemplate[] = [
     channel: 'SMS',
     title: 'Salary Slip Ready to Download',
     message:
-      'Yokohama HR: {Month} ki Salary Slip taiyar hai. Employee ID ({EmpCode}) aur PIN se login karke PDF download karein.',
+      'Crown Pvt. Ltd.: {Month} ki Salary Slip taiyar hai. Employee ID ({EmpCode}) aur PIN se login karke PDF download karein.',
   },
   {
     id: 'tpl-rec-1',
@@ -82,7 +82,7 @@ const DEFAULT_TEMPLATES: NotificationTemplate[] = [
     channel: 'In-App + SMS',
     title: 'Shift & Site Safety Notice',
     message:
-      'Yokohama Team Notice: Kal subah {SiteName} Gate par shift timing 08:30 AM rahegi. Kripya samay par pahunchein.',
+      'Crown Team Notice: Kal subah {SiteName} Gate par shift timing 08:30 AM rahegi. Kripya samay par pahunchein.',
   },
   {
     id: 'tpl-wa-opt',
@@ -90,7 +90,7 @@ const DEFAULT_TEMPLATES: NotificationTemplate[] = [
     channel: 'WhatsApp (Optional)',
     title: 'Optional WhatsApp Slip Alert',
     message:
-      'Yokohama HR Update: Salary Slip for {Month} is now available inside the Yokohama HR App under Payslips.',
+      'Crown Pvt. Ltd. Update: Salary Slip for {Month} is now available inside the Crown Pvt. Ltd. App under Payslips.',
   },
 ]
 

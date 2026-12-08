@@ -72,26 +72,26 @@ export function LoginScreen({ onClose, standalonePage = false }: LoginScreenProp
       }
       role="dialog"
       aria-modal={!standalonePage}
-      aria-label="Sign in to Yokohama HR"
+      aria-label="Sign in to Crown Pvt. Ltd."
     >
       <div className="relative w-full max-w-[900px] my-auto overflow-hidden rounded-3xl border border-line bg-surface shadow-2xl grid grid-cols-1 md:grid-cols-[0.95fr_1.15fr] animate-scale-in">
-        {/* Left Navy Brand Panel (matches reference layout in Yokohama colors) */}
+        {/* Left Navy Brand Panel */}
         <div className="relative flex flex-col items-center justify-center text-center px-6 py-6 sm:px-7 sm:py-10 md:py-14 bg-gradient-to-br from-[#141F2E] via-[#1B2B40] to-[#0E1622] text-white overflow-hidden">
           <div className="pointer-events-none absolute -top-24 -left-24 h-64 w-64 rounded-full bg-[#F26522]/15 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-24 -right-20 h-64 w-64 rounded-full bg-[#F26522]/12 blur-3xl" />
 
           <div className="relative z-10 flex flex-col items-center max-w-[260px]">
-            <div className="flex h-12 w-12 sm:h-16 sm:w-16 items-center justify-center rounded-2xl bg-[#F26522] shadow-lg shadow-[#F26522]/30 ring-4 ring-white/10">
-              <span className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-                Y
-              </span>
-            </div>
+            <img
+              src="/crown-logo.svg"
+              alt="Crown Pvt. Ltd."
+              className="h-14 w-14 sm:h-16 sm:w-16 rounded-2xl shadow-lg shadow-[#F26522]/30 ring-4 ring-white/10"
+            />
 
             <h2 className="mt-3 sm:mt-5 font-display text-xl sm:text-[26px] font-bold tracking-tight text-white">
-              Yokohama HR
+              Crown Pvt. Ltd.
             </h2>
-            <p className="mt-1 sm:mt-1.5 text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-[0.26em] text-white/70">
-              Secure Access
+            <p className="mt-1 sm:mt-1.5 text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-[0.26em] text-[#FFA574]">
+              Enterprise Suite
             </p>
 
             <div className="my-2.5 sm:my-4 h-0.5 w-10 rounded-full bg-[#F26522]/80" />
@@ -170,7 +170,7 @@ export function LoginScreen({ onClose, standalonePage = false }: LoginScreenProp
                     setEmail(e.target.value)
                     if (error) setError('')
                   }}
-                  placeholder="role@yokohama-hr.demo or YOK-EMP-108"
+                  placeholder="role@crownpvt.demo or CW-EMP-108"
                   className="h-11 w-full rounded-xl border border-line bg-canvas/80 pl-10 pr-3.5 text-sm font-medium text-ink placeholder:text-faint focus:border-brand focus:bg-surface focus:outline-none focus:ring-2 focus:ring-brand/15 transition-all"
                   required
                 />

@@ -108,7 +108,7 @@ export function CandidatesPage() {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = 'yokohama-candidates.csv'
+    a.download = 'crown-candidates.csv'
     a.click()
     URL.revokeObjectURL(url)
     notify({ tone: 'success', title: 'Candidates Exported', description: `${filtered.length} candidate records downloaded.` })

@@ -24,7 +24,7 @@ export function GSTRecordsPage() {
   const [open, setOpen] = useState(false)
   const [period, setPeriod] = useState('Dec 2026')
   const [returnType, setReturnType] = useState<'GSTR-1' | 'GSTR-3B'>('GSTR-1')
-  const [company, setCompany] = useState('Yokohama India Pvt. Ltd.')
+  const [company, setCompany] = useState('Crown Pvt. Ltd.')
   const [taxableValue, setTaxableValue] = useState('')
   const [dueDate, setDueDate] = useState('2027-01-11')
 
@@ -65,7 +65,7 @@ export function GSTRecordsPage() {
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = 'yokohama-gst-records.csv'
+    link.download = 'crown-gst-records.csv'
     link.click()
     URL.revokeObjectURL(url)
     notify({ tone: 'success', title: 'GST Records Exported', description: `${records.length} records downloaded.` })

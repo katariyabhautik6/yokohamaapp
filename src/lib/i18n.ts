@@ -9,7 +9,7 @@ export const LANGUAGE_LABELS: Record<AppLanguage, string> = {
 const TRANSLATIONS = {
   en: {
     goodMorning: 'Good Morning,',
-    welcomeBack: 'Welcome back to Yokohama HRM',
+    welcomeBack: 'Welcome back to Crown Pvt. Ltd.',
     quickActions: 'Quick Actions',
     overview: 'Overview',
     viewDetails: 'View Details',
@@ -29,7 +29,7 @@ const TRANSLATIONS = {
   },
   'simple-hi': {
     goodMorning: 'नमस्ते,',
-    welcomeBack: 'योकोहामा HR ऐप में स्वागत है',
+    welcomeBack: 'क्राउन प्रा. लि. ऐप में स्वागत है',
     quickActions: 'त्वरित कार्य',
     overview: 'मुख्य जानकारी',
     viewDetails: 'विवरण देखें',
@@ -49,7 +49,7 @@ const TRANSLATIONS = {
   },
   gu: {
     goodMorning: 'નમસ્તે,',
-    welcomeBack: 'યોકોહામા HR એપમાં સ્વાગત છે',
+    welcomeBack: 'ક્રાઉન પ્રા. લિ. એપમાં સ્વાગત છે',
     quickActions: 'ઝડપી કાર્યો',
     overview: 'મુખ્ય વિગતો',
     viewDetails: 'વિગતો જુઓ',

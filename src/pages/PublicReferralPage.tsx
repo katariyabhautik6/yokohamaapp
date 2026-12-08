@@ -76,7 +76,7 @@ export function PublicReferralPage() {
             </div>
             <h1 className="font-display text-2xl font-bold text-ink mb-2">Application Submitted</h1>
             <p className="text-sm text-muted mb-6">
-              Thank you for your interest in Yokohama HR Management. Your application has been received
+              Thank you for your interest in CROWN PVT. LTD. · ENTERPRISE SUITE. Your application has been received
               and will be reviewed by our recruitment team.
             </p>
             <div className="p-4 rounded-xl border border-line bg-surface mb-6">
@@ -98,11 +98,13 @@ export function PublicReferralPage() {
       <div className="max-w-2xl w-full">
         {/* Company Branding Header */}
         <div className="flex flex-col items-center text-center mb-10">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand text-white mb-4">
-            <span className="text-xl font-bold">Y</span>
-          </div>
-          <h1 className="font-display text-3xl font-bold text-ink tracking-tight">Yokohama HR</h1>
-          <p className="text-sm uppercase tracking-wider text-brand font-semibold">Recruitment Portal</p>
+          <img
+            src="/crown-logo.svg"
+            alt="Crown Pvt. Ltd."
+            className="h-14 w-14 rounded-2xl mb-4 shadow-sm"
+          />
+          <h1 className="font-display text-3xl font-bold text-ink tracking-tight">Crown Pvt. Ltd.</h1>
+          <p className="text-xs uppercase tracking-[0.2em] text-brand font-semibold">Enterprise Suite · Recruitment Portal</p>
           <p className="mt-2 text-sm text-muted max-w-xs">
             Apply for career opportunities with us. Submit your details and resume below.
           </p>
@@ -188,7 +190,7 @@ export function PublicReferralPage() {
                     type="text"
                     value={form.referralCode}
                     onChange={(e) => setForm({ ...form, referralCode: e.target.value.toUpperCase() })}
-                    placeholder="e.g. YOK-EMP-108"
+                    placeholder="e.g. CW-EMP-108"
                     className="h-10 rounded-xl border border-line bg-surface px-4 text-sm font-mono text-ink focus:outline-none focus:border-brand/60"
                   />
                 </div>

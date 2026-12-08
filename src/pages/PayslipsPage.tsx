@@ -80,7 +80,7 @@ export function PayslipsPage() {
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `yokohama-payslips-${activeCycle?.month ?? 'current'}.csv`
+    link.download = `crown-payslips-${activeCycle?.month ?? 'current'}.csv`
     link.click()
     URL.revokeObjectURL(url)
     notify({ tone: 'success', title: 'Payslips exported', description: `Exported ${payrollEntries.length} payslips.` })
@@ -88,7 +88,7 @@ export function PayslipsPage() {
 
   const handleDownloadPdf = (entry: any) => {
     const periodLabel = activeCycle ? `${activeCycle.month} ${activeCycle.year}` : 'Current Cycle'
-    const html = `<!doctype html><html><head><title>Payslip - ${entry.employeeCode}</title><style>body{font-family:system-ui,sans-serif;padding:32px;color:#111827}h1{margin:0;color:#F26522;font-size:20px}.meta{color:#6b7280;font-size:13px;margin:4px 0 20px}table{width:100%;border-collapse:collapse;margin-top:16px}td,th{border:1px solid #e5e7eb;padding:10px;text-align:left;font-size:13px}.net{font-size:16px;font-weight:700;background:#fff7ed}</style></head><body><h1>YOKOHAMA HR MANAGEMENT — SALARY SLIP</h1><p class="meta">Period: ${periodLabel} · Employee: ${entry.employeeName} (${entry.employeeCode})</p><table><tr><th>Company</th><td>${companyLabel(entry.company)}</td><th>Work Site</th><td>${siteLabel(entry.workSite)}</td></tr><tr><th>Working Days</th><td>${entry.workingDays}</td><th>Present / Absent</th><td>${entry.presentDays} Present / ${entry.absentDays} Absent</td></tr><tr><th>Basic + Earnings</th><td>₹${entry.totalEarnings.toLocaleString('en-IN')}</td><th>Deductions (PF/Advance)</th><td>-₹${entry.totalDeductions.toLocaleString('en-IN')}</td></tr><tr class="net"><th colspan="2">Net Payable Salary</th><td colspan="2">₹${entry.netPayable.toLocaleString('en-IN')}</td></tr></table></body></html>`
+    const html = `<!doctype html><html><head><title>Payslip - ${entry.employeeCode}</title><style>body{font-family:system-ui,sans-serif;padding:32px;color:#111827}h1{margin:0;color:#F26522;font-size:20px}.meta{color:#6b7280;font-size:13px;margin:4px 0 20px}table{width:100%;border-collapse:collapse;margin-top:16px}td,th{border:1px solid #e5e7eb;padding:10px;text-align:left;font-size:13px}.net{font-size:16px;font-weight:700;background:#fff7ed}</style></head><body><h1>CROWN PVT. LTD. · ENTERPRISE SUITE — SALARY SLIP</h1><p class="meta">Period: ${periodLabel} · Employee: ${entry.employeeName} (${entry.employeeCode})</p><table><tr><th>Company</th><td>${companyLabel(entry.company)}</td><th>Work Site</th><td>${siteLabel(entry.workSite)}</td></tr><tr><th>Working Days</th><td>${entry.workingDays}</td><th>Present / Absent</th><td>${entry.presentDays} Present / ${entry.absentDays} Absent</td></tr><tr><th>Basic + Earnings</th><td>₹${entry.totalEarnings.toLocaleString('en-IN')}</td><th>Deductions (PF/Advance)</th><td>-₹${entry.totalDeductions.toLocaleString('en-IN')}</td></tr><tr class="net"><th colspan="2">Net Payable Salary</th><td colspan="2">₹${entry.netPayable.toLocaleString('en-IN')}</td></tr></table></body></html>`
     const printWin = window.open('', '_blank', 'width=760,height=620')
     if (printWin) {
       printWin.document.write(html)
@@ -114,8 +114,8 @@ export function PayslipsPage() {
       ? `Salary Breakdown SMS (30th Payday): ${entry.employeeName} (${period})`
       : `Monthly Salary Breakdown SMS Sent (${period})`
     const msg = entry
-      ? `Yokohama HR (${period} · 30th Payday): ${entry.employeeName} (${entry.employeeCode}) — Attendance ${entry.presentDays}/${entry.workingDays}d, Gross ₹${entry.totalEarnings.toLocaleString('en-IN')}, Deductions (PF/Adv) -₹${entry.totalDeductions.toLocaleString('en-IN')}, Net Payable ₹${entry.netPayable.toLocaleString('en-IN')}. App mein Slip dekhein.`
-      : `Yokohama HR (${period} · 30th Payday): ${payrollEntries.length} employees ke Basic + Allowances - PF/Advance Breakdown SMS aur Salary Slips App mein bhej diye gaye hain.`
+      ? `Crown Pvt. Ltd. (${period} · 30th Payday): ${entry.employeeName} (${entry.employeeCode}) — Attendance ${entry.presentDays}/${entry.workingDays}d, Gross ₹${entry.totalEarnings.toLocaleString('en-IN')}, Deductions (PF/Adv) -₹${entry.totalDeductions.toLocaleString('en-IN')}, Net Payable ₹${entry.netPayable.toLocaleString('en-IN')}. App mein Slip dekhein.`
+      : `Crown Pvt. Ltd. (${period} · 30th Payday): ${payrollEntries.length} employees ke Basic + Allowances - PF/Advance Breakdown SMS aur Salary Slips App mein bhej diye gaye hain.`
 
     addNotification({ title: subject, body: msg, kind: 'payroll', path: '/hr/payslips' })
     addQuickEntry('Slip Notification Sent', msg, 'document')

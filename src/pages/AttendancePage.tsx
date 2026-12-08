@@ -125,8 +125,8 @@ export function AttendancePage() {
       const latest = readJson<Attendance[]>('hr.attendance', [], (v): v is Attendance[] => Array.isArray(v)) || []
       setRecords(latest)
     }
-    window.addEventListener('yokohama:attendance-updated', sync)
-    return () => window.removeEventListener('yokohama:attendance-updated', sync)
+    window.addEventListener('crown:attendance-updated', sync)
+    return () => window.removeEventListener('crown:attendance-updated', sync)
   }, [])
 
   const [selectedDate, setSelectedDate] = useState('2026-12-02')
@@ -295,7 +295,7 @@ export function AttendancePage() {
     const updated = [nextRecord, ...remaining]
     setRecords(updated)
     writeJson('hr.attendance', updated)
-    window.dispatchEvent(new CustomEvent('yokohama:attendance-updated', { detail: { date: selectedDate } }))
+    window.dispatchEvent(new CustomEvent('crown:attendance-updated', { detail: { date: selectedDate } }))
     addQuickEntry('Attendance Updated', `${emp.fullName} marked ${STATUS_BADGE[nextStatus].label} (${selectedDate})`, 'employee')
     setQuickEmpId(null)
     notify({
@@ -332,7 +332,7 @@ export function AttendancePage() {
     })
     setRecords(updated)
     writeJson('hr.attendance', updated)
-    window.dispatchEvent(new CustomEvent('yokohama:attendance-updated', { detail: { date: selectedDate } }))
+    window.dispatchEvent(new CustomEvent('crown:attendance-updated', { detail: { date: selectedDate } }))
     notify({
       tone: 'success',
       title: 'Bulk attendance saved',
@@ -372,7 +372,7 @@ export function AttendancePage() {
     setRecords(updated)
     writeJson('hr.attendance', updated)
     setSelectedDate(formDate)
-    window.dispatchEvent(new CustomEvent('yokohama:attendance-updated', { detail: { date: formDate } }))
+    window.dispatchEvent(new CustomEvent('crown:attendance-updated', { detail: { date: formDate } }))
     addQuickEntry('Attendance Updated', `${emp.fullName} marked ${STATUS_BADGE[formStatus].label} (${formDate})`, 'employee')
     setMarkOpen(false)
     setFormRemarks('')
@@ -403,7 +403,7 @@ export function AttendancePage() {
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `yokohama-attendance-${selectedDate}.csv`
+    link.download = `crown-attendance-${selectedDate}.csv`
     link.click()
     URL.revokeObjectURL(url)
     notify({
@@ -414,9 +414,9 @@ export function AttendancePage() {
   }
 
   const handleEmailAttendance = () => {
-    const subject = encodeURIComponent(`Yokohama HR Attendance Summary - ${selectedDate}`)
+    const subject = encodeURIComponent(`Crown Pvt. Ltd. Attendance Summary - ${selectedDate}`)
     const summaryLines = [
-      `Yokohama HR Attendance Report (${selectedDate})`,
+      `Crown Pvt. Ltd. Attendance Report (${selectedDate})`,
       `Present: ${stats.present} | On Leave: ${stats.leave} | Half-Day/Late: ${stats.halfLate} | Absent: ${stats.absent}`,
       `Attending Rate: ${stats.attendingPct}%`,
       '',

@@ -121,7 +121,7 @@ export function MonthlyPayrollsPage() {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `yokohama-payroll-report-${currentCycle || 'cycle'}.csv`
+    a.download = `crown-payroll-report-${currentCycle || 'cycle'}.csv`
     a.click()
     URL.revokeObjectURL(url)
     notify({ tone: 'success', title: 'Payroll report exported', description: `${filteredEntries.length} rows exported.` })

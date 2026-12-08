@@ -238,7 +238,7 @@ export const demoPreferences = {
 }
 
 export const demoWorkspace = {
-  organisation: 'Yokohama HR Management',
+  organisation: 'CROWN PVT. LTD. · ENTERPRISE SUITE',
   environment: 'Demo workspace',
   companies: 4,
   sites: 12,

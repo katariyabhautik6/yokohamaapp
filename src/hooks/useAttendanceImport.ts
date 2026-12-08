@@ -99,7 +99,7 @@ export function useAttendanceImport() {
 
     const updated = [...existingAttendance, ...newRecords]
     writeJson(ATTENDANCE_KEY, updated)
-    window.dispatchEvent(new CustomEvent('yokohama:attendance-updated'))
+    window.dispatchEvent(new CustomEvent('crown:attendance-updated'))
     return newRecords.length
   }
 

@@ -1,4 +1,4 @@
-const PREFIX = 'yokohama.hr.'
+const PREFIX = 'crown.hr.'
 
 export const STORAGE_KEYS = {
   theme: 'theme',
@@ -56,6 +56,9 @@ export const storageKey = (key: StorageKey): string => `${PREFIX}${key}`
 
 export const isBrowser = typeof window !== 'undefined'
 
+const resolveStorageKey = (key: string) =>
+  key.startsWith('hr.') ? `${PREFIX}${key}` : key.startsWith('crown.') ? key : `${PREFIX}${key}`
+
 export function isStorageAvailable(): boolean {
   if (!isBrowser) return false
   try {
@@ -80,7 +83,7 @@ export function readJson<T>(
   if (!isBrowser) return fallback
 
   try {
-    const prefixedKey = key.startsWith('hr.') ? `${PREFIX}${key}` : key.startsWith('yokohama.') ? key : `${PREFIX}${key}`
+    const prefixedKey = resolveStorageKey(key)
     const raw = window.localStorage.getItem(prefixedKey)
     if (raw === null) return fallback
 
@@ -94,7 +97,7 @@ export function readJson<T>(
     return parsed as T
   } catch {
     try {
-      const prefixedKey = key.startsWith('hr.') ? `${PREFIX}${key}` : key.startsWith('yokohama.') ? key : `${PREFIX}${key}`
+      const prefixedKey = resolveStorageKey(key)
       window.localStorage.removeItem(prefixedKey)
     } catch {
       /* storage may be unavailable — ignore */
@@ -106,7 +109,7 @@ export function readJson<T>(
 export function writeJson(key: StorageKey | string, value: unknown): boolean {
   if (!isBrowser) return false
   try {
-    const prefixedKey = key.startsWith('hr.') ? `${PREFIX}${key}` : key.startsWith('yokohama.') ? key : `${PREFIX}${key}`
+    const prefixedKey = resolveStorageKey(key)
     window.localStorage.setItem(prefixedKey, JSON.stringify(value))
     return true
   } catch {
@@ -117,7 +120,7 @@ export function writeJson(key: StorageKey | string, value: unknown): boolean {
 export function removeStored(key: StorageKey | string): void {
   if (!isBrowser) return
   try {
-    const prefixedKey = key.startsWith('hr.') ? `${PREFIX}${key}` : key.startsWith('yokohama.') ? key : `${PREFIX}${key}`
+    const prefixedKey = resolveStorageKey(key)
     window.localStorage.removeItem(prefixedKey)
   } catch {
     /* ignore */

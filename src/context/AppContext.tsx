@@ -412,13 +412,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   )
 
   const DEFAULT_PINS: Record<string, string> = {
-    'YOK-EMP-108': '1234',
-    'YOK-SUP-042': '2345',
-    'YOK-REC-028': '3456',
-    'YOK-HR-009': '6789',
-    'YOK-BO-014': '4567',
-    'YOK-MGT-003': '5678',
-    'YOK-ADM-001': '9999',
+    'CW-EMP-108': '1234',
+    'CW-SUP-042': '2345',
+    'CW-REC-028': '3456',
+    'CW-HR-009': '6789',
+    'CW-BO-014': '4567',
+    'CW-MGT-003': '5678',
+    'CW-ADM-001': '9999',
   }
 
   const selectRoleAndAuth = useCallback(

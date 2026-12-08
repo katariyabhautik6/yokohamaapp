@@ -269,7 +269,7 @@ export function AdvanceSalaryPage() {
               const url = URL.createObjectURL(blob)
               const link = document.createElement('a')
               link.href = url
-              link.download = `yokohama-advance-report.csv`
+              link.download = `crown-advance-report.csv`
               link.click()
               URL.revokeObjectURL(url)
               notify({ tone: 'success', title: 'Advance Report Exported', description: `${filteredEntries.length} rows exported.` })

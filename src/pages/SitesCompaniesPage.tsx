@@ -306,11 +306,11 @@ export function SitesCompaniesPage() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-xs font-medium text-ink mb-1 block">Company Name *</label>
-              <Input placeholder="Yokohama Logistics" value={compName} onChange={(e) => setCompName(e.target.value)} />
+              <Input placeholder="Crown Logistics" value={compName} onChange={(e) => setCompName(e.target.value)} />
             </div>
             <div>
               <label className="text-xs font-medium text-ink mb-1 block">Code *</label>
-              <Input placeholder="YOK-LOG" value={compCode} onChange={(e) => setCompCode(e.target.value)} />
+              <Input placeholder="CW-LOG" value={compCode} onChange={(e) => setCompCode(e.target.value)} />
             </div>
           </div>
           <div>

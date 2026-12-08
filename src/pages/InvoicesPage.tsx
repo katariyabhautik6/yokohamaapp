@@ -22,7 +22,7 @@ export function InvoicesPage() {
   )
   const [open, setOpen] = useState(false)
   const [invoiceNumber, setInvoiceNumber] = useState('')
-  const [clientCompany, setClientCompany] = useState('Yokohama India Pvt. Ltd.')
+  const [clientCompany, setClientCompany] = useState('Crown Pvt. Ltd.')
   const [workSite, setWorkSite] = useState('Bahadurgarh Plant · Site A')
   const [billingPeriod, setBillingPeriod] = useState('Dec 2026')
   const [amount, setAmount] = useState('')
@@ -65,7 +65,7 @@ export function InvoicesPage() {
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = 'yokohama-invoices.csv'
+    link.download = 'crown-invoices.csv'
     link.click()
     URL.revokeObjectURL(url)
     notify({ tone: 'success', title: 'Invoices exported', description: `${invoices.length} invoice records downloaded.` })

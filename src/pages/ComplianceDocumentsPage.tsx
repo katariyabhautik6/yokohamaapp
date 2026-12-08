@@ -23,7 +23,7 @@ export function ComplianceDocumentsPage() {
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState('')
   const [category, setCategory] = useState<ComplianceDocRecord['category']>('Labour Licence')
-  const [company, setCompany] = useState('Yokohama India Pvt. Ltd.')
+  const [company, setCompany] = useState('Crown Pvt. Ltd.')
   const [workSite, setWorkSite] = useState('Bahadurgarh Plant · Site A')
   const [expiryDate, setExpiryDate] = useState('2027-12-31')
 
@@ -50,7 +50,7 @@ export function ComplianceDocumentsPage() {
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `yokohama-compliance-c1-c8.csv`
+    link.download = `crown-compliance-c1-c8.csv`
     link.click()
     URL.revokeObjectURL(url)
     notify({ tone: 'success', title: 'Compliance Report Exported', description: `${filteredDocs.length} records downloaded.` })

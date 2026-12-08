@@ -240,11 +240,11 @@ export function DashboardPage() {
       const latest = readJson<LeaveRequest[]>('hr.leaveRequests', [], (v): v is LeaveRequest[] => Array.isArray(v)) || []
       setLeaveRequests(latest)
     }
-    window.addEventListener('yokohama:attendance-updated', syncAttendance)
-    window.addEventListener('yokohama:leave-updated', syncLeaves)
+    window.addEventListener('crown:attendance-updated', syncAttendance)
+    window.addEventListener('crown:leave-updated', syncLeaves)
     return () => {
-      window.removeEventListener('yokohama:attendance-updated', syncAttendance)
-      window.removeEventListener('yokohama:leave-updated', syncLeaves)
+      window.removeEventListener('crown:attendance-updated', syncAttendance)
+      window.removeEventListener('crown:leave-updated', syncLeaves)
     }
   }, [])
 
@@ -928,7 +928,7 @@ export function DashboardPage() {
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `yokohama-attendance-${selectedDate}.csv`
+    link.download = `crown-attendance-${selectedDate}.csv`
     link.click()
     URL.revokeObjectURL(url)
     notify({
@@ -1392,7 +1392,7 @@ export function DashboardPage() {
     })
     setAttendanceList(updated)
     writeJson('hr.attendance', updated)
-    window.dispatchEvent(new CustomEvent('yokohama:attendance-updated', { detail: { date: selectedDate } }))
+    window.dispatchEvent(new CustomEvent('crown:attendance-updated', { detail: { date: selectedDate } }))
     notify({
       tone: 'success',
       title: 'Site attendance updated',
@@ -1652,7 +1652,7 @@ export function DashboardPage() {
                         {isAuthenticated ? (
                           <Avatar name={activeRole.userName} label={activeRole.avatarCode} size="lg" />
                         ) : (
-                          <Avatar name="Yokohama HR" label="Y" size="lg" />
+                          <Avatar name="Crown Pvt. Ltd." label="CW" size="lg" />
                         )}
                       </button>
                       <div className="min-w-0">
@@ -1660,7 +1660,7 @@ export function DashboardPage() {
                           <h2 className="font-display text-lg font-bold text-ink truncate">
                             {isAuthenticated
                               ? `Welcome Back, ${activeRole.userName}`
-                              : 'Welcome to Yokohama HRM'}
+                              : 'Welcome to Crown Pvt. Ltd.'}
                           </h2>
                           <Badge tone={isAuthenticated ? activeRole.tone : 'neutral'}>
                             <RoleIcon className="h-3 w-3 shrink-0" aria-hidden />

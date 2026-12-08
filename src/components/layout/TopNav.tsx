@@ -46,7 +46,7 @@ function getMobilePageTitle(pathname: string): string {
   const prefixMatch = navItems.find(
     (item) => item.path !== '/' && pathname.startsWith(`${item.path}/`),
   )
-  return prefixMatch?.label ?? 'Yokohama HR'
+  return prefixMatch?.label ?? 'Crown Pvt. Ltd.'
 }
 
 export function TopNav() {
@@ -216,7 +216,7 @@ export function TopNav() {
     </div>
   ) : (
     <div className="p-3.5 space-y-3 border-b border-line bg-canvas/50">
-      {/* Compact Yokohama Verified Staff Pass */}
+      {/* Compact Verified Staff Pass */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#141F2E] via-[#1B2C40] to-[#0E1622] text-white p-3.5 shadow-pop border border-white/10">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#F26522] via-[#FF8A4C] to-[#F26522]" />
 
@@ -450,16 +450,16 @@ export function TopNav() {
                 className="flex items-center gap-2 min-w-0 text-left"
               >
                 <img
-                  src="/yokohama-logo.svg"
-                  alt="Yokohama"
+                  src="/crown-logo.svg"
+                  alt="Crown Pvt. Ltd."
                   className="h-8 w-8 shrink-0 rounded-xl shadow-sm"
                 />
                 <div className="min-w-0 leading-tight">
                   <p className="font-display text-[13px] font-bold tracking-tight text-ink truncate">
-                    YOKOHAMA HR
+                    Crown Pvt. Ltd.
                   </p>
-                  <p className="text-[10px] font-medium text-muted truncate">
-                    Management System
+                  <p className="text-[9.5px] font-bold uppercase tracking-wider text-brand truncate">
+                    Enterprise Suite
                   </p>
                 </div>
               </button>

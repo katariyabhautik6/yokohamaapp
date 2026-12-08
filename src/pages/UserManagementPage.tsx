@@ -45,7 +45,7 @@ export function UserManagementPage() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<AppUserRecord['role']>('Employee')
-  const [company, setCompany] = useState('Yokohama India Pvt. Ltd.')
+  const [company, setCompany] = useState('Crown Pvt. Ltd.')
   const [workSite, setWorkSite] = useState('Head Office · Gurugram')
 
   const [singleDeviceLocks, setSingleDeviceLocks] = useState<Record<string, boolean>>(
@@ -67,13 +67,13 @@ export function UserManagementPage() {
     const nextPin = String(1000 + Math.floor(Math.random() * 8999))
     const savedPins = readJson<Record<string, string>>('auth.pins', {}) || {}
     const roleMap: Record<string, string> = {
-      Employee: 'YOK-EMP-108',
-      Supervisor: 'YOK-SUP-042',
-      'Recruitment Staff': 'YOK-REC-028',
-      HR: 'YOK-HR-009',
-      'Back Office': 'YOK-BO-014',
-      'Management/Accounts': 'YOK-MGT-003',
-      Admin: 'YOK-ADM-001',
+      Employee: 'CW-EMP-108',
+      Supervisor: 'CW-SUP-042',
+      'Recruitment Staff': 'CW-REC-028',
+      HR: 'CW-HR-009',
+      'Back Office': 'CW-BO-014',
+      'Management/Accounts': 'CW-MGT-003',
+      Admin: 'CW-ADM-001',
     }
     const targetCode = roleMap[user.role] ?? user.email.toUpperCase()
     writeJson('auth.pins', { ...savedPins, [targetCode]: nextPin, [user.email.toUpperCase()]: nextPin })
@@ -102,7 +102,7 @@ export function UserManagementPage() {
       name: name.trim(),
       email: email.trim(),
       role,
-      company: company.trim() || 'Yokohama India Pvt. Ltd.',
+      company: company.trim() || 'Crown Pvt. Ltd.',
       workSite: workSite.trim() || 'Head Office · Gurugram',
       status: 'invited',
       lastActive: 'Just invited',
@@ -306,7 +306,7 @@ export function UserManagementPage() {
           </div>
           <div>
             <label className="text-xs font-medium text-ink mb-1 block">Email *</label>
-            <Input type="email" placeholder="neha@yokohama-hr.demo" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <Input type="email" placeholder="neha@crownpvt.demo" value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
           <div>
             <label className="text-xs font-medium text-ink mb-1 block">Role *</label>

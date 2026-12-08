@@ -30,8 +30,8 @@ interface ExpenseRecord {
 }
 
 const DEFAULT_PAYMENTS: PaymentRecord[] = [
-  { id: 'pay-1', reference: 'INV-2026-1101', party: 'Yokohama India Pvt. Ltd.', date: '2026-11-28', amount: 420000, mode: 'NEFT' },
-  { id: 'pay-2', reference: 'INV-2026-1102', party: 'Yokohama Dahej Operations', date: '2026-12-01', amount: 285000, mode: 'RTGS' },
+  { id: 'pay-1', reference: 'INV-2026-1101', party: 'Crown Pvt. Ltd.', date: '2026-11-28', amount: 420000, mode: 'NEFT' },
+  { id: 'pay-2', reference: 'INV-2026-1102', party: 'Crown Dahej Operations', date: '2026-12-01', amount: 285000, mode: 'RTGS' },
 ]
 
 const DEFAULT_EXPENSES: ExpenseRecord[] = [
@@ -59,7 +59,7 @@ export function AccountingOverviewPage() {
 
   const [payOpen, setPayOpen] = useState(false)
   const [payRef, setPayRef] = useState('')
-  const [payParty, setPayParty] = useState('Yokohama India Pvt. Ltd.')
+  const [payParty, setPayParty] = useState('Crown Pvt. Ltd.')
   const [payAmount, setPayAmount] = useState('')
   const [payMode, setPayMode] = useState<PaymentRecord['mode']>('NEFT')
 
@@ -133,7 +133,7 @@ export function AccountingOverviewPage() {
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `yokohama-financial-report.csv`
+    link.download = `crown-financial-report.csv`
     link.click()
     URL.revokeObjectURL(url)
     notify({ tone: 'success', title: 'Financial Report Exported', description: 'Downloaded Invoices, Payments & Expenses CSV.' })

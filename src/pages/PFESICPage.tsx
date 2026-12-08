@@ -22,7 +22,7 @@ export function PFESICPage() {
   )
   const [open, setOpen] = useState(false)
   const [month, setMonth] = useState('Dec 2026')
-  const [company, setCompany] = useState('Yokohama India Pvt. Ltd.')
+  const [company, setCompany] = useState('Crown Pvt. Ltd.')
   const [employeesCovered, setEmployeesCovered] = useState('860')
   const [pfAmount, setPfAmount] = useState('')
   const [esicAmount, setEsicAmount] = useState('')
@@ -57,7 +57,7 @@ export function PFESICPage() {
   }
 
   const handleShareChallan = (rec: PfEsicRecord) => {
-    const summary = `Yokohama Challan (${rec.month}) · ${rec.company} · TRRN/Challan: ${rec.challanNo} · Employees: ${rec.employeesCovered} · PF: ${formatINR(rec.pfAmount)} · ESIC: ${formatINR(rec.esicAmount)} · Status: ${rec.status.toUpperCase()}`
+    const summary = `Crown Challan (${rec.month}) · ${rec.company} · TRRN/Challan: ${rec.challanNo} · Employees: ${rec.employeesCovered} · PF: ${formatINR(rec.pfAmount)} · ESIC: ${formatINR(rec.esicAmount)} · Status: ${rec.status.toUpperCase()}`
     navigator.clipboard?.writeText(summary)
     notify({
       tone: 'success',

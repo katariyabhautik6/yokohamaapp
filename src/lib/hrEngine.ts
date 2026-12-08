@@ -270,7 +270,7 @@ export function submitLeaveRequest(input: {
   }
   const updated = [created, ...existing]
   writeJson('hr.leaveRequests', updated)
-  window.dispatchEvent(new CustomEvent('yokohama:leave-updated'))
+  window.dispatchEvent(new CustomEvent('crown:leave-updated'))
   return created
 }
 
@@ -315,7 +315,7 @@ export function reviewLeaveRequest(
         employeeId: target.employeeId,
         employeeCode: target.employeeCode,
         employeeName: target.employeeName,
-        company: emp?.company ?? 'comp-yokohama-india',
+        company: emp?.company ?? 'comp-crown-india',
         workSite: target.workSite,
         date,
         status: 'leave',
@@ -326,10 +326,10 @@ export function reviewLeaveRequest(
       })
     })
     writeJson('hr.attendance', nextAttendance)
-    window.dispatchEvent(new CustomEvent('yokohama:attendance-updated', { detail: { date: target.fromDate } }))
+    window.dispatchEvent(new CustomEvent('crown:attendance-updated', { detail: { date: target.fromDate } }))
   }
 
-  window.dispatchEvent(new CustomEvent('yokohama:leave-updated'))
+  window.dispatchEvent(new CustomEvent('crown:leave-updated'))
   return updatedReq
 }
 
