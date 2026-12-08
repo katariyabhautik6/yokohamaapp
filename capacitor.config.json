@@ -1,0 +1,14 @@
+{
+  "appId": "com.crownpvt.enterprisesuite",
+  "appName": "Crown Pvt. Ltd.",
+  "webDir": "dist",
+  "server": {
+    "url": "https://yokohamaapp.vercel.app",
+    "androidScheme": "https",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#141F2E"
+  }
+}
