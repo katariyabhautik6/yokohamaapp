@@ -5,6 +5,7 @@ node_modules/
 dist/
 dist-ssr/
 android/
+*.apk
 
 # TypeScript build cache
 *.tsbuildinfo

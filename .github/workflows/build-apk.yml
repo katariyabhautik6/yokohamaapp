@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -35,19 +38,63 @@ jobs:
           npm ci
           npm run build
 
-      - name: Generate and sync Capacitor Android project
+      - name: Generate Capacitor Android project and apply Crown CW launcher icon
         run: |
           npx cap add android
           npx cap sync android
+          mkdir -p android/app/src/main/res/drawable android/app/src/main/res/mipmap-anydpi-v26 android/app/src/main/res/values
+          cat << 'EOF' > android/app/src/main/res/values/ic_launcher_background.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#F26522</color>
+          </resources>
+          EOF
+          cat << 'EOF' > android/app/src/main/res/drawable/ic_launcher_foreground.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <group android:translateX="22" android:translateY="22" android:scaleX="1" android:scaleY="1">
+                  <path
+                      android:fillColor="#FFFFFF"
+                      android:pathData="M19.5,23.5L22.5,13.5L28.8,18.8L32,10.5L35.2,18.8L41.5,13.5L44.5,23.5Z" />
+                  <path
+                      android:fillColor="#FFFFFF"
+                      android:pathData="M27.8,33.4C26.7,32.3 25.1,31.6 23.3,31.6C19.9,31.6 17.5,34.1 17.5,38.2C17.5,42.3 19.9,44.8 23.3,44.8C25.2,44.8 26.8,44.0 27.9,42.8L30.4,45.2C28.7,47.2 26.2,48.4 23.1,48.4C17.4,48.4 13.4,44.2 13.4,38.2C13.4,32.2 17.4,28.0 23.1,28.0C26.2,28.0 28.7,29.2 30.3,31.1Z" />
+                  <path
+                      android:fillColor="#FFFFFF"
+                      android:pathData="M32.4,28.4H36.4L38.9,41.2L42.2,28.4H45.6L48.9,41.2L51.4,28.4H55.4L51.0,48.0H47.2L43.9,35.6L40.6,48.0H36.8Z" />
+              </group>
+          </vector>
+          EOF
+          cat << 'EOF' > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background"/>
+              <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+          </adaptive-icon>
+          EOF
+          cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
 
       - name: Build Debug APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../Crown-Pvt-Ltd.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Crown-Pvt-Ltd-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: Crown-Pvt-Ltd.apk
+
+      - name: Publish Downloadable APK Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-latest
+          name: Crown Pvt. Ltd. Android APK
+          body: Latest Android APK connected to https://yokohamaapp.vercel.app
+          files: Crown-Pvt-Ltd.apk
